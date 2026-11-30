@@ -451,7 +451,7 @@ export function ProviderCard({
                 {provider.name}
               </h3>
 
-              {isActiveProvider && multiKeyCount > 1 && (
+              {multiKeyCount > 1 && (
                 <ProviderStatusBadge
                   tone="muted"
                   label={t("provider.multiKey.count", {

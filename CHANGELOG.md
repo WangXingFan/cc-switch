@@ -5,6 +5,12 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.20.8] - 2026-11-30
+
+### Changed
+
+- **Multi-key Provider Counts**: Show the configured key count on every supplier card that has multiple API keys, so it is visible directly in the provider list.
+
 ## [3.20.7] - 2026-11-30
 
 This preview release adds selected upstream session, plugin, MCP, usage, and Codex model-management features while retaining the fork's multi-key rotation and provider customizations.
