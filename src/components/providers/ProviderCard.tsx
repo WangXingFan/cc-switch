@@ -222,6 +222,9 @@ export function ProviderCard({
     (account) => account.id === managedCodexAccountId,
   );
   const manualNote = provider.notes?.trim() || undefined;
+  const multiKeyCount =
+    provider.meta?.multiKeyConfig?.keys.filter((key) => key.trim().length > 0)
+      .length ?? 0;
   const providerNameIncludesAccountLogin = Boolean(
     managedCodexAccount?.login &&
       (provider.name.trim() === managedCodexAccount.login ||
@@ -327,7 +330,10 @@ export function ProviderCard({
   // 脚本用量只在「已启用 + 非官方 + 非官方订阅模板」时才查询；展开判定必须复用同一谓词，
   // 因为禁用的 React Query observer 仍会返回同 key 的旧缓存。
   const scriptUsageActive =
-    usageEnabled && !isOfficial && !isOfficialSubscriptionUsage;
+    usageEnabled &&
+    !isOfficial &&
+    !isOfficialSubscriptionUsage &&
+    provider.meta?.usage_script?.templateType !== "github_copilot";
   const { data: usage } = useUsageQuery(provider.id, appId, {
     enabled: scriptUsageActive,
     autoQueryInterval,
@@ -444,6 +450,16 @@ export function ProviderCard({
               >
                 {provider.name}
               </h3>
+
+              {isActiveProvider && multiKeyCount > 1 && (
+                <ProviderStatusBadge
+                  tone="muted"
+                  label={t("provider.multiKey.count", {
+                    count: multiKeyCount,
+                    defaultValue: "共 {{count}} 个 Key",
+                  })}
+                />
+              )}
 
               {isOmo && (
                 <span className="inline-flex items-center rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
