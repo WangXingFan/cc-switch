@@ -5,6 +5,20 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.20.7] - 2026-11-30
+
+This preview release adds selected upstream session, plugin, MCP, usage, and Codex model-management features while retaining the fork's multi-key rotation and provider customizations.
+
+### Added
+
+- **Session Reader and Search**: Read sessions by turn, inspect tool calls and results, export Markdown, and optionally search message contents.
+- **Provider Tools and MCP Checks**: Manage supported client plugins from one panel and check MCP server connectivity individually or in batches.
+- **Usage and Codex Controls**: Add usage trends and provider/model breakdowns, expanded Codex model settings, and a multi-key count on the active supplier card.
+
+### Changed
+
+- **Routing and Configuration Reliability**: Port selected upstream fixes for proxy routing, failover, provider configuration, and CLI tool lifecycle while preserving fork-specific multi-key rotation, NewAPI balance queries, cost multipliers, and custom providers.
+
 ## [3.20.6] - 2026-10-01
 
 This release ports the upstream Codex and Claude configuration-switching,

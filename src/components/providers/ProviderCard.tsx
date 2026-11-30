@@ -222,6 +222,9 @@ export function ProviderCard({
     (account) => account.id === managedCodexAccountId,
   );
   const manualNote = provider.notes?.trim() || undefined;
+  const multiKeyCount =
+    provider.meta?.multiKeyConfig?.keys.filter((key) => key.trim().length > 0)
+      .length ?? 0;
   const providerNameIncludesAccountLogin = Boolean(
     managedCodexAccount?.login &&
       (provider.name.trim() === managedCodexAccount.login ||
@@ -447,6 +450,16 @@ export function ProviderCard({
               >
                 {provider.name}
               </h3>
+
+              {isActiveProvider && multiKeyCount > 1 && (
+                <ProviderStatusBadge
+                  tone="muted"
+                  label={t("provider.multiKey.count", {
+                    count: multiKeyCount,
+                    defaultValue: "共 {{count}} 个 Key",
+                  })}
+                />
+              )}
 
               {isOmo && (
                 <span className="inline-flex items-center rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
