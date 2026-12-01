@@ -18,7 +18,7 @@ try {
     ? ["heatmap", "webdav", "s3"]
     : ["plugins", "sessions", "mcp", "settings"];
   for (const view of views) {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: "zh-CN", reducedMotion: "reduce" });
+    const page = await browser.newPage({ viewport: { width: 1280, height: ["webdav", "s3"].includes(view) ? 1500 : 900 }, locale: "zh-CN", reducedMotion: "reduce" });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.addInitScript(({ view }) => {
@@ -69,7 +69,16 @@ try {
           if (command === "list_plugin_catalog") return [{ id: "review@official", name: "review", description: "检查代码变更与配置", marketplace: "official", installed: false, installable: true }];
           if (command === "get_usage_summary" || command === "get_session_usage_summary") return summary;
           if (command === "get_usage_summary_by_app") return [{ appType: "claude", summary }];
-          if (command === "get_usage_trends") return Array.from({ length: 7 }, (_, i) => ({ date: new Date(now - (6-i)*86400000).toISOString().slice(0,10), requestCount: 12+i, totalCost: String(0.4+i/10), totalTokens: 15000+i*1000, totalInputTokens: 4000, totalOutputTokens: 2000, totalCacheCreationTokens: 1000, totalCacheReadTokens: 8000+i*1000 }));
+          if (command === "get_usage_trends") {
+            const hourly = args.startDate && args.endDate && args.endDate - args.startDate <= 86400;
+            return Array.from({ length: hourly ? 12 : 7 }, (_, i) => {
+              const stamp = hourly ? args.startDate * 1000 + (i + 8) * 3600000 : now - (6 - i) * 86400000;
+              return { date: hourly ? new Date(stamp).toISOString() : new Date(stamp).toISOString().slice(0, 10), requestCount: 12+i, totalCost: String(0.4+i/10), totalTokens: 15000+i*1000, totalInputTokens: 4000, totalOutputTokens: 2000, totalCacheCreationTokens: 1000, totalCacheReadTokens: 8000+i*1000 };
+            }).filter(row => {
+              const stamp = new Date(row.date).getTime() / 1000;
+              return (!args.startDate || stamp >= args.startDate) && (!args.endDate || stamp <= args.endDate);
+            });
+          }
           if (command === "get_usage_first_date") return new Date(now-30*86400000).toISOString().slice(0,10);
           if (command === "get_request_logs") return { data: [], total: 0, page: 0, pageSize: 20 };
           if (command === "get_session_usage_last_sync") return now;
@@ -104,6 +113,7 @@ try {
       const drawer = page.locator('[data-testid="usage-heatmap-drawer"][data-state="open"]');
       await drawer.waitFor();
       await drawer.scrollIntoViewIfNeeded();
+      await page.mouse.move(10, 10);
       await page.screenshot({ path: "ui-preview/heatmap-day.png", fullPage: true, animations: "disabled" });
       await page.locator(`button[data-day-key="${dayKey(0)}"]`).click({ modifiers: ["Shift"] });
       await drawer.getByText("3 天", { exact: true }).waitFor();
@@ -118,6 +128,10 @@ try {
       await keyInput.scrollIntoViewIfNeeded();
     }
     await page.waitForTimeout(600);
+    if (view === "webdav" || view === "s3") {
+      await page.getByPlaceholder("输入加密密钥（可选）").evaluate(input => input.scrollIntoView({ block: "center" }));
+    }
+    await page.mouse.move(10, 10);
     await page.screenshot({ path: `ui-preview/${view}.png`, fullPage: true, animations: "disabled" });
     if (errors.length) throw new Error(`${view}: ${errors.join("; ")}`);
     } catch (error) {

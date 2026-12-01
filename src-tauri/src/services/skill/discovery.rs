@@ -31,16 +31,27 @@ impl SkillService {
 
     async fn probe_discovery_ref(repo: &SkillRepo) -> Result<ProbedGitRef> {
         Self::validate_repo_ref(&repo.owner, &repo.name, &repo.branch)?;
-        let url = format!("https://github.com/{}/{}/info/refs?service=git-upload-pack", repo.owner, repo.name);
-        let mut response = crate::proxy::http_client::get().get(url)
-            .timeout(std::time::Duration::from_secs(10)).send().await?.error_for_status()?;
+        let url = format!(
+            "https://github.com/{}/{}/info/refs?service=git-upload-pack",
+            repo.owner, repo.name
+        );
+        let mut response = crate::proxy::http_client::get()
+            .get(url)
+            .timeout(std::time::Duration::from_secs(10))
+            .send()
+            .await?
+            .error_for_status()?;
         let mut bytes = Vec::new();
         while let Some(chunk) = response.chunk().await? {
-            if bytes.len() + chunk.len() > 512 * 1024 { return Err(anyhow!("Git references exceed discovery limit")); }
+            if bytes.len() + chunk.len() > 512 * 1024 {
+                return Err(anyhow!("Git references exceed discovery limit"));
+            }
             bytes.extend_from_slice(&chunk);
             match Self::parse_git_info_refs(&bytes, &repo.branch, false) {
                 GitRefParseOutcome::Complete(Some(reference)) => return Ok(reference),
-                GitRefParseOutcome::Invalid | GitRefParseOutcome::Complete(None) => return Err(anyhow!("Invalid Git references")),
+                GitRefParseOutcome::Invalid | GitRefParseOutcome::Complete(None) => {
+                    return Err(anyhow!("Invalid Git references"))
+                }
                 GitRefParseOutcome::NeedMore => {}
             }
         }
@@ -60,42 +71,78 @@ impl SkillService {
         let _guard = DISCOVERY_LOCK.lock().await;
         let cache_path = get_app_config_dir().join("skill-discovery-cache.json");
         let mut cache: HashMap<String, CachedDiscovery> = match fs::read(&cache_path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
-            Err(_) => HashMap::new(),
-        };
-        let jobs: Vec<_> = repos.into_iter().filter(|repo| repo.enabled).map(|repo| {
-            let key = format!("{}/{}/{}", repo.owner, repo.name, repo.branch);
-            let cached = cache.get(&key).cloned();
-            (repo, key, cached)
-        }).collect();
-        let mut tasks = stream::iter(jobs.into_iter().map(|(repo, key, cached)| {
-            async move {
-                if !force_refresh {
-                    if let Some(entry) = cached.clone() { return (repo, key, Ok(entry), false); }
+            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|error| {
+                log::warn!("Failed to parse Skills discovery cache: {error}");
+                HashMap::new()
+            }),
+            Err(error) => {
+                if error.kind() != std::io::ErrorKind::NotFound {
+                    log::warn!("Failed to read Skills discovery cache: {error}");
                 }
-                let result = async {
-                    let reference = Self::probe_discovery_ref(&repo).await?;
-                    if let Some(entry) = cached {
-                        if entry.commit == reference.commit_sha { return Ok((entry, reference.from_head_symref)); }
-                    }
-                    let temp = tempfile::tempdir()?;
-                    let url = format!("https://github.com/{}/{}/archive/{}.zip", repo.owner, repo.name, reference.commit_sha);
-                    timeout(std::time::Duration::from_secs(60), self.download_and_extract(&url, temp.path())).await??;
-                    let mut resolved_repo = repo.clone();
-                    resolved_repo.branch = reference.branch.clone();
-                    let skills = tokio::task::spawn_blocking(move || {
-                        let mut skills = Vec::new();
-                        SkillService::new().scan_dir_recursive(temp.path(), temp.path(), &resolved_repo, &mut skills)?;
-                        Ok::<_, anyhow::Error>(skills)
-                    }).await??;
-                    Ok::<_, anyhow::Error>((CachedDiscovery { commit: reference.commit_sha, branch: reference.branch, skills }, reference.from_head_symref))
-                }.await;
-                match result {
-                    Ok((entry, resolved_head)) => (repo, key, Ok(entry), resolved_head),
-                    Err(error) => (repo, key, Err(error), false),
+                HashMap::new()
+            }
+        };
+        let jobs: Vec<_> = repos
+            .into_iter()
+            .filter(|repo| repo.enabled)
+            .map(|repo| {
+                let key = format!("{}/{}/{}", repo.owner, repo.name, repo.branch);
+                let cached = cache.get(&key).cloned();
+                (repo, key, cached)
+            })
+            .collect();
+        let mut tasks = stream::iter(jobs.into_iter().map(|(repo, key, cached)| async move {
+            if !force_refresh {
+                if let Some(entry) = cached.clone() {
+                    return (repo, key, Ok(entry), false);
                 }
             }
-        })).buffer_unordered(3);
+            let result = async {
+                let reference = Self::probe_discovery_ref(&repo).await?;
+                if let Some(entry) = cached {
+                    if entry.commit == reference.commit_sha {
+                        return Ok((entry, reference.from_head_symref));
+                    }
+                }
+                let temp = tempfile::tempdir()?;
+                let url = format!(
+                    "https://github.com/{}/{}/archive/{}.zip",
+                    repo.owner, repo.name, reference.commit_sha
+                );
+                timeout(
+                    std::time::Duration::from_secs(60),
+                    self.download_and_extract(&url, temp.path()),
+                )
+                .await??;
+                let mut resolved_repo = repo.clone();
+                resolved_repo.branch = reference.branch.clone();
+                let skills = tokio::task::spawn_blocking(move || {
+                    let mut skills = Vec::new();
+                    SkillService::new().scan_dir_recursive(
+                        temp.path(),
+                        temp.path(),
+                        &resolved_repo,
+                        &mut skills,
+                    )?;
+                    Ok::<_, anyhow::Error>(skills)
+                })
+                .await??;
+                Ok::<_, anyhow::Error>((
+                    CachedDiscovery {
+                        commit: reference.commit_sha,
+                        branch: reference.branch,
+                        skills,
+                    },
+                    reference.from_head_symref,
+                ))
+            }
+            .await;
+            match result {
+                Ok((entry, resolved_head)) => (repo, key, Ok(entry), resolved_head),
+                Err(error) => (repo, key, Err(error), false),
+            }
+        }))
+        .buffer_unordered(3);
         let mut skills = Vec::new();
         while let Some((mut repo, key, result, resolved_head)) = tasks.next().await {
             match result {
@@ -103,14 +150,21 @@ impl SkillService {
                     skills.extend(entry.skills.clone());
                     if resolved_head && Self::is_default_branch_sentinel(&repo.branch) {
                         repo.branch = entry.branch.clone();
-                        if let Some(db) = db { db.save_skill_repo(&repo)?; }
-                        cache.insert(format!("{}/{}/{}", repo.owner, repo.name, repo.branch), entry.clone());
+                        if let Some(db) = db {
+                            db.save_skill_repo(&repo)?;
+                        }
+                        cache.insert(
+                            format!("{}/{}/{}", repo.owner, repo.name, repo.branch),
+                            entry.clone(),
+                        );
                     }
                     cache.insert(key, entry);
                 }
                 Err(error) => {
                     log::warn!("Skills discovery {}/{}: {error}", repo.owner, repo.name);
-                    if let Some(entry) = cache.get(&key) { skills.extend(entry.skills.clone()); }
+                    if let Some(entry) = cache.get(&key) {
+                        skills.extend(entry.skills.clone());
+                    }
                 }
             }
         }
@@ -122,11 +176,7 @@ impl SkillService {
         Ok(skills)
     }
 
-    fn parse_git_info_refs(
-        data: &[u8],
-        configured_branch: &str,
-        eof: bool,
-    ) -> GitRefParseOutcome {
+    fn parse_git_info_refs(data: &[u8], configured_branch: &str, eof: bool) -> GitRefParseOutcome {
         let mut pos = 0usize;
         let mut main_oid: Option<String> = None;
         let mut master_oid: Option<String> = None;
@@ -253,8 +303,15 @@ mod tests {
     fn discovers_custom_default_branch_across_partial_packets() {
         let oid = "a".repeat(40);
         let data = packet(&format!("{oid} HEAD\0symref=HEAD:refs/heads/develop\n"));
-        assert!(matches!(SkillService::parse_git_info_refs(&data[..data.len() - 1], "HEAD", false), GitRefParseOutcome::NeedMore));
-        let GitRefParseOutcome::Complete(Some(reference)) = SkillService::parse_git_info_refs(&data, "HEAD", false) else { panic!("missing default branch"); };
+        assert!(matches!(
+            SkillService::parse_git_info_refs(&data[..data.len() - 1], "HEAD", false),
+            GitRefParseOutcome::NeedMore
+        ));
+        let GitRefParseOutcome::Complete(Some(reference)) =
+            SkillService::parse_git_info_refs(&data, "HEAD", false)
+        else {
+            panic!("missing default branch");
+        };
         assert_eq!(reference.branch, "develop");
         assert_eq!(reference.commit_sha, oid);
         assert!(reference.from_head_symref);
@@ -263,8 +320,15 @@ mod tests {
     #[test]
     fn explicit_branch_does_not_fall_back_to_main() {
         let data = packet(&format!("{} refs/heads/main\n", "a".repeat(40)));
-        assert!(matches!(SkillService::parse_git_info_refs(&data, "release", true), GitRefParseOutcome::Complete(None)));
-        let GitRefParseOutcome::Complete(Some(reference)) = SkillService::parse_git_info_refs(&data, "", true) else { panic!("missing main fallback"); };
+        assert!(matches!(
+            SkillService::parse_git_info_refs(&data, "release", true),
+            GitRefParseOutcome::Complete(None)
+        ));
+        let GitRefParseOutcome::Complete(Some(reference)) =
+            SkillService::parse_git_info_refs(&data, "", true)
+        else {
+            panic!("missing main fallback");
+        };
         assert_eq!(reference.branch, "main");
     }
 
@@ -272,6 +336,9 @@ mod tests {
     fn truncated_advertisement_cannot_pin_an_archive() {
         let mut data = packet(&format!("{} refs/heads/main\n", "a".repeat(40)));
         data.pop();
-        assert!(matches!(SkillService::parse_git_info_refs(&data, "HEAD", true), GitRefParseOutcome::Complete(None)));
+        assert!(matches!(
+            SkillService::parse_git_info_refs(&data, "HEAD", true),
+            GitRefParseOutcome::Complete(None)
+        ));
     }
 }

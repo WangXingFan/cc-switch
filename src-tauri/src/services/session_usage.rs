@@ -1166,11 +1166,7 @@ mod tests {
 
         let outcome = {
             let conn = lock_conn!(db.conn);
-            insert_session_log_entry_on_conn(
-                &conn,
-                "session:msg_rewritten_1",
-                &msg,
-            )?
+            insert_session_log_entry_on_conn(&conn, "session:msg_rewritten_1", &msg)?
         };
         assert!(!outcome);
 

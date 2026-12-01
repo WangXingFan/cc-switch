@@ -16,6 +16,8 @@
 
 ## 分支适配
 
+主要来源：加密 `103ed399a`，热力图 `b00a3efb3` / `69e4995db`，性能 `0663c0dad`，OAuth `60bb09b6a`，Gemini 预设 `52b18b9f5`，Fast / Lite `e8bfa2abb` / `166d6e818` / `2ef23b3f8`，原生工具参数 `9c2a2b9db`，Claude 模型回写 `504736135`，流式限制 `8b045ff71`，Hermes / OpenCode MCP `a02c3a169`。
+
 保留多 Key 轮换、余额查询、费用倍率、自定义供应商和现有应用结构；版本号仍为 v3.20.8。
 
 本分支未接入聚合模式，因此聚合专属的搜索路由和会话头修复无对应路径。普通 Codex Responses / Chat 转发原本保留会话头；Anthropic 转换继续清除 Codex 客户端标记。

@@ -203,9 +203,18 @@ pub async fn handle_streaming(
     // 创建字节流
     let stream = response.bytes_stream();
     let stream: std::pin::Pin<Box<dyn Stream<Item = Result<Bytes, std::io::Error>> + Send>> =
-        if matches!(ctx.app_type, crate::app_config::AppType::Codex) && status.is_success() && stream_content_encoding.is_none() {
-            Box::pin(super::providers::responses_late_arguments::create_late_arguments_repair_stream(stream))
-        } else { Box::pin(stream) };
+        if matches!(ctx.app_type, crate::app_config::AppType::Codex)
+            && status.is_success()
+            && stream_content_encoding.is_none()
+        {
+            Box::pin(
+                super::providers::responses_late_arguments::create_late_arguments_repair_stream(
+                    stream,
+                ),
+            )
+        } else {
+            Box::pin(stream)
+        };
 
     // 创建使用量收集器；关闭 usage logging 时不要在流式热路径上解析每个 SSE event。
     let usage_collector = create_usage_collector(ctx, state, status.as_u16(), parser_config);
@@ -1753,9 +1762,17 @@ mod model_stream_tests {
         let event = "event: message_start\r\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"upstream\",\"id\":\"msg_1\"}}\r\n\r\n";
         let tail = "event: content_block_delta\ndata: {\"delta\":{\"text\":\"你好\"}}";
         let bytes = format!("{event}{tail}").into_bytes();
-        let chunks = bytes.chunks(7).map(|chunk| Ok(Bytes::copy_from_slice(chunk))).collect::<Vec<_>>();
-        let output = rewrite_anthropic_model_stream(futures::stream::iter(chunks), Some("claude-fable-5".into()))
-            .try_collect::<Vec<_>>().await.unwrap();
+        let chunks = bytes
+            .chunks(7)
+            .map(|chunk| Ok(Bytes::copy_from_slice(chunk)))
+            .collect::<Vec<_>>();
+        let output = rewrite_anthropic_model_stream(
+            futures::stream::iter(chunks),
+            Some("claude-fable-5".into()),
+        )
+        .try_collect::<Vec<_>>()
+        .await
+        .unwrap();
         let text = String::from_utf8(output.concat()).unwrap();
         assert!(text.contains("\"model\":\"claude-fable-5\""));
         assert!(text.contains("\"id\":\"msg_1\""));
@@ -1766,8 +1783,11 @@ mod model_stream_tests {
     #[tokio::test]
     async fn disabled_model_rewrite_preserves_bytes() {
         let original = Bytes::from_static(b"data: [DONE]\r\n\r\n");
-        let output = rewrite_anthropic_model_stream(futures::stream::iter(vec![Ok(original.clone())]), None)
-            .try_collect::<Vec<_>>().await.unwrap();
+        let output =
+            rewrite_anthropic_model_stream(futures::stream::iter(vec![Ok(original.clone())]), None)
+                .try_collect::<Vec<_>>()
+                .await
+                .unwrap();
         assert_eq!(output, vec![original]);
     }
 }
