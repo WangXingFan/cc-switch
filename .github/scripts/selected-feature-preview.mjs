@@ -14,17 +14,23 @@ try {
     await new Promise(resolve => setTimeout(resolve, 500));
   }
   browser = await chromium.launch();
-  for (const view of ["plugins", "sessions", "mcp", "settings"]) {
+  const views = process.env.UPSTREAM_MAINTENANCE === "1"
+    ? ["heatmap", "webdav", "s3"]
+    : ["plugins", "sessions", "mcp", "settings"];
+  for (const view of views) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: "zh-CN", reducedMotion: "reduce" });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.addInitScript(({ view }) => {
       localStorage.setItem("language", "zh");
-      localStorage.setItem("cc-switch-last-view", view);
+      localStorage.setItem("cc-switch-last-view", ["heatmap", "webdav", "s3"].includes(view) ? "settings" : view);
       localStorage.setItem("cc-switch-last-app", "claude");
+      if (view === "heatmap") localStorage.setItem("cc-switch.usage.rangePreset", "all");
       localStorage.setItem("cc-switch.sessionManager.groupMode", "time");
       const now = Date.now();
       const settings = { language: "zh", firstRunNoticeConfirmed: true, usageConfirmed: true, showInTray: true, sessionAutoSyncEnabled: false, sessionContentSearchEnabled: true, usageDisplay: { currency: "CNY", exchangeRates: { CNY: 7.2 } } };
+      settings.webdavSync = { enabled: view !== "s3", autoSync: false, baseUrl: "https://dav.example.com", username: "preview", password: "preview-password", remoteRoot: "cc-switch", profile: "default", encryptionKey: "preview-encryption-key" };
+      settings.s3Sync = { enabled: view === "s3", autoSync: false, endpoint: "https://s3.example.com", region: "us-east-1", bucket: "cc-switch", accessKeyId: "preview-key", secretAccessKey: "preview-secret", prefix: "sync", profile: "default", encryptionKey: "preview-encryption-key" };
       const messages = [
         { role: "user", id: "u1", ts: now, content: "请说明这次更新的功能，并检查配置文件。" },
         { role: "assistant", id: "a1", ts: now + 1000, blocks: [{ type: "text", text: "本次更新包含 **会话阅读器**、插件管理、MCP 连通性检查和增强统计。\n\n```toml\n[agents]\nmax_threads = 8\n```" }] },
@@ -84,9 +90,32 @@ try {
       await page.getByText("请说明这次更新的功能，并检查配置文件。", { exact: true }).first().waitFor();
     }
     if (view === "mcp") await page.getByText("Documentation MCP", { exact: true }).waitFor();
-    if (view === "settings") {
+    if (view === "settings" || view === "heatmap") {
       await page.getByRole("tab", { name: "使用统计", exact: true }).click();
       await page.getByText("120", { exact: true }).first().waitFor();
+    }
+    if (view === "heatmap") {
+      const dayKey = offset => {
+        const date = new Date();
+        date.setDate(date.getDate() + offset);
+        return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+      };
+      await page.locator(`button[data-day-key="${dayKey(-2)}"]`).click();
+      const drawer = page.locator('[data-testid="usage-heatmap-drawer"][data-state="open"]');
+      await drawer.waitFor();
+      await drawer.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: "ui-preview/heatmap-day.png", fullPage: true, animations: "disabled" });
+      await page.locator(`button[data-day-key="${dayKey(0)}"]`).click({ modifiers: ["Shift"] });
+      await drawer.getByText("3 天", { exact: true }).waitFor();
+      await drawer.scrollIntoViewIfNeeded();
+    }
+    if (view === "webdav" || view === "s3") {
+      await page.getByRole("tab", { name: "高级", exact: true }).click();
+      await page.getByRole("button", { name: /云同步/ }).click();
+      const keyInput = page.getByPlaceholder("输入加密密钥（可选）");
+      await keyInput.waitFor();
+      if (await keyInput.getAttribute("type") !== "password") throw new Error("Encryption key is visible");
+      await keyInput.scrollIntoViewIfNeeded();
     }
     await page.waitForTimeout(600);
     await page.screenshot({ path: `ui-preview/${view}.png`, fullPage: true, animations: "disabled" });

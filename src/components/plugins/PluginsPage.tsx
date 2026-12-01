@@ -62,7 +62,6 @@ import {
   pluginCatalogQuery,
   pluginMarketplacesQuery,
   pluginPatches,
-  prefetchInstalledOnce,
   usePluginWrites,
 } from "@/hooks/usePlugins";
 import {

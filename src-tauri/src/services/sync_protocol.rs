@@ -36,7 +36,8 @@ pub(crate) const REMOTE_MANIFEST: &str = "manifest.json";
 pub(crate) const MAX_DEVICE_NAME_LEN: usize = 64;
 pub(crate) const MAX_MANIFEST_BYTES: usize = 1024 * 1024;
 pub(crate) const MAX_SYNC_ARTIFACT_BYTES: u64 = 512 * 1024 * 1024;
-pub(crate) const MAX_SYNC_DOWNLOAD_BYTES: usize = MAX_SYNC_ARTIFACT_BYTES as usize + sync_crypto::ENCRYPTION_OVERHEAD;
+pub(crate) const MAX_SYNC_DOWNLOAD_BYTES: usize =
+    MAX_SYNC_ARTIFACT_BYTES as usize + sync_crypto::ENCRYPTION_OVERHEAD;
 
 // ─── Sync operation lock ────────────────────────────────────
 

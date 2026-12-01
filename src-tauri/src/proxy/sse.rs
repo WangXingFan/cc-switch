@@ -193,6 +193,7 @@ impl SseBuffer {
         Self::default()
     }
 
+    #[cfg(test)]
     pub(crate) fn with_max_pending_bytes(max_pending_bytes: usize) -> Self {
         Self {
             max_pending_bytes: Some(max_pending_bytes),
@@ -200,12 +201,14 @@ impl SseBuffer {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn dropped_oversized_events(&self) -> usize {
         self.dropped_oversized_events
     }
 
     /// Append raw bytes; multi-byte characters split across chunks are held
     /// back until complete (see [`append_utf8_safe`]).
+    #[cfg(test)]
     pub(crate) fn push_bytes(&mut self, bytes: &[u8]) {
         if let Some(limit) = self.max_pending_bytes {
             let _ = self.push_bounded_bytes::<false>(bytes, limit);
@@ -403,6 +406,7 @@ impl SseBuffer {
 
     /// Mid-stream handoff: drain all pending UTF-8 text plus any raw incomplete
     /// UTF-8 tail bytes without lossy decoding.
+    #[cfg(test)]
     pub(crate) fn take_pending_bytes(&mut self) -> Vec<u8> {
         self.compact();
         let mut out = std::mem::take(&mut self.text).into_bytes();

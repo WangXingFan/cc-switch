@@ -113,29 +113,32 @@ const computeDefaultConfigDir = async (
 
 async function loadDirectorySnapshot() {
   return await Promise.all([
-          settingsApi.getAppConfigDirOverride(),
-          settingsApi.getConfigDir("claude"),
-          settingsApi.getConfigDir("codex"),
-          settingsApi.getConfigDir("gemini"),
-          settingsApi.getConfigDir("grokbuild"),
-          settingsApi.getConfigDir("opencode"),
-          settingsApi.getConfigDir("openclaw"),
-          settingsApi.getConfigDir("hermes"),
-          settingsApi.getConfigDir("pi"),
-          computeDefaultAppConfigDir(),
-          computeDefaultConfigDir("claude"),
-          computeDefaultConfigDir("codex"),
-          computeDefaultConfigDir("gemini"),
-          computeDefaultConfigDir("grokbuild"),
-          computeDefaultConfigDir("opencode"),
-          computeDefaultConfigDir("openclaw"),
-          computeDefaultConfigDir("hermes"),
-          computeDefaultConfigDir("pi"),
-] as const);
+    settingsApi.getAppConfigDirOverride(),
+    settingsApi.getConfigDir("claude"),
+    settingsApi.getConfigDir("codex"),
+    settingsApi.getConfigDir("gemini"),
+    settingsApi.getConfigDir("grokbuild"),
+    settingsApi.getConfigDir("opencode"),
+    settingsApi.getConfigDir("openclaw"),
+    settingsApi.getConfigDir("hermes"),
+    settingsApi.getConfigDir("pi"),
+    computeDefaultAppConfigDir(),
+    computeDefaultConfigDir("claude"),
+    computeDefaultConfigDir("codex"),
+    computeDefaultConfigDir("gemini"),
+    computeDefaultConfigDir("grokbuild"),
+    computeDefaultConfigDir("opencode"),
+    computeDefaultConfigDir("openclaw"),
+    computeDefaultConfigDir("hermes"),
+    computeDefaultConfigDir("pi"),
+  ] as const);
 }
-let inflightDirectoryLoad: ReturnType<typeof loadDirectorySnapshot> | null = null;
+let inflightDirectoryLoad: ReturnType<typeof loadDirectorySnapshot> | null =
+  null;
 function getDirectorySnapshot() {
-  inflightDirectoryLoad ??= loadDirectorySnapshot().finally(() => { inflightDirectoryLoad = null; });
+  inflightDirectoryLoad ??= loadDirectorySnapshot().finally(() => {
+    inflightDirectoryLoad = null;
+  });
   return inflightDirectoryLoad;
 }
 
@@ -211,7 +214,10 @@ export function useDirectorySettings({
 
   // 加载目录信息
   useEffect(() => {
-    if (!enabled) { setIsLoading(false); return; }
+    if (!enabled) {
+      setIsLoading(false);
+      return;
+    }
     if (hasLoadedRef.current) return;
     let active = true;
     setIsLoading(true);

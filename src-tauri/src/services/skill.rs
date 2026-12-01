@@ -2579,7 +2579,10 @@ impl SkillService {
     // ========== 发现功能（保留原有逻辑）==========
 
     /// 列出所有可发现的技能（从仓库获取）
-    pub async fn discover_available(&self, repos: Vec<SkillRepo>) -> Result<Vec<DiscoverableSkill>> {
+    pub async fn discover_available(
+        &self,
+        repos: Vec<SkillRepo>,
+    ) -> Result<Vec<DiscoverableSkill>> {
         self.discover_available_cached(repos, false, None).await
     }
 
@@ -3167,7 +3170,8 @@ impl SkillService {
             let cursor = std::io::Cursor::new(body);
             let archive = zip::ZipArchive::new(cursor)?;
             Self::extract_repo_archive(archive, &dest)
-        }).await?
+        })
+        .await?
     }
 
     /// 按预算把单个归档条目写出，累计超限即中止。

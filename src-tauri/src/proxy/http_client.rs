@@ -438,8 +438,20 @@ pub fn apply_global_proxy_env(cmd: &mut std::process::Command) {
     }
 }
 
-pub(crate) fn build_for_url(mut builder: reqwest::ClientBuilder, target: &str) -> Result<Client, String> {
-    let loopback = url::Url::parse(target).ok().and_then(|url| url.host_str().map(str::to_owned)).is_some_and(|host| host.eq_ignore_ascii_case("localhost") || host.trim_matches(['[', ']']).parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback()));
+pub(crate) fn build_for_url(
+    mut builder: reqwest::ClientBuilder,
+    target: &str,
+) -> Result<Client, String> {
+    let loopback = url::Url::parse(target)
+        .ok()
+        .and_then(|url| url.host_str().map(str::to_owned))
+        .is_some_and(|host| {
+            host.eq_ignore_ascii_case("localhost")
+                || host
+                    .trim_matches(['[', ']'])
+                    .parse::<IpAddr>()
+                    .is_ok_and(|ip| ip.is_loopback())
+        });
     if loopback {
         builder = builder.no_proxy();
     } else if let Some(url) = get_current_proxy_url() {

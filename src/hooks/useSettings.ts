@@ -50,7 +50,10 @@ export interface UseSettingsResult {
 
 export type { SettingsFormState, ResolvedDirectories };
 
-export interface UseSettingsOptions { loadDirectories?: boolean; loadMetadata?: boolean; }
+export interface UseSettingsOptions {
+  loadDirectories?: boolean;
+  loadMetadata?: boolean;
+}
 
 const sanitizeDir = (value?: string | null): string | undefined => {
   if (!value) return undefined;

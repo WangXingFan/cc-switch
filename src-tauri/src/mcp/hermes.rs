@@ -215,7 +215,7 @@ pub fn sync_single_server_to_hermes(
 /// from plain `url` entries that Hermes reaches over Streamable HTTP.
 fn merge_into_existing_entry(existing: &Value, hermes_spec: &Value, server_spec: &Value) -> Value {
     let mut merged = merge_hermes_spec(existing, hermes_spec);
-    if spec_transport_type(server_spec) == "sse"
+    if server_spec.get("type").and_then(Value::as_str) == Some("sse")
         && existing.get("transport").and_then(|v| v.as_str()) == Some("sse")
     {
         if let Some(obj) = merged.as_object_mut() {

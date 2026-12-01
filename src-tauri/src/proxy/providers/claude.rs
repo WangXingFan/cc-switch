@@ -419,7 +419,9 @@ pub fn transform_claude_request_for_api_format(
                 }
                 result["include"] = json!(include);
             }
-            if is_gemini_model_in_body(&result) { super::transform_responses::demote_mid_conversation_system_messages(&mut result); }
+            if is_gemini_model_in_body(&result) {
+                super::transform_responses::demote_mid_conversation_system_messages(&mut result);
+            }
             Ok(result)
         }
         "openai_chat" => {
@@ -451,7 +453,9 @@ pub fn transform_claude_request_for_api_format(
                     obj.remove("stop");
                 }
             }
-            if is_gemini_model_in_body(&result) { super::transform::demote_mid_conversation_system_messages(&mut result); }
+            if is_gemini_model_in_body(&result) {
+                super::transform::demote_mid_conversation_system_messages(&mut result);
+            }
             Ok(result)
         }
         "gemini_native" => super::transform_gemini::anthropic_to_gemini_with_shadow(

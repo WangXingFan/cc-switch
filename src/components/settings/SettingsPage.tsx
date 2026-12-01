@@ -93,7 +93,11 @@ export function SettingsPage({
     autoSaveSettings,
     requiresRestart,
     acknowledgeRestart,
-  } = useSettings({ loadDirectories: open && (activeTab === "general" || activeTab === "advanced"), loadMetadata: open && activeTab === "about" });
+  } = useSettings({
+    loadDirectories:
+      open && (activeTab === "general" || activeTab === "advanced"),
+    loadMetadata: open && activeTab === "about",
+  });
 
   const {
     selectedFile,

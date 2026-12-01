@@ -798,7 +798,7 @@
       "description": "Choose how to sync Skills files",
       "symlink": "Symlink",
       "copy": "Copy Files",
-      "symlinkHint": "Symlinks save disk space and enable real-time sync. Note: May require admin privileges or Developer Mode on Windows"
+      "symlinkHint": "Symlinks save disk space and enable real-time sync. Windows automatically uses directory junctions when symlink permission is unavailable."
     },
     "terminal": {
       "title": "Preferred Terminal",

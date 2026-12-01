@@ -104,7 +104,14 @@ const baseConfig: WebDavSyncSettings = {
   status: {},
 };
 
-const baseS3Config: S3SyncSettings = { enabled: true, bucket: "test-bucket", region: "us-east-1", accessKeyId: "test", secretAccessKey: "secret", status: {} };
+const baseS3Config: S3SyncSettings = {
+  enabled: true,
+  bucket: "test-bucket",
+  region: "us-east-1",
+  accessKeyId: "test",
+  secretAccessKey: "secret",
+  status: {},
+};
 
 function renderSection(config?: WebDavSyncSettings, s3Config?: S3SyncSettings) {
   const client = new QueryClient({

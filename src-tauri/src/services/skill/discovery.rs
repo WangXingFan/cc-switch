@@ -122,7 +122,7 @@ impl SkillService {
         Ok(skills)
     }
 
-    pub(super) fn parse_git_info_refs(
+    fn parse_git_info_refs(
         data: &[u8],
         configured_branch: &str,
         eof: bool,
@@ -222,6 +222,10 @@ impl SkillService {
             return GitRefParseOutcome::Complete(None);
         }
 
+        if !want_default {
+            return GitRefParseOutcome::Complete(None);
+        }
+
         let main = main_oid.map(|commit_sha| ProbedGitRef {
             branch: "main".to_string(),
             commit_sha,
@@ -234,5 +238,40 @@ impl SkillService {
         });
 
         GitRefParseOutcome::Complete(main.or(master))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn packet(payload: &str) -> Vec<u8> {
+        format!("{:04x}{payload}", payload.len() + 4).into_bytes()
+    }
+
+    #[test]
+    fn discovers_custom_default_branch_across_partial_packets() {
+        let oid = "a".repeat(40);
+        let data = packet(&format!("{oid} HEAD\0symref=HEAD:refs/heads/develop\n"));
+        assert!(matches!(SkillService::parse_git_info_refs(&data[..data.len() - 1], "HEAD", false), GitRefParseOutcome::NeedMore));
+        let GitRefParseOutcome::Complete(Some(reference)) = SkillService::parse_git_info_refs(&data, "HEAD", false) else { panic!("missing default branch"); };
+        assert_eq!(reference.branch, "develop");
+        assert_eq!(reference.commit_sha, oid);
+        assert!(reference.from_head_symref);
+    }
+
+    #[test]
+    fn explicit_branch_does_not_fall_back_to_main() {
+        let data = packet(&format!("{} refs/heads/main\n", "a".repeat(40)));
+        assert!(matches!(SkillService::parse_git_info_refs(&data, "release", true), GitRefParseOutcome::Complete(None)));
+        let GitRefParseOutcome::Complete(Some(reference)) = SkillService::parse_git_info_refs(&data, "", true) else { panic!("missing main fallback"); };
+        assert_eq!(reference.branch, "main");
+    }
+
+    #[test]
+    fn truncated_advertisement_cannot_pin_an_archive() {
+        let mut data = packet(&format!("{} refs/heads/main\n", "a".repeat(40)));
+        data.pop();
+        assert!(matches!(SkillService::parse_git_info_refs(&data, "HEAD", true), GitRefParseOutcome::Complete(None)));
     }
 }

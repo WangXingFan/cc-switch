@@ -351,7 +351,7 @@ mod tests {
         stash.put(&alice);
         let stash_before = stash.clone();
 
-        let alice_id = key("alice");
+        let alice_id = "account:alice".to_string();
 
         // 模拟：从官方卡切换到第三方供应商。
         let away = plan(AuthInput {

@@ -221,7 +221,10 @@ pub async fn launch_session_terminal(
     cwd: Option<String>,
     custom_config: Option<String>,
 ) -> Result<bool, String> {
-    let command = with_resume_proxy(&command, crate::proxy::http_client::get_current_proxy_url().as_deref());
+    let command = with_resume_proxy(
+        &command,
+        crate::proxy::http_client::get_current_proxy_url().as_deref(),
+    );
     let cwd = cwd.clone();
     let custom_config = custom_config.clone();
 
@@ -314,8 +317,7 @@ fn with_resume_proxy(command: &str, proxy_url: Option<&str>) -> String {
         return command.to_string();
     }
     let go_client = command.trim_start().starts_with("agy ");
-    let vars =
-        crate::proxy::http_client::global_proxy_env(url, go_client, |_| go_client);
+    let vars = crate::proxy::http_client::global_proxy_env(url, go_client, |_| go_client);
     if vars.is_empty() {
         return command.to_string();
     }

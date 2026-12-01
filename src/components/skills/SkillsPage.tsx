@@ -289,7 +289,9 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
             (s) =>
               s.repoOwner === repo.owner &&
               s.repoName === repo.name &&
-              (!repo.branch || repo.branch.toUpperCase() === "HEAD" || s.repoBranch === repo.branch),
+              (!repo.branch ||
+                repo.branch.toUpperCase() === "HEAD" ||
+                s.repoBranch === repo.branch),
           ).length ?? 0;
         toast.success(
           t("skills.repo.addSuccess", {

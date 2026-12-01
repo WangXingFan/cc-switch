@@ -100,6 +100,18 @@ export const mapCodexCatalogModelForForm = (item: any): CodexCatalogModel => {
  * 管理 Codex 配置状态
  * Codex 配置包含两部分：auth.json (JSON) 和 config.toml (TOML 字符串)
  */
+export function migrateLegacyOfficialSpeedTiers(
+  models: CodexCatalogModel[],
+  officialSpeedTiers: boolean,
+): CodexCatalogModel[] {
+  if (!officialSpeedTiers) return models;
+  return models.map((model) =>
+    model.fast === undefined && /(?:^|\/)gpt-/i.test(model.model.trim())
+      ? { ...model, fast: true }
+      : model,
+  );
+}
+
 export function useCodexConfigState({ initialData }: UseCodexConfigStateProps) {
   const [codexAuth, setCodexAuthState] = useState("");
   const [codexConfig, setCodexConfigState] = useState("");
@@ -138,9 +150,12 @@ export function useCodexConfigState({ initialData }: UseCodexConfigStateProps) {
         ? modelCatalog.models
         : [];
       setCodexCatalogModels(
-        rawCatalogModels
-          .map(mapCodexCatalogModelForForm)
-          .filter((item: CodexCatalogModel) => item.model.trim()),
+        migrateLegacyOfficialSpeedTiers(
+          rawCatalogModels
+            .map(mapCodexCatalogModelForForm)
+            .filter((item: CodexCatalogModel) => item.model.trim()),
+          modelCatalog?.officialSpeedTiers === true,
+        ),
       );
 
       // 提取 Base URL

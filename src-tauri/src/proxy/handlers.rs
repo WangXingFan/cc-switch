@@ -540,9 +540,17 @@ async fn handle_claude_transform(
         );
         let logged_stream = super::response_processor::rewrite_anthropic_model_stream(
             logged_stream,
-            status.is_success().then(|| super::model_mapper::force_response_model_for_request(&ctx.app_type, &ctx.request_model).map(str::to_string)).flatten(),
+            status
+                .is_success()
+                .then(|| {
+                    super::model_mapper::force_response_model_for_request(
+                        &ctx.app_type,
+                        &ctx.request_model,
+                    )
+                    .map(str::to_string)
+                })
+                .flatten(),
         );
-
 
         let mut headers = axum::http::HeaderMap::new();
         headers.insert(

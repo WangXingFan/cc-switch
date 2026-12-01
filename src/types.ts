@@ -369,7 +369,13 @@ export interface S3SyncSettings {
   status?: WebDavSyncStatus;
 }
 
-export type RemoteEncryptionStatus = "none" | "matched" | "missing_key" | "key_mismatch" | "unsupported_version" | "malformed";
+export type RemoteEncryptionStatus =
+  | "none"
+  | "matched"
+  | "missing_key"
+  | "key_mismatch"
+  | "unsupported_version"
+  | "malformed";
 
 export type RemoteSnapshotLayout = "current" | "legacy";
 

@@ -1166,15 +1166,13 @@ mod tests {
 
         let outcome = {
             let conn = lock_conn!(db.conn);
-            upsert_session_log_entry_on_conn(
+            insert_session_log_entry_on_conn(
                 &conn,
                 "session:msg_rewritten_1",
                 &msg,
-                None,
-                &mut SessionPricingCache::default(),
             )?
         };
-        assert_eq!(outcome, SessionRowOutcome::Skipped);
+        assert!(!outcome);
 
         let conn = lock_conn!(db.conn);
         let count: i64 = conn.query_row("SELECT COUNT(*) FROM proxy_request_logs", [], |row| {

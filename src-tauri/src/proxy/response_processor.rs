@@ -1735,10 +1735,39 @@ pub(crate) fn rewrite_anthropic_model_stream(
             }
         }
         if let Some(model) = model.as_deref() {
-            let tail = sse.take_remaining_text();
+            let tail = sse.take_tail();
             if !tail.is_empty() {
                 yield Ok(Bytes::from(super::model_mapper::rewrite_anthropic_sse_event_block(&tail, model)));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod model_stream_tests {
+    use super::*;
+    use futures::TryStreamExt;
+
+    #[tokio::test]
+    async fn rewrites_chunked_message_start_and_preserves_unterminated_tail() {
+        let event = "event: message_start\r\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"upstream\",\"id\":\"msg_1\"}}\r\n\r\n";
+        let tail = "event: content_block_delta\ndata: {\"delta\":{\"text\":\"你好\"}}";
+        let bytes = format!("{event}{tail}").into_bytes();
+        let chunks = bytes.chunks(7).map(|chunk| Ok(Bytes::copy_from_slice(chunk))).collect::<Vec<_>>();
+        let output = rewrite_anthropic_model_stream(futures::stream::iter(chunks), Some("claude-fable-5".into()))
+            .try_collect::<Vec<_>>().await.unwrap();
+        let text = String::from_utf8(output.concat()).unwrap();
+        assert!(text.contains("\"model\":\"claude-fable-5\""));
+        assert!(text.contains("\"id\":\"msg_1\""));
+        assert!(text.ends_with(tail));
+        assert!(!text.contains("upstream"));
+    }
+
+    #[tokio::test]
+    async fn disabled_model_rewrite_preserves_bytes() {
+        let original = Bytes::from_static(b"data: [DONE]\r\n\r\n");
+        let output = rewrite_anthropic_model_stream(futures::stream::iter(vec![Ok(original.clone())]), None)
+            .try_collect::<Vec<_>>().await.unwrap();
+        assert_eq!(output, vec![original]);
     }
 }

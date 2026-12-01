@@ -300,7 +300,10 @@ fn run_tool_lifecycle_silently(command_line: &str, label: &str) -> Result<(), St
     command
         .args(["/D", "/V:OFF", "/S", "/C"])
         .raw_arg("\"\"%CC_SWITCH_LIFECYCLE_SCRIPT%\"\"")
-        .env("CC_SWITCH_LIFECYCLE_SCRIPT", windows_shell_compatible_path(&bat_file))
+        .env(
+            "CC_SWITCH_LIFECYCLE_SCRIPT",
+            windows_shell_compatible_path(&bat_file),
+        )
         .creation_flags(CREATE_NO_WINDOW);
     crate::proxy::http_client::apply_global_proxy_env(&mut command);
     let output = command.output();
@@ -4188,10 +4191,22 @@ pub async fn open_provider_terminal(
     // 从提供商配置中提取环境变量
     let config = &provider.settings_config;
     let mut env_vars = extract_env_vars_from_config(config, &app_type);
-    if !env_vars.iter().any(|(key, _)| ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"].iter().any(|name| key.eq_ignore_ascii_case(name))) {
+    if !env_vars.iter().any(|(key, _)| {
+        ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"]
+            .iter()
+            .any(|name| key.eq_ignore_ascii_case(name))
+    }) {
         if let Some(url) = crate::proxy::http_client::get_current_proxy_url() {
-            let vars = crate::proxy::http_client::global_proxy_env(&url, false, |key| env_vars.iter().any(|(name, _)| name.eq_ignore_ascii_case(key)) || std::env::var_os(key).is_some());
-            env_vars.extend(vars.into_iter().map(|(key, value)| (key.to_string(), value)));
+            let vars = crate::proxy::http_client::global_proxy_env(&url, false, |key| {
+                env_vars
+                    .iter()
+                    .any(|(name, _)| name.eq_ignore_ascii_case(key))
+                    || std::env::var_os(key).is_some()
+            });
+            env_vars.extend(
+                vars.into_iter()
+                    .map(|(key, value)| (key.to_string(), value)),
+            );
         }
     }
 

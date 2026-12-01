@@ -39,7 +39,11 @@ import {
   type AppId,
   type ProviderSwitchEvent,
 } from "@/lib/api";
-import { ENV_CHECK_APPS, checkAllEnvConflicts, checkEnvConflicts } from "@/lib/api/env";
+import {
+  ENV_CHECK_APPS,
+  checkAllEnvConflicts,
+  checkEnvConflicts,
+} from "@/lib/api/env";
 import { useProviderActions } from "@/hooks/useProviderActions";
 import type { ProviderEditorSave } from "@/lib/api/providers";
 import { openclawKeys, useOpenClawHealth } from "@/hooks/useOpenClaw";

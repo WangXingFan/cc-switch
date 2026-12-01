@@ -2028,7 +2028,11 @@ fn codex_model_catalog_from_settings(
     {
         apply_codex_auto_review_model(catalog, model);
     }
-    if let Some(entries) = result.as_mut().and_then(|catalog| catalog.get_mut("models")).and_then(Value::as_array_mut) {
+    if let Some(entries) = result
+        .as_mut()
+        .and_then(|catalog| catalog.get_mut("models"))
+        .and_then(Value::as_array_mut)
+    {
         apply_codex_per_model_tiers(entries, &codex_catalog_model_specs(settings), profile);
     }
     Ok(result)
@@ -2042,7 +2046,8 @@ fn apply_codex_per_model_tiers(
     let native = profile == CodexCatalogToolProfile::NativeResponses;
     let official = if native && specs.iter().any(|spec| spec.fast == Some(true)) {
         read_json_file::<Value>(&get_codex_config_dir().join("models_cache.json"))
-            .ok().and_then(|cache| cache.get("models").and_then(Value::as_array).cloned())
+            .ok()
+            .and_then(|cache| cache.get("models").and_then(Value::as_array).cloned())
             .unwrap_or_default()
     } else {
         Vec::new()
@@ -2081,7 +2086,10 @@ fn codex_fast_tiers_for(model: &str, official: &[Value]) -> (Value, Value) {
             .filter(|tiers| tiers.as_array().is_some_and(|tiers| !tiers.is_empty()))
             .cloned()
     };
-    if let Some(found) = official.iter().find(|entry| entry.get("slug").and_then(Value::as_str) == Some(model)) {
+    if let Some(found) = official
+        .iter()
+        .find(|entry| entry.get("slug").and_then(Value::as_str) == Some(model))
+    {
         if let Some(service_tiers) = non_empty(found.get("service_tiers")) {
             let speed_tiers =
                 non_empty(found.get("additional_speed_tiers")).unwrap_or_else(|| json!(["fast"]));
@@ -3246,6 +3254,8 @@ experimental_bearer_token = "stale-table-key"
             input_modalities: None,
             base_instructions: None,
             reasoning_levels: None,
+            fast: None,
+            lite: None,
             default_reasoning_level: None,
         }];
         let catalog = codex_model_catalog_from_specs(
@@ -3710,6 +3720,8 @@ experimental_bearer_token = "stale-table-key"
                 input_modalities: None,
                 base_instructions: None,
                 reasoning_levels: None,
+                fast: None,
+                lite: None,
                 default_reasoning_level: None,
             },
             CodexCatalogModelSpec {
@@ -3720,6 +3732,8 @@ experimental_bearer_token = "stale-table-key"
                 input_modalities: None,
                 base_instructions: None,
                 reasoning_levels: None,
+                fast: None,
+                lite: None,
                 default_reasoning_level: None,
             },
             CodexCatalogModelSpec {
@@ -3730,6 +3744,8 @@ experimental_bearer_token = "stale-table-key"
                 input_modalities: None,
                 base_instructions: None,
                 reasoning_levels: None,
+                fast: None,
+                lite: None,
                 default_reasoning_level: None,
             },
             CodexCatalogModelSpec {
@@ -3740,6 +3756,8 @@ experimental_bearer_token = "stale-table-key"
                 input_modalities: Some(vec!["text".to_string(), "image".to_string()]),
                 base_instructions: None,
                 reasoning_levels: None,
+                fast: None,
+                lite: None,
                 default_reasoning_level: None,
             },
             CodexCatalogModelSpec {
@@ -3750,6 +3768,8 @@ experimental_bearer_token = "stale-table-key"
                 input_modalities: Some(vec!["text".to_string()]),
                 base_instructions: None,
                 reasoning_levels: None,
+                fast: None,
+                lite: None,
                 default_reasoning_level: None,
             },
         ];
@@ -4061,6 +4081,8 @@ wire_api = "responses"
             input_modalities: None,
             base_instructions: None,
             reasoning_levels: None,
+            fast: None,
+            lite: None,
             default_reasoning_level: None,
         }];
         // Using a gpt-5.5-shaped template under ProxyChat must NOT strip
@@ -4648,7 +4670,13 @@ mod per_model_tiers_tests {
     #[test]
     fn fast_and_lite_survive_catalog_round_trip() {
         let settings = json!({"modelCatalog": {"models": [{"model": "gpt-custom", "fast": true, "lite": true}]}});
-        let catalog = codex_model_catalog_from_settings(&settings, "", CodexCatalogToolProfile::NativeResponses).unwrap().unwrap();
+        let catalog = codex_model_catalog_from_settings(
+            &settings,
+            "",
+            CodexCatalogToolProfile::NativeResponses,
+        )
+        .unwrap()
+        .unwrap();
         assert_eq!(catalog["models"][0]["service_tiers"][0]["id"], "priority");
         assert_eq!(catalog["models"][0]["use_responses_lite"], true);
         let restored = build_simplified_catalog_from_texts("", &catalog.to_string()).unwrap();
@@ -4658,7 +4686,9 @@ mod per_model_tiers_tests {
 
     #[test]
     fn converted_models_keep_tier_preferences_without_enabling_native_protocol_fields() {
-        let specs = codex_catalog_model_specs(&json!({"modelCatalog": {"models": [{"model": "gemini-custom", "fast": true, "lite": true}]}}));
+        let specs = codex_catalog_model_specs(
+            &json!({"modelCatalog": {"models": [{"model": "gemini-custom", "fast": true, "lite": true}]}}),
+        );
         let mut entries = vec![json!({"slug": "gemini-custom"})];
         apply_codex_per_model_tiers(&mut entries, &specs, CodexCatalogToolProfile::ProxyChat);
         assert_eq!(entries[0]["cc_switch_fast"], true);

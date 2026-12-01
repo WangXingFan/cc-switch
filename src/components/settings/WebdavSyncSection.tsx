@@ -316,7 +316,8 @@ export function WebdavSyncSection({
 
   const activePreset = WEBDAV_PRESETS.find((p) => p.id === presetId);
 
-  const [confirmPlaintextOverwrite, setConfirmPlaintextOverwrite] = useState(false);
+  const [confirmPlaintextOverwrite, setConfirmPlaintextOverwrite] =
+    useState(false);
 
   // Confirmation dialog state
   const [dialogType, setDialogType] = useState<DialogType>(null);

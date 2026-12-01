@@ -16,7 +16,7 @@ use super::transform_responses::{
     web_search_max_uses_exceeded_error, web_search_results_from_action,
     web_search_results_from_output_item, web_search_tool_result_error,
 };
-use crate::proxy::sse::{strip_sse_field, take_sse_block};
+use crate::proxy::sse::{strip_sse_field, SseBuffer};
 use bytes::Bytes;
 use futures::stream::{Stream, StreamExt};
 use serde_json::{json, Value};
@@ -2344,8 +2344,7 @@ fn create_anthropic_sse_stream_from_responses_raw<E: std::error::Error + Send + 
     can_preserve_web_search_citations: bool,
 ) -> impl Stream<Item = Result<Bytes, std::io::Error>> + Send {
     async_stream::stream! {
-        let mut buffer = String::new();
-        let mut utf8_remainder: Vec<u8> = Vec::new();
+        let mut sse_buffer = SseBuffer::new();
         let mut message_id: Option<String> = None;
         let mut current_model: Option<String> = None;
         let mut has_sent_message_start = false;
@@ -2395,27 +2394,30 @@ fn create_anthropic_sse_stream_from_responses_raw<E: std::error::Error + Send + 
         'stream_loop: while let Some((chunk, is_eof)) = stream.next().await {
             match chunk {
                 Ok(bytes) => {
-                    crate::proxy::sse::append_utf8_safe(&mut buffer, &mut utf8_remainder, &bytes);
+                    if let Err(error) = sse_buffer.try_push_bytes(&bytes) {
+                        yield Ok(anthropic_error_sse(&error.to_string(), "stream_error"));
+                        return;
+                    }
 
                     // A few compatible gateways ignore stream:true and return one
                     // JSON document. Hold it intact until EOF, including any pretty-
                     // printed blank lines that would otherwise look like SSE separators.
                     let looks_like_json = matches!(
-                        buffer
+                        sse_buffer.pending()
                             .trim_start_matches(|ch: char| ch.is_whitespace() || ch == '\u{feff}')
                             .as_bytes()
                             .first(),
                         Some(b'{') | Some(b'[')
                     );
-                    if looks_like_json && !is_eof {
-                        if let Err(error) = sse.check_pending_document_size() {
+                    if looks_like_json {
+                        if let Err(error) = sse_buffer.check_pending_document_size() {
                             yield Ok(anthropic_error_sse(&error.to_string(), "stream_error"));
                             return;
                         }
-                        continue;
+                        if !is_eof { continue; }
                     }
                     if looks_like_json && is_eof {
-                        match serde_json::from_str::<Value>(buffer.trim()) {
+                        match serde_json::from_str::<Value>(sse_buffer.pending().trim()) {
                             Ok(body) => {
                                 for event in responses_json_to_anthropic_sse(
                                     body,
@@ -2434,16 +2436,20 @@ fn create_anthropic_sse_stream_from_responses_raw<E: std::error::Error + Send + 
                                 terminated = true;
                             }
                         }
-                        buffer.clear();
+                        sse_buffer.clear();
                         continue;
                     }
 
-                    if is_eof && !buffer.trim().is_empty() {
-                        buffer.push_str("\n\n");
+                    if is_eof {
+                        let tail = sse_buffer.take_tail();
+                        if !tail.trim().is_empty() {
+                            sse_buffer.push_str(&tail);
+                            sse_buffer.push_str("\n\n");
+                        }
                     }
 
                     // SSE 事件由 \n\n 分隔
-                    while let Some(block) = take_sse_block(&mut buffer) {
+                    while let Some(block) = sse_buffer.next_block() {
                         if block.trim().is_empty() {
                             continue;
                         }
