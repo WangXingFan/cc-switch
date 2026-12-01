@@ -55,6 +55,8 @@ export const useProvidersQuery = (
 
   return useQuery({
     queryKey: ["providers", appId],
+    staleTime: 30_000,
+    gcTime: Infinity,
     placeholderData: keepPreviousData,
     // 当代理服务运行时，每 10 秒刷新一次供应商列表
     // 这样可以自动反映后端熔断器自动禁用代理目标的变更
@@ -86,6 +88,7 @@ export const useProvidersQuery = (
 export const useSettingsQuery = (): UseQueryResult<Settings> => {
   return useQuery({
     queryKey: ["settings"],
+    staleTime: 30_000,
     queryFn: async () => settingsApi.get(),
   });
 };

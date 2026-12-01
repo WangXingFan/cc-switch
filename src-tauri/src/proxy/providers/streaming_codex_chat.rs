@@ -824,6 +824,10 @@ pub fn create_responses_sse_stream_from_chat_with_context<E: std::error::Error +
             match chunk {
                 Ok(bytes) => {
                     crate::proxy::sse::append_utf8_safe(&mut buffer, &mut utf8_remainder, &bytes);
+                    if buffer.len() > crate::proxy::sse::MAX_SSE_EVENT_BYTES {
+                        yield Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "Upstream SSE event exceeds size limit"));
+                        return;
+                    }
 
                     while let Some(block) = take_sse_block(&mut buffer) {
                         if block.trim().is_empty() {

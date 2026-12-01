@@ -276,6 +276,7 @@ fn run_tool_lifecycle_silently(command_line: &str, _label: &str) -> Result<(), S
         let inherited = std::env::var("PATH").unwrap_or_default();
         cmd.env("PATH", merge_path_segments(&login_path, &inherited));
     }
+    crate::proxy::http_client::apply_global_proxy_env(&mut cmd);
     let output = cmd.output().map_err(|e| format!("启动安装进程失败: {e}"))?;
     finish_lifecycle_output(&output)
 }
@@ -295,11 +296,14 @@ fn run_tool_lifecycle_silently(command_line: &str, label: &str) -> Result<(), St
     let bat_file = script_dir.path().join(format!("{label}.bat"));
     std::fs::write(&bat_file, command_line).map_err(|e| format!("写入批处理文件失败: {e}"))?;
 
-    let output = Command::new("cmd")
-        .arg("/C")
-        .arg(&bat_file)
-        .creation_flags(CREATE_NO_WINDOW)
-        .output();
+    let mut command = Command::new("cmd");
+    command
+        .args(["/D", "/V:OFF", "/S", "/C"])
+        .raw_arg("\"\"%CC_SWITCH_LIFECYCLE_SCRIPT%\"\"")
+        .env("CC_SWITCH_LIFECYCLE_SCRIPT", windows_shell_compatible_path(&bat_file))
+        .creation_flags(CREATE_NO_WINDOW);
+    crate::proxy::http_client::apply_global_proxy_env(&mut command);
+    let output = command.output();
 
     finish_lifecycle_output(&output.map_err(|e| format!("启动安装进程失败: {e}"))?)
 }
@@ -4183,7 +4187,13 @@ pub async fn open_provider_terminal(
 
     // 从提供商配置中提取环境变量
     let config = &provider.settings_config;
-    let env_vars = extract_env_vars_from_config(config, &app_type);
+    let mut env_vars = extract_env_vars_from_config(config, &app_type);
+    if !env_vars.iter().any(|(key, _)| ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"].iter().any(|name| key.eq_ignore_ascii_case(name))) {
+        if let Some(url) = crate::proxy::http_client::get_current_proxy_url() {
+            let vars = crate::proxy::http_client::global_proxy_env(&url, false, |key| env_vars.iter().any(|(name, _)| name.eq_ignore_ascii_case(key)) || std::env::var_os(key).is_some());
+            env_vars.extend(vars.into_iter().map(|(key, value)| (key.to_string(), value)));
+        }
+    }
 
     // 根据平台启动终端，传入提供商ID用于生成唯一的配置文件名
     launch_terminal_with_env(env_vars, &providerId, launch_cwd.as_deref())

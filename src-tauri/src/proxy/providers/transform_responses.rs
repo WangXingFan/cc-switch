@@ -5514,3 +5514,56 @@ mod tests {
         assert_eq!(result["cache_creation_input_tokens"], json!(20));
     }
 }
+
+pub(crate) fn demote_mid_conversation_system_messages(result: &mut Value) {
+    fn has_role(item: &Value, role: &str) -> bool {
+        item.get("role").and_then(Value::as_str) == Some(role)
+    }
+
+    fn is_function_call_output(item: &Value) -> bool {
+        item.get("type").and_then(Value::as_str) == Some("function_call_output")
+    }
+
+    fn is_empty_content(item: &Value) -> bool {
+        match item.get("content") {
+            None | Some(Value::Null) => true,
+            Some(Value::String(text)) => text.is_empty(),
+            Some(Value::Array(parts)) => {
+                parts.is_empty()
+                    || parts.iter().all(|part| {
+                        part.get("type").and_then(Value::as_str) == Some("input_text")
+                            && part.get("text").and_then(Value::as_str) == Some("")
+                    })
+            }
+            Some(_) => false,
+        }
+    }
+
+    let Some(input) = result.get_mut("input").and_then(Value::as_array_mut) else {
+        return;
+    };
+    let leading = input
+        .iter()
+        .take_while(|item| has_role(item, "system"))
+        .count();
+    if !input[leading..].iter().any(|item| has_role(item, "system")) {
+        return;
+    }
+
+    let tail = input.split_off(leading);
+    let mut deferred = Vec::new();
+    for mut item in tail {
+        if has_role(&item, "system") {
+            if !is_empty_content(&item) {
+                item["role"] = json!("user");
+                deferred.push(item);
+            }
+            continue;
+        }
+        if !is_function_call_output(&item) {
+            input.append(&mut deferred);
+        }
+        input.push(item);
+    }
+    input.append(&mut deferred);
+}

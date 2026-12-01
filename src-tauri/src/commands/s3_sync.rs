@@ -114,11 +114,11 @@ pub async fn s3_test_connection(
 }
 
 #[tauri::command]
-pub async fn s3_sync_upload(state: State<'_, AppState>) -> Result<Value, String> {
+pub async fn s3_sync_upload(state: State<'_, AppState>, allow_plaintext_overwrite: Option<bool>) -> Result<Value, String> {
     let db = state.db.clone();
     let mut settings = require_enabled_s3_settings()?;
 
-    let result = run_with_s3_lock(s3_sync_service::upload(&db, &mut settings)).await;
+    let result = run_with_s3_lock(s3_sync_service::upload(&db, &mut settings, allow_plaintext_overwrite.unwrap_or(false))).await;
     map_sync_result(result, |error| {
         persist_sync_error(&mut settings, error, "manual")
     })

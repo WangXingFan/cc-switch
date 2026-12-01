@@ -538,6 +538,11 @@ async fn handle_claude_transform(
             timeout_config,
             connection_guard,
         );
+        let logged_stream = super::response_processor::rewrite_anthropic_model_stream(
+            logged_stream,
+            status.is_success().then(|| super::model_mapper::force_response_model_for_request(&ctx.app_type, &ctx.request_model).map(str::to_string)).flatten(),
+        );
+
 
         let mut headers = axum::http::HeaderMap::new();
         headers.insert(
@@ -691,6 +696,19 @@ async fn handle_claude_transform(
     // 全 0 usage 不落账（对齐 Codex 流式收集器的 skip）：SSE 聚合兜底救回的流
     // 在上游缺 stream_options.include_usage 时没有 usage，写入只会产生无意义空行
     spawn_claude_usage_log(state, ctx, &anthropic_response, status.as_u16(), false);
+
+    // 在 usage 记账之后把响应 model 回写为客户端请求模型，保持与透传路径一致
+    let mut anthropic_response = anthropic_response;
+    if status.is_success() {
+        if let Some(client_model) =
+            super::model_mapper::force_response_model_for_request(&ctx.app_type, &ctx.request_model)
+        {
+            super::model_mapper::rewrite_anthropic_response_model(
+                &mut anthropic_response,
+                client_model,
+            );
+        }
+    }
 
     // 构建响应
     let mut builder = axum::response::Response::builder().status(status);

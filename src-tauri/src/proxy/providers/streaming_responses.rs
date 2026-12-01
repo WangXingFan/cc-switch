@@ -2408,6 +2408,10 @@ fn create_anthropic_sse_stream_from_responses_raw<E: std::error::Error + Send + 
                         Some(b'{') | Some(b'[')
                     );
                     if looks_like_json && !is_eof {
+                        if let Err(error) = sse.check_pending_document_size() {
+                            yield Ok(anthropic_error_sse(&error.to_string(), "stream_error"));
+                            return;
+                        }
                         continue;
                     }
                     if looks_like_json && is_eof {
@@ -3200,6 +3204,7 @@ fn create_anthropic_sse_stream_from_responses_raw<E: std::error::Error + Send + 
                                             .get("arguments")
                                             .or_else(|| data.pointer("/item/arguments"))
                                             .and_then(|v| v.as_str())
+                                            .filter(|value| !value.is_empty())
                                             .map(str::to_string)
                                             .unwrap_or_else(|| {
                                                 tool_args_by_index

@@ -399,3 +399,51 @@ mod tests {
         }
     }
 }
+
+pub(crate) fn global_proxy_env(
+    url: &str,
+    socks: bool,
+    is_set: impl Fn(&str) -> bool,
+) -> Vec<(&'static str, String)> {
+    let url = url.trim();
+    let scheme = url::Url::parse(url)
+        .map(|parsed| parsed.scheme().to_string())
+        .unwrap_or_default();
+    let url = match scheme.as_str() {
+        "http" | "https" => url.to_string(),
+        "socks5" if socks => url.to_string(),
+        "socks5h" if socks => format!("socks5{}", &url["socks5h".len()..]),
+        _ => return Vec::new(),
+    };
+    let mut vars: Vec<(&'static str, String)> =
+        ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"]
+            .into_iter()
+            .map(|key| (key, url.clone()))
+            .collect();
+    // 用户自己设了 NO_PROXY 就沿用，没设才补上本机地址
+    if !is_set("NO_PROXY") && !is_set("no_proxy") {
+        for key in ["NO_PROXY", "no_proxy"] {
+            vars.push((key, "localhost,127.0.0.1,::1".to_string()));
+        }
+    }
+    vars
+}
+
+pub fn apply_global_proxy_env(cmd: &mut std::process::Command) {
+    let Some(url) = crate::proxy::http_client::get_current_proxy_url() else {
+        return;
+    };
+    for (key, value) in global_proxy_env(&url, false, |key| std::env::var_os(key).is_some()) {
+        cmd.env(key, value);
+    }
+}
+
+pub(crate) fn build_for_url(mut builder: reqwest::ClientBuilder, target: &str) -> Result<Client, String> {
+    let loopback = url::Url::parse(target).ok().and_then(|url| url.host_str().map(str::to_owned)).is_some_and(|host| host.eq_ignore_ascii_case("localhost") || host.trim_matches(['[', ']']).parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback()));
+    if loopback {
+        builder = builder.no_proxy();
+    } else if let Some(url) = get_current_proxy_url() {
+        builder = builder.proxy(reqwest::Proxy::all(&url).map_err(|e| e.to_string())?);
+    }
+    builder.build().map_err(|e| e.to_string())
+}

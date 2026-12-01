@@ -39,7 +39,7 @@ import {
   type AppId,
   type ProviderSwitchEvent,
 } from "@/lib/api";
-import { checkAllEnvConflicts, checkEnvConflicts } from "@/lib/api/env";
+import { ENV_CHECK_APPS, checkAllEnvConflicts, checkEnvConflicts } from "@/lib/api/env";
 import { useProviderActions } from "@/hooks/useProviderActions";
 import type { ProviderEditorSave } from "@/lib/api/providers";
 import { openclawKeys, useOpenClawHealth } from "@/hooks/useOpenClaw";
@@ -619,7 +619,12 @@ function App() {
     checkSkillsMigration();
   }, [t, queryClient]);
 
+  const prevActiveAppRef = useRef<AppId>(activeApp);
   useEffect(() => {
+    if (prevActiveAppRef.current === activeApp) return;
+    prevActiveAppRef.current = activeApp;
+    if (!(ENV_CHECK_APPS as readonly string[]).includes(activeApp)) return;
+
     const checkEnvOnSwitch = async () => {
       try {
         const conflicts = await checkEnvConflicts(activeApp);

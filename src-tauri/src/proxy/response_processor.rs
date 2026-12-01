@@ -167,16 +167,31 @@ pub async fn handle_streaming(
         format_headers(response.headers())
     );
     // 检查流式响应是否被压缩（SSE 通常不压缩，如果压缩则 SSE 解析会失败）
-    if let Some(encoding) = get_content_encoding(response.headers()) {
+    let stream_content_encoding = get_content_encoding(response.headers());
+    if let Some(encoding) = stream_content_encoding.as_deref() {
         log::warn!(
             "[{}] 流式响应含 content-encoding={encoding}，SSE 解析可能失败。\
-             上游在 accept-encoding 透传后压缩了 SSE 流。",
+             上游在 accept-encoding 透传后压缩了 SSE 流；model 回写对该流跳过。",
             ctx.tag
         );
     }
 
     let mut response_headers = response.headers().clone();
     strip_hop_by_hop_response_headers(&mut response_headers);
+
+    // Claude /v1/messages 透传：把响应 model 回写为客户端请求 model。rewrite 会改变
+    // SSE 字节数，必须剥掉 Content-Length 等实体头，否则下游按旧长度截断/挂起。
+    // 压缩流的字节不是明文 SSE，按 UTF-8 事件边界重写会产出带 content-encoding 的
+    // 损坏文本；此时退回原样透传，而不是重写。
+    let force_response_model = if status.is_success() && stream_content_encoding.is_none() {
+        super::model_mapper::force_response_model_for_request(&ctx.app_type, &ctx.request_model)
+            .map(str::to_string)
+    } else {
+        None
+    };
+    if force_response_model.is_some() {
+        strip_entity_headers_for_rebuilt_body(&mut response_headers);
+    }
 
     let mut builder = axum::response::Response::builder().status(status);
 
@@ -187,6 +202,10 @@ pub async fn handle_streaming(
 
     // 创建字节流
     let stream = response.bytes_stream();
+    let stream: std::pin::Pin<Box<dyn Stream<Item = Result<Bytes, std::io::Error>> + Send>> =
+        if matches!(ctx.app_type, crate::app_config::AppType::Codex) && status.is_success() && stream_content_encoding.is_none() {
+            Box::pin(super::providers::responses_late_arguments::create_late_arguments_repair_stream(stream))
+        } else { Box::pin(stream) };
 
     // 创建使用量收集器；关闭 usage logging 时不要在流式热路径上解析每个 SSE event。
     let usage_collector = create_usage_collector(ctx, state, status.as_u16(), parser_config);
@@ -203,6 +222,7 @@ pub async fn handle_streaming(
         connection_guard,
     );
 
+    let logged_stream = rewrite_anthropic_model_stream(logged_stream, force_response_model);
     let body = axum::body::Body::from_stream(logged_stream);
     match builder.body(body) {
         Ok(resp) => resp,
@@ -309,6 +329,40 @@ pub async fn handle_non_streaming(
         }
     } else {
         log::debug!("[{}] usage logging 已关闭，跳过非流式 usage 解析", ctx.tag);
+    }
+
+    // Claude /v1/messages 透传：在 usage 解析之后把响应 model 写回客户端请求模型，
+    // 避免 Claude Code 因 message.model 与本轮请求 model 不一致而剥离带 signature 的 thinking。
+    let mut body_bytes = body_bytes;
+    if status.is_success() && get_content_encoding(&response_headers).is_none() {
+        if let Some(client_model) =
+            super::model_mapper::force_response_model_for_request(&ctx.app_type, &ctx.request_model)
+        {
+            if let Ok(mut json_value) = serde_json::from_slice::<Value>(&body_bytes) {
+                if super::model_mapper::rewrite_anthropic_response_model(
+                    &mut json_value,
+                    client_model,
+                ) {
+                    match serde_json::to_vec(&json_value) {
+                        Ok(rewritten) => {
+                            log::debug!(
+                                "[{}] response model rewritten to client request model={}",
+                                ctx.tag,
+                                client_model
+                            );
+                            body_bytes = Bytes::from(rewritten);
+                            strip_entity_headers_for_rebuilt_body(&mut response_headers);
+                        }
+                        Err(e) => {
+                            log::warn!(
+                                "[{}] failed to serialize rewritten response model body: {e}",
+                                ctx.tag
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // 构建响应
@@ -1660,5 +1714,31 @@ mod semantic_first_token_tests {
             None,
             r#"{"candidates":[{"content":{"parts":[{"functionCall":{"name":"ls","args":{}}}]}}]}"#
         ));
+    }
+}
+
+/// Rewrite only the client-visible model, after usage has observed the upstream response.
+pub(crate) fn rewrite_anthropic_model_stream(
+    stream: impl Stream<Item = Result<Bytes, std::io::Error>> + Send + 'static,
+    model: Option<String>,
+) -> impl Stream<Item = Result<Bytes, std::io::Error>> + Send {
+    async_stream::stream! {
+        futures::pin_mut!(stream);
+        let mut sse = super::sse::SseBuffer::new();
+        while let Some(chunk) = stream.next().await {
+            let bytes = match chunk { Ok(bytes) => bytes, Err(error) => { yield Err(error); return; } };
+            let Some(model) = model.as_deref() else { yield Ok(bytes); continue; };
+            if let Err(error) = sse.try_push_bytes(&bytes) { yield Err(error); return; }
+            while let Some(block) = sse.next_block() {
+                let rewritten = super::model_mapper::rewrite_anthropic_sse_event_block(block, model);
+                yield Ok(Bytes::from(format!("{rewritten}\n\n")));
+            }
+        }
+        if let Some(model) = model.as_deref() {
+            let tail = sse.take_remaining_text();
+            if !tail.is_empty() {
+                yield Ok(Bytes::from(super::model_mapper::rewrite_anthropic_sse_event_block(&tail, model)));
+            }
+        }
     }
 }

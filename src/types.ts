@@ -283,6 +283,8 @@ export interface CodexCatalogModel {
   model: string;
   displayName?: string;
   contextWindow?: string | number;
+  fast?: boolean;
+  lite?: boolean;
   // Hidden provider capability metadata for the generated model catalog.
   // supportsParallelToolCalls is native-profile-only; inputModalities wins over
   // automatic text-only model detection for every profile.
@@ -348,6 +350,7 @@ export interface WebDavSyncSettings {
   password?: string;
   remoteRoot?: string;
   profile?: string;
+  encryptionKey?: string;
   status?: WebDavSyncStatus;
 }
 
@@ -362,8 +365,11 @@ export interface S3SyncSettings {
   endpoint?: string;
   remoteRoot?: string;
   profile?: string;
+  encryptionKey?: string;
   status?: WebDavSyncStatus;
 }
+
+export type RemoteEncryptionStatus = "none" | "matched" | "missing_key" | "key_mismatch" | "unsupported_version" | "malformed";
 
 export type RemoteSnapshotLayout = "current" | "legacy";
 
@@ -379,6 +385,8 @@ export interface RemoteSnapshotInfo {
   artifacts: string[];
   layout: RemoteSnapshotLayout;
   remotePath: string;
+  encrypted?: boolean;
+  encryptionStatus?: RemoteEncryptionStatus;
 }
 
 // 应用设置类型（用于设置对话框与 Tauri API）

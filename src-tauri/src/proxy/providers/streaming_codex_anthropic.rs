@@ -697,6 +697,10 @@ pub(crate) fn create_responses_sse_stream_from_anthropic_with_context<
             match chunk {
                 Ok(bytes) => {
                     crate::proxy::sse::append_utf8_safe(&mut buffer, &mut utf8_remainder, &bytes);
+                    if buffer.len() > crate::proxy::sse::MAX_SSE_EVENT_BYTES {
+                        yield Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "Upstream SSE event exceeds size limit"));
+                        return;
+                    }
 
                     // A few compatible gateways ignore stream:true and return one
                     // JSON document. Hold that body intact (including pretty-printed

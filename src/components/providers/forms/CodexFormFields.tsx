@@ -161,6 +161,8 @@ function createCatalogRow(seed?: Partial<CodexCatalogModel>): CodexCatalogRow {
     model: seed?.model ?? "",
     displayName: seed?.displayName ?? "",
     contextWindow: seed?.contextWindow ?? "",
+    ...(typeof seed?.fast === "boolean" ? { fast: seed.fast } : {}),
+    ...(typeof seed?.lite === "boolean" ? { lite: seed.lite } : {}),
     // Carry native-profile overrides verbatim (not user-editable in the row UI,
     // but must survive load->save so the official catalog fidelity is kept).
     ...(seed?.supportsParallelToolCalls !== undefined
@@ -195,6 +197,8 @@ function catalogRowsMatchModels(
       (row.displayName ?? "") === (incoming.displayName ?? "") &&
       String(row.contextWindow ?? "") ===
         String(incoming.contextWindow ?? "") &&
+      (row.fast ?? null) === (incoming.fast ?? null) &&
+      (row.lite ?? null) === (incoming.lite ?? null) &&
       (row.supportsParallelToolCalls ?? null) ===
         (incoming.supportsParallelToolCalls ?? null) &&
       (row.baseInstructions ?? "") === (incoming.baseInstructions ?? "") &&
@@ -1356,6 +1360,25 @@ export function CodexFormFields({
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
+                        {!isCopilotPreset && effectiveApiFormat === "openai_responses" && (
+                          <div className="col-span-full flex flex-wrap gap-4 text-xs text-muted-foreground">
+                            {(["fast", "lite"] as const).map((tier) => (
+                              <label key={tier} className="flex items-center gap-2" title={t(tier === "fast" ? "codexConfig.catalogFastHint" : "codexConfig.catalogLiteHint")}>
+                                {tier === "fast" ? "Fast" : "Lite"}
+                                <select
+                                  className="rounded-md border border-border bg-background px-2 py-1 text-foreground"
+                                  aria-label={`${row.model || index + 1} ${tier === "fast" ? "Fast" : "Lite"}`}
+                                  value={row[tier] === undefined ? "inherit" : String(row[tier])}
+                                  onChange={(event) => handleUpdateCatalogRow(index, { [tier]: event.target.value === "inherit" ? undefined : event.target.value === "true" })}
+                                >
+                                  <option value="inherit">{t("codexConfig.tierDefaultOff")}</option>
+                                  <option value="true">{t("codexConfig.tierEnabled")}</option>
+                                  <option value="false">{t("codexConfig.tierDisabled")}</option>
+                                </select>
+                              </label>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

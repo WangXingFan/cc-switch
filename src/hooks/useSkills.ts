@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import {
   useMutation,
   useQuery,
@@ -62,12 +63,27 @@ export function useDeleteSkillBackup() {
  * 实现首次进入使用缓存，只有刷新时才重新获取
  */
 export function useDiscoverableSkills() {
-  return useQuery({
+  const forceRefresh = useRef(false);
+  const queryClient = useQueryClient();
+  const query = useQuery({
     queryKey: ["skills", "discoverable"],
-    queryFn: () => skillsApi.discoverAvailable(),
+    queryFn: () => {
+      const force = forceRefresh.current;
+      forceRefresh.current = false;
+      return skillsApi.discoverAvailable(force);
+    },
     staleTime: Infinity,
     placeholderData: keepPreviousData,
   });
+  return {
+    ...query,
+    refetch: async () => {
+      forceRefresh.current = true;
+      const result = await query.refetch();
+      await queryClient.invalidateQueries({ queryKey: ["skills", "repos"] });
+      return result;
+    },
+  };
 }
 
 /**

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { homeDir, join } from "@tauri-apps/api/path";
+import { homeDir } from "@tauri-apps/api/path";
 import { settingsApi, type AppId } from "@/lib/api";
 import type { SettingsFormState } from "./useSettingsForm";
 
@@ -64,10 +64,29 @@ const sanitizeDir = (value?: string | null): string | undefined => {
   return trimmed.length > 0 ? trimmed : undefined;
 };
 
+/** Join a relative path under `home` without issuing a Tauri path IPC. */
+function joinHomePath(home: string, relativePath: string): string {
+  const useBackslash = home.includes("\\");
+  const sep = useBackslash ? "\\" : "/";
+  const trimmedHome = home.replace(/[\\/]+$/, "");
+  const normalizedRel = relativePath
+    .replace(/^[\\/]+/, "")
+    .replace(/[\\/]+/g, sep);
+  return `${trimmedHome}${sep}${normalizedRel}`;
+}
+
+let inflightHomeDir: Promise<string> | null = null;
+function getHomeDir(): Promise<string> {
+  inflightHomeDir ??= homeDir().finally(() => {
+    inflightHomeDir = null;
+  });
+  return inflightHomeDir;
+}
+
 const computeDefaultAppConfigDir = async (): Promise<string | undefined> => {
   try {
-    const home = await homeDir();
-    return await join(home, ".cc-switch");
+    const home = await getHomeDir();
+    return joinHomePath(home, ".cc-switch");
   } catch (error) {
     console.error(
       "[useDirectorySettings] Failed to resolve default app config dir",
@@ -81,8 +100,8 @@ const computeDefaultConfigDir = async (
   app: DirectoryAppId,
 ): Promise<string | undefined> => {
   try {
-    const home = await homeDir();
-    return await join(home, APP_DIRECTORY_META[app].defaultFolder);
+    const home = await getHomeDir();
+    return joinHomePath(home, APP_DIRECTORY_META[app].defaultFolder);
   } catch (error) {
     console.error(
       "[useDirectorySettings] Failed to resolve default config dir",
@@ -92,9 +111,38 @@ const computeDefaultConfigDir = async (
   }
 };
 
+async function loadDirectorySnapshot() {
+  return await Promise.all([
+          settingsApi.getAppConfigDirOverride(),
+          settingsApi.getConfigDir("claude"),
+          settingsApi.getConfigDir("codex"),
+          settingsApi.getConfigDir("gemini"),
+          settingsApi.getConfigDir("grokbuild"),
+          settingsApi.getConfigDir("opencode"),
+          settingsApi.getConfigDir("openclaw"),
+          settingsApi.getConfigDir("hermes"),
+          settingsApi.getConfigDir("pi"),
+          computeDefaultAppConfigDir(),
+          computeDefaultConfigDir("claude"),
+          computeDefaultConfigDir("codex"),
+          computeDefaultConfigDir("gemini"),
+          computeDefaultConfigDir("grokbuild"),
+          computeDefaultConfigDir("opencode"),
+          computeDefaultConfigDir("openclaw"),
+          computeDefaultConfigDir("hermes"),
+          computeDefaultConfigDir("pi"),
+] as const);
+}
+let inflightDirectoryLoad: ReturnType<typeof loadDirectorySnapshot> | null = null;
+function getDirectorySnapshot() {
+  inflightDirectoryLoad ??= loadDirectorySnapshot().finally(() => { inflightDirectoryLoad = null; });
+  return inflightDirectoryLoad;
+}
+
 export interface UseDirectorySettingsProps {
   settings: SettingsFormState | null;
   onUpdateSettings: (updates: Partial<SettingsFormState>) => void;
+  enabled?: boolean;
 }
 
 export interface UseDirectorySettingsResult {
@@ -127,6 +175,7 @@ export type ResolvedAppDirectoryOverrides = Partial<
 export function useDirectorySettings({
   settings,
   onUpdateSettings,
+  enabled = true,
 }: UseDirectorySettingsProps): UseDirectorySettingsResult {
   const { t } = useTranslation();
 
@@ -144,7 +193,8 @@ export function useDirectorySettings({
     hermes: "",
     pi: "",
   });
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(enabled);
+  const hasLoadedRef = useRef(false);
 
   const defaultsRef = useRef<ResolvedDirectories>({
     appConfig: "",
@@ -161,6 +211,8 @@ export function useDirectorySettings({
 
   // 加载目录信息
   useEffect(() => {
+    if (!enabled) { setIsLoading(false); return; }
+    if (hasLoadedRef.current) return;
     let active = true;
     setIsLoading(true);
 
@@ -185,28 +237,10 @@ export function useDirectorySettings({
           defaultOpenclawDir,
           defaultHermesDir,
           defaultPiDir,
-        ] = await Promise.all([
-          settingsApi.getAppConfigDirOverride(),
-          settingsApi.getConfigDir("claude"),
-          settingsApi.getConfigDir("codex"),
-          settingsApi.getConfigDir("gemini"),
-          settingsApi.getConfigDir("grokbuild"),
-          settingsApi.getConfigDir("opencode"),
-          settingsApi.getConfigDir("openclaw"),
-          settingsApi.getConfigDir("hermes"),
-          settingsApi.getConfigDir("pi"),
-          computeDefaultAppConfigDir(),
-          computeDefaultConfigDir("claude"),
-          computeDefaultConfigDir("codex"),
-          computeDefaultConfigDir("gemini"),
-          computeDefaultConfigDir("grokbuild"),
-          computeDefaultConfigDir("opencode"),
-          computeDefaultConfigDir("openclaw"),
-          computeDefaultConfigDir("hermes"),
-          computeDefaultConfigDir("pi"),
-        ]);
+        ] = await getDirectorySnapshot();
 
         if (!active) return;
+        hasLoadedRef.current = true;
 
         const normalizedOverride = sanitizeDir(overrideRaw ?? undefined);
 
@@ -252,7 +286,7 @@ export function useDirectorySettings({
     return () => {
       active = false;
     };
-  }, []);
+  }, [enabled]);
 
   const updateDirectoryState = useCallback(
     (key: DirectoryKey, value?: string) => {

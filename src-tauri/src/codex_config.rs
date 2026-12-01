@@ -1414,6 +1414,8 @@ struct CodexCatalogModelSpec {
     /// template default is kept if it is still in the list, otherwise the last
     /// (highest) declared level wins.
     default_reasoning_level: Option<String>,
+    fast: Option<bool>,
+    lite: Option<bool>,
 }
 
 fn codex_catalog_model_specs(settings: &Value) -> Vec<CodexCatalogModelSpec> {
@@ -1511,6 +1513,8 @@ fn codex_catalog_model_specs(settings: &Value) -> Vec<CodexCatalogModelSpec> {
             base_instructions,
             reasoning_levels,
             default_reasoning_level,
+            fast: model_config.get("fast").and_then(Value::as_bool),
+            lite: model_config.get("lite").and_then(Value::as_bool),
         });
     }
 
@@ -2024,7 +2028,70 @@ fn codex_model_catalog_from_settings(
     {
         apply_codex_auto_review_model(catalog, model);
     }
+    if let Some(entries) = result.as_mut().and_then(|catalog| catalog.get_mut("models")).and_then(Value::as_array_mut) {
+        apply_codex_per_model_tiers(entries, &codex_catalog_model_specs(settings), profile);
+    }
     Ok(result)
+}
+
+fn apply_codex_per_model_tiers(
+    entries: &mut [Value],
+    specs: &[CodexCatalogModelSpec],
+    profile: CodexCatalogToolProfile,
+) {
+    let native = profile == CodexCatalogToolProfile::NativeResponses;
+    let official = if native && specs.iter().any(|spec| spec.fast == Some(true)) {
+        read_json_file::<Value>(&get_codex_config_dir().join("models_cache.json"))
+            .ok().and_then(|cache| cache.get("models").and_then(Value::as_array).cloned())
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    for (entry, spec) in entries.iter_mut().zip(specs) {
+        let Some(obj) = entry.as_object_mut() else {
+            continue;
+        };
+        if let Some(fast) = spec.fast {
+            obj.insert("cc_switch_fast".into(), json!(fast));
+        }
+        if let Some(lite) = spec.lite {
+            obj.insert("cc_switch_lite".into(), json!(lite));
+        }
+        if !native {
+            continue;
+        }
+        if let Some(fast) = spec.fast {
+            let (service_tiers, speed_tiers) = if fast {
+                codex_fast_tiers_for(&spec.model, &official)
+            } else {
+                (json!([]), json!([]))
+            };
+            obj.insert("service_tiers".into(), service_tiers);
+            obj.insert("additional_speed_tiers".into(), speed_tiers);
+        }
+        if let Some(lite) = spec.lite {
+            obj.insert("use_responses_lite".into(), json!(lite));
+        }
+    }
+}
+
+fn codex_fast_tiers_for(model: &str, official: &[Value]) -> (Value, Value) {
+    let non_empty = |value: Option<&Value>| {
+        value
+            .filter(|tiers| tiers.as_array().is_some_and(|tiers| !tiers.is_empty()))
+            .cloned()
+    };
+    if let Some(found) = official.iter().find(|entry| entry.get("slug").and_then(Value::as_str) == Some(model)) {
+        if let Some(service_tiers) = non_empty(found.get("service_tiers")) {
+            let speed_tiers =
+                non_empty(found.get("additional_speed_tiers")).unwrap_or_else(|| json!(["fast"]));
+            return (service_tiers, speed_tiers);
+        }
+    }
+    (
+        json!([{ "id": "priority", "name": "Fast", "description": "Faster responses" }]),
+        json!(["fast"]),
+    )
 }
 
 fn codex_card_auto_review_model(settings: &Value) -> Option<&str> {
@@ -2315,6 +2382,12 @@ fn build_simplified_catalog_from_texts(config_text: &str, catalog_text: &str) ->
 
         let mut obj = serde_json::Map::new();
         obj.insert("model".to_string(), json!(model));
+        if let Some(lite) = entry.get("cc_switch_lite").and_then(Value::as_bool) {
+            obj.insert("lite".into(), json!(lite));
+        }
+        if let Some(fast) = entry.get("cc_switch_fast").and_then(Value::as_bool) {
+            obj.insert("fast".into(), json!(fast));
+        }
 
         if let Some(display_name) = entry
             .get("display_name")
@@ -4565,5 +4638,32 @@ model_catalog_json = "cc-switch-model-catalog.json"
             result.is_err(),
             "file larger than MAX_CODEX_CATALOG_BYTES must be rejected"
         );
+    }
+}
+
+#[cfg(test)]
+mod per_model_tiers_tests {
+    use super::*;
+
+    #[test]
+    fn fast_and_lite_survive_catalog_round_trip() {
+        let settings = json!({"modelCatalog": {"models": [{"model": "gpt-custom", "fast": true, "lite": true}]}});
+        let catalog = codex_model_catalog_from_settings(&settings, "", CodexCatalogToolProfile::NativeResponses).unwrap().unwrap();
+        assert_eq!(catalog["models"][0]["service_tiers"][0]["id"], "priority");
+        assert_eq!(catalog["models"][0]["use_responses_lite"], true);
+        let restored = build_simplified_catalog_from_texts("", &catalog.to_string()).unwrap();
+        assert_eq!(restored["models"][0]["fast"], true);
+        assert_eq!(restored["models"][0]["lite"], true);
+    }
+
+    #[test]
+    fn converted_models_keep_tier_preferences_without_enabling_native_protocol_fields() {
+        let specs = codex_catalog_model_specs(&json!({"modelCatalog": {"models": [{"model": "gemini-custom", "fast": true, "lite": true}]}}));
+        let mut entries = vec![json!({"slug": "gemini-custom"})];
+        apply_codex_per_model_tiers(&mut entries, &specs, CodexCatalogToolProfile::ProxyChat);
+        assert_eq!(entries[0]["cc_switch_fast"], true);
+        assert_eq!(entries[0]["cc_switch_lite"], true);
+        assert!(entries[0].get("use_responses_lite").is_none());
+        assert!(entries[0].get("service_tiers").is_none());
     }
 }

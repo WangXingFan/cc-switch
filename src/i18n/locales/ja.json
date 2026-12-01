@@ -622,9 +622,17 @@
         "dbCompat": "DB 互換レイヤー",
         "warning": "リモートの既存同期データが上書きされます",
         "legacyNotice": "旧レイアウトのリモートデータを検出しました。今回のアップロードは新しい v2/db-v6 パスに書き込み、旧パスは上書きしません。",
-        "confirm": "アップロードを実行"
+        "confirm": "アップロードを実行",
+        "plaintextDowngradeWarning": "リモートの同期データは現在暗号化されていますが、この端末には暗号化キーが設定されていません。続行すると平文で上書きされます。",
+        "plaintextDowngradeCheckbox": "理解したうえで、暗号化されたリモートデータを平文で上書きする"
       },
-      "clearConfirm": {}
+      "clearConfirm": {},
+      "encryptionKey": "クラウドデータ暗号化キー",
+      "encryptionKeyHint": "アップロード前に同期データを暗号化（空欄で無効）",
+      "encryptionKeyPlaceholder": "暗号化キーを入力（任意）",
+      "encryptionKeyMismatch": "この端末のクラウドデータ暗号化キーがリモートの暗号化データと一致しません。他の端末と同じキーを入力してください。",
+      "encryptionMissingKey": "リモートの同期データは暗号化されています。先にクラウドデータ暗号化キーを入力してください。",
+      "encryptionUnsupported": "リモートの同期データは未対応または無効な暗号化形式を使用しています。CC Switch を更新して再試行してください。"
     },
     "syncType": {
       "label": "同期方式",
@@ -1957,7 +1965,7 @@
     "autoReviewModelMainDefault": "メインモデル自身が承認（既定）",
     "autoReviewModelNoList": "このカードにはモデル一覧がありません。Codex は公式の codex-auto-review で承認しますが、これを受け付けるのは ChatGPT アカウントへ転送する一部の中継だけで、それ以外では 404 になります。上のモデル一覧にモデルを追加すると選べます。",
     "officialSpeedTiersLabel": "公式の Fast ティアを残す",
-    "officialSpeedTiersHint": "モデル一覧の GPT モデルに公式の Fast 速度ティアを残します。Codex で Fast を選ぶと service_tier=priority が送られます。受け付けるのは公式 ChatGPT アカウントへ転送する中継（CPA など）だけで、利用枠の消費も速くなります。それ以外の上流ではエラーになったり、より高い料金で課金されたりすることがあります。オンにすると、公式カードで選んだ Fast がこのプロバイダーですぐに有効になります。集約モードでは使われません。変更後は Codex を再起動してください。",
+    "officialSpeedTiersHint": "モデル一覧の GPT モデルに公式の Fast 速度ティアを残します。Codex で Fast を選ぶと service_tier=priority が送られます。受け付けるのは公式 ChatGPT アカウントへ転送する中継（CPA など）だけで、利用枠の消費も速くなります。それ以外の上流ではエラーになったり、より高い料金で課金されたりすることがあります。Codex デスクトップ版は ChatGPT にサインインしているときだけ Fast を表示します。デスクトップ版でサインインし、設定の「直接切替時に公式ログインを保持」をオンにすれば（またはルーティングモードを使えば）使え、リクエストは引き続きこのカードに送られます。サインインしていない場合は CLI 版（/fast）でのみ使えます。オンにすると、公式カードで選んだ Fast がこのプロバイダーですぐに有効になります。集約モードでは使われません。モデル一覧で個別に Fast を設定したモデルはそちらが優先されます（集約モードでも有効）。変更後は Codex を再起動してください。",
     "modelListHint": "変更後は Codex を再起動してください。",
     "modelListDefaultHelp": "これらのモデルは Codex の /model に表示され、先頭の行がデフォルトモデルです。公式 GPT モデル名の行は公式エントリから生成されるため、表示名・ウィンドウ・思考レベルは反映されません。",
     "modelListTitle": "モデル一覧",
@@ -1968,7 +1976,16 @@
     "defaultReasoningLevelTip": "デフォルトレベル：{{level}}",
     "upstreamFormatCopilotRouteHint": "どのモードでもルーティングが必要で、ルーティングが Copilot アカウントの認証情報を注入します。手動指定したプロトコルにモデルが対応していないとエラーになります。",
     "maxOutputTokensWarning": "モデルやゲートウェイの実際の出力上限を超えないでください。超えると 400 が返ります。",
-    "routeOnlySettingsHint": "以下の設定はルーティングモードと集約モードでのみ有効です。"
+    "routeOnlySettingsHint": "以下の設定はルーティングモードと集約モードでのみ有効です。",
+    "tierInherit": "既定値を使用",
+    "tierEnabled": "有効",
+    "tierDisabled": "無効",
+    "catalogFastLabel": "Fast",
+    "catalogLiteLabel": "Lite",
+    "catalogFastHint": "オンにすると、Codex でこのモデルに Fast 速度ティアを選べるようになり、リクエストに service_tier=priority が付きます。公式 GPT モデルは公式のティアをそのまま使います。受け付けるのは公式 ChatGPT アカウントへ転送する中継（CPA など）だけで、利用枠の消費も速くなります。それ以外の上流ではエラーになったり、より高い料金で課金されたりすることがあります。Codex デスクトップ版は ChatGPT にサインインしているときだけ Fast を表示します。デスクトップ版でサインインし、設定の「直接切替時に公式ログインを保持」をオンにすれば（またはルーティングモードを使えば）使え、リクエストは引き続きこのカードに送られます。サインインしていない場合は CLI 版（/fast）でのみ使えます。公式カードで選んだ Fast はこのプロバイダーですぐに有効になります。集約モードでも有効です。変更後は Codex を再起動してください。",
+    "catalogLiteHint": "オンにすると、Codex はこのモデルに Responses Lite 形式でリクエストします。ツール定義は入力に入り、全ターンの推論が含まれ、使用量は過去の推論を含むものとして計算されるため、推論の二重見積もりでコンテキストが早めに圧縮されることはありません。この形式を受け付けるのは公式 ChatGPT アカウントへ転送する中継だけです。それ以外の上流ではツールが失われたりエラーになったりするので、既定のままにしてください。変更後は Codex を再起動してください。",
+    "tierDefaultOff": "既定（オフ）",
+    "tierDefaultFollowCard": "既定（「公式の Fast ティアを残す」に従う）"
   },
   "geminiConfig": {
     "envFile": "環境変数 (.env)",
@@ -2351,7 +2368,14 @@
       "showMore": "もっと見る",
       "showLess": "折りたたむ",
       "less": "少",
-      "more": "多"
+      "more": "多",
+      "rangeHint": "Shift+クリックで範囲選択",
+      "dayCount": "{{count}} 日間",
+      "applyRange": "フィルターに適用",
+      "closeDetail": "詳細を閉じる",
+      "archivedTitle": "日別集計のみ保持",
+      "archivedBody": "{{days}} 日より前の生ログは日別集計にアーカイブされるため、時間別の推移は表示できません。別の日にちを Shift+クリックすると複数日の日別推移を確認できます。",
+      "cellAriaSingle": "{{date}}: {{tokens}} トークン、{{requests}} リクエスト、{{cost}}"
     },
     "trend": {
       "title": "使用状況の推移 · {{range}}",
@@ -4119,5 +4143,9 @@
     "account": {}
   },
   "autoUpdate": {},
-  "unreadableEntry": {}
+  "unreadableEntry": {},
+  "zcode": {},
+  "agy": {
+    "official": {}
+  }
 }

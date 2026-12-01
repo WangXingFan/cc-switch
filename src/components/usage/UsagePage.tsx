@@ -15,7 +15,10 @@ export function UsagePage({
   initialAppType,
   onOpenRoutingSettings,
 }: UsagePageProps = {}) {
-  const { settings, autoSaveSettings } = useSettings();
+  const { settings, autoSaveSettings } = useSettings({
+    loadDirectories: false,
+    loadMetadata: false,
+  });
 
   const save = async (updates: Partial<SettingsFormState>) => {
     try {

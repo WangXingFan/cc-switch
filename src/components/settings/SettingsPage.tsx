@@ -73,6 +73,7 @@ export function SettingsPage({
   onImportSuccess,
   defaultTab = "general",
 }: SettingsDialogProps) {
+  const [activeTab, setActiveTab] = useState<string>("general");
   const { t } = useTranslation();
   const {
     settings,
@@ -92,7 +93,7 @@ export function SettingsPage({
     autoSaveSettings,
     requiresRestart,
     acknowledgeRestart,
-  } = useSettings();
+  } = useSettings({ loadDirectories: open && (activeTab === "general" || activeTab === "advanced"), loadMetadata: open && activeTab === "about" });
 
   const {
     selectedFile,
@@ -109,7 +110,6 @@ export function SettingsPage({
 
   const { data: installedSkills } = useInstalledSkills();
 
-  const [activeTab, setActiveTab] = useState<string>("general");
   const [showRestartPrompt, setShowRestartPrompt] = useState(false);
   const tabScrollContainerRef = useRef<HTMLDivElement>(null);
 

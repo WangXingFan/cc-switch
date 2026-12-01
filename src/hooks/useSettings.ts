@@ -50,6 +50,8 @@ export interface UseSettingsResult {
 
 export type { SettingsFormState, ResolvedDirectories };
 
+export interface UseSettingsOptions { loadDirectories?: boolean; loadMetadata?: boolean; }
+
 const sanitizeDir = (value?: string | null): string | undefined => {
   if (!value) return undefined;
   const trimmed = value.trim();
@@ -63,11 +65,13 @@ const sanitizeDir = (value?: string | null): string | undefined => {
  * - 保存设置逻辑
  * - 重置设置逻辑
  */
-export function useSettings(): UseSettingsResult {
+export function useSettings(options?: UseSettingsOptions): UseSettingsResult {
   const { t } = useTranslation();
   const { data } = useSettingsQuery();
   const saveMutation = useSaveSettingsMutation();
   const queryClient = useQueryClient();
+  const loadDirectories = options?.loadDirectories ?? true;
+  const loadMetadata = options?.loadMetadata ?? true;
 
   // 1️⃣ 表单状态管理
   const {
@@ -95,6 +99,7 @@ export function useSettings(): UseSettingsResult {
   } = useDirectorySettings({
     settings,
     onUpdateSettings: updateSettings,
+    enabled: loadDirectories,
   });
 
   // 3️⃣ 元数据管理
@@ -104,7 +109,7 @@ export function useSettings(): UseSettingsResult {
     isLoading: isMetadataLoading,
     acknowledgeRestart,
     setRequiresRestart,
-  } = useSettingsMetadata();
+  } = useSettingsMetadata({ enabled: loadMetadata });
 
   // 重置设置
   const resetSettings = useCallback(() => {

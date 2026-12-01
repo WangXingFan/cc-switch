@@ -5,6 +5,8 @@
 //! - 安装时下载到 SSOT，按需同步到各应用目录
 //! - 数据库存储安装记录和启用状态
 
+mod discovery;
+
 use anyhow::{anyhow, Context, Result};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -2050,16 +2052,74 @@ impl SkillService {
     ///
     /// - Unix: 使用 std::os::unix::fs::symlink
     /// - Windows: 使用 std::os::windows::fs::symlink_dir
-    #[cfg(unix)]
-    fn create_symlink(src: &Path, dest: &Path) -> Result<()> {
-        std::os::unix::fs::symlink(src, dest)
-            .with_context(|| format!("创建符号链接失败: {} -> {}", src.display(), dest.display()))
+    pub(super) fn create_symlink(src: &Path, dest: &Path) -> Result<()> {
+        #[cfg(unix)]
+        let result = std::os::unix::fs::symlink(src, dest);
+        #[cfg(windows)]
+        let result = match std::os::windows::fs::symlink_dir(src, dest) {
+            Ok(()) => Ok(()),
+            // 1314 = ERROR_PRIVILEGE_NOT_HELD：缺建符号链接的权限。其他错误（目标已存在、
+            // WSL 共享拒绝等）junction 一样建不成，原样报出。
+            Err(error) if error.raw_os_error() != Some(1314) => Err(error),
+            Err(error) => match Self::create_junction(src, dest) {
+                Ok(()) => {
+                    log::info!(
+                        "目录符号链接创建失败（{error}），已改用目录联接: {} -> {}",
+                        src.display(),
+                        dest.display()
+                    );
+                    Ok(())
+                }
+                Err(junction_error) => {
+                    log::warn!("目录联接也创建失败: {junction_error}");
+                    Err(error)
+                }
+            },
+        };
+        result.map_err(|error| {
+            anyhow!(
+                "创建符号链接失败: {} -> {}: {error}",
+                src.display(),
+                dest.display()
+            )
+        })
     }
 
     #[cfg(windows)]
-    fn create_symlink(src: &Path, dest: &Path) -> Result<()> {
-        std::os::windows::fs::symlink_dir(src, dest)
-            .with_context(|| format!("创建符号链接失败: {} -> {}", src.display(), dest.display()))
+    pub(super) fn create_junction(src: &Path, dest: &Path) -> std::io::Result<()> {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+        fn quoted(path: &Path) -> std::io::Result<String> {
+            match path.to_str() {
+                Some(text) if !text.contains(['"', '%']) => Ok(format!("\"{text}\"")),
+                _ => Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    format!("路径不能交给 mklink: {}", path.display()),
+                )),
+            }
+        }
+
+        let link = std::path::absolute(dest)?;
+        let target = std::path::absolute(src)?;
+        let output = std::process::Command::new("cmd")
+            .raw_arg(format!(
+                "/D /V:OFF /C mklink /J {} {}",
+                quoted(&link)?,
+                quoted(&target)?
+            ))
+            .creation_flags(CREATE_NO_WINDOW)
+            .stdin(std::process::Stdio::null())
+            .output()?;
+        if output.status.success() {
+            Ok(())
+        } else {
+            Err(std::io::Error::other(format!(
+                "mklink /J 失败（{}）: {}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr).trim()
+            )))
+        }
     }
 
     /// 检查路径是否为符号链接
@@ -2519,34 +2579,8 @@ impl SkillService {
     // ========== 发现功能（保留原有逻辑）==========
 
     /// 列出所有可发现的技能（从仓库获取）
-    pub async fn discover_available(
-        &self,
-        repos: Vec<SkillRepo>,
-    ) -> Result<Vec<DiscoverableSkill>> {
-        let mut skills = Vec::new();
-
-        // 仅使用启用的仓库
-        let enabled_repos: Vec<SkillRepo> = repos.into_iter().filter(|repo| repo.enabled).collect();
-
-        let fetch_tasks = enabled_repos
-            .iter()
-            .map(|repo| self.fetch_repo_skills(repo));
-
-        let results: Vec<Result<Vec<DiscoverableSkill>>> =
-            futures::future::join_all(fetch_tasks).await;
-
-        for (repo, result) in enabled_repos.into_iter().zip(results) {
-            match result {
-                Ok(repo_skills) => skills.extend(repo_skills),
-                Err(e) => log::warn!("获取仓库 {}/{} 技能失败: {}", repo.owner, repo.name, e),
-            }
-        }
-
-        // 去重并排序
-        Self::deduplicate_discoverable_skills(&mut skills);
-        skills.sort_by_key(|skill| skill.name.to_lowercase());
-
-        Ok(skills)
+    pub async fn discover_available(&self, repos: Vec<SkillRepo>) -> Result<Vec<DiscoverableSkill>> {
+        self.discover_available_cached(repos, false, None).await
     }
 
     /// 列出所有技能（兼容旧 API）
@@ -2612,32 +2646,6 @@ impl SkillService {
         }
 
         skills.sort_by_key(|skill| skill.name.to_lowercase());
-
-        Ok(skills)
-    }
-
-    /// 从仓库获取技能列表
-    async fn fetch_repo_skills(&self, repo: &SkillRepo) -> Result<Vec<DiscoverableSkill>> {
-        let (temp_guard, resolved_branch) =
-            timeout(std::time::Duration::from_secs(60), self.download_repo(repo))
-                .await
-                .map_err(|_| {
-                    anyhow!(format_skill_error(
-                        "DOWNLOAD_TIMEOUT",
-                        &[
-                            ("owner", &repo.owner),
-                            ("name", &repo.name),
-                            ("timeout", "60")
-                        ],
-                        Some("checkNetwork"),
-                    ))
-                })??;
-
-        let mut skills = Vec::new();
-        let scan_dir = temp_guard.path();
-        let mut resolved_repo = repo.clone();
-        resolved_repo.branch = resolved_branch;
-        self.scan_dir_recursive(scan_dir, scan_dir, &resolved_repo, &mut skills)?;
 
         Ok(skills)
     }
@@ -3154,9 +3162,12 @@ impl SkillService {
             body.extend_from_slice(&chunk);
         }
 
-        let cursor = std::io::Cursor::new(body);
-        let archive = zip::ZipArchive::new(cursor)?;
-        Self::extract_repo_archive(archive, dest)
+        let dest = dest.to_path_buf();
+        tokio::task::spawn_blocking(move || {
+            let cursor = std::io::Cursor::new(body);
+            let archive = zip::ZipArchive::new(cursor)?;
+            Self::extract_repo_archive(archive, &dest)
+        }).await?
     }
 
     /// 按预算把单个归档条目写出，累计超限即中止。

@@ -586,9 +586,17 @@
         "dbCompat": "資料庫相容層",
         "warning": "將覆寫雲端已有的同步資料",
         "legacyNotice": "檢測到舊版雲端路徑資料。本次上傳將寫入新路徑 v2/db-v6，不會覆寫舊路徑。",
-        "confirm": "確認上傳"
+        "confirm": "確認上傳",
+        "plaintextDowngradeWarning": "遠端同步資料目前已加密，但本機未設定加密金鑰。繼續上傳將以明文覆寫遠端加密資料。",
+        "plaintextDowngradeCheckbox": "我已了解風險，確認以明文覆寫遠端已加密的資料"
       },
-      "clearConfirm": {}
+      "clearConfirm": {},
+      "encryptionKey": "雲端資料加密金鑰",
+      "encryptionKeyHint": "上傳前加密雲端同步資料；留空則以明文儲存",
+      "encryptionKeyPlaceholder": "輸入加密金鑰（選填）",
+      "encryptionKeyMismatch": "目前裝置的雲端資料加密金鑰與遠端加密資料不相符，請輸入與其他裝置一致的加密金鑰。",
+      "encryptionMissingKey": "遠端同步資料已加密，請先輸入雲端資料加密金鑰。",
+      "encryptionUnsupported": "遠端同步資料使用了不支援或無效的加密格式，請升級 CC Switch 後重試。"
     },
     "syncType": {
       "label": "同步方式",
@@ -1916,7 +1924,7 @@
     "autoReviewModelMainDefault": "主模型自己審批（預設）",
     "autoReviewModelNoList": "這張卡沒有模型列表：Codex 會用官方的 codex-auto-review 審批，只有部分轉發 ChatGPT 帳號的中轉認得它，不認就會回報 404。在上面的模型列表裡加上模型後就能選。",
     "officialSpeedTiersLabel": "保留官方 Fast 檔",
-    "officialSpeedTiersHint": "讓模型列表裡的 GPT 模型保留官方的 Fast 速度檔，Codex 選了 Fast 後請求會帶 service_tier=priority。只有轉發官方 ChatGPT 帳號的中轉（如 CPA）才認得，會更快消耗額度；其他上游可能報錯或按更高價計費。開啟後，先前在官方卡下選過的 Fast 會立刻在這家生效。聚合模式下不生效。改完需要重新啟動 Codex。",
+    "officialSpeedTiersHint": "讓模型列表裡的 GPT 模型保留官方的 Fast 速度檔，Codex 選了 Fast 後請求會帶 service_tier=priority。只有轉發官方 ChatGPT 帳號的中轉（如 CPA）才認得，會更快消耗額度；其他上游可能報錯或按更高價計費。Codex 桌面版要登入 ChatGPT 才顯示 Fast：在桌面版登入後，開啟設定裡的「非接管切換時保留官方登入」（或使用路由模式），請求仍發往這張卡；不登入時只有命令列版能用（/fast）。開啟後，先前在官方卡下選過的 Fast 會立刻在這家生效。聚合模式下不生效；模型列表裡單獨設了 Fast 的模型以那裡為準（聚合模式下也生效）。改完需要重新啟動 Codex。",
     "modelListHint": "修改後需要重新啟動 Codex。",
     "modelListDefaultHelp": "這些模型會出現在 Codex 的 /model 裡，第一行是預設模型。名稱是官方 GPT 模型的行依官方條目產生，行裡的顯示名、視窗和思考等級不生效。",
     "modelListTitle": "模型列表",
@@ -1927,7 +1935,16 @@
     "defaultReasoningLevelTip": "預設等級：{{level}}",
     "upstreamFormatCopilotRouteHint": "所有模式都需要開啟路由，由路由注入 Copilot 帳號憑證；手動指定的協定模型不支援時會報錯。",
     "maxOutputTokensWarning": "不要超過模型或閘道的真實輸出上限，否則會回傳 400。",
-    "routeOnlySettingsHint": "以下設定只在路由、聚合模式下生效。"
+    "routeOnlySettingsHint": "以下設定只在路由、聚合模式下生效。",
+    "tierInherit": "使用預設值",
+    "tierEnabled": "開啟",
+    "tierDisabled": "關閉",
+    "catalogFastLabel": "Fast",
+    "catalogLiteLabel": "Lite",
+    "catalogFastHint": "開啟後這個模型在 Codex 裡可以選 Fast 速度檔，請求會帶 service_tier=priority；官方 GPT 模型沿用官方的速度檔。只有轉發官方 ChatGPT 帳號的中轉（如 CPA）才認得，會更快消耗額度；其他上游可能報錯或按更高價計費。Codex 桌面版要登入 ChatGPT 才顯示 Fast：在桌面版登入後，開啟設定裡的「非接管切換時保留官方登入」（或使用路由模式），請求仍發往這張卡；不登入時只有命令列版能用（/fast）。先前在官方卡下選過的 Fast 會立刻在這家生效。聚合模式下也生效。改完需要重新啟動 Codex。",
+    "catalogLiteHint": "開啟後 Codex 用 Responses Lite 格式請求這個模型：工具定義放進輸入、帶上全部輪次的推理，用量按包含歷史推理計算，不會因為重複估算推理而提前壓縮上下文。只有轉發官方 ChatGPT 帳號的中轉認得這種格式；其他上游可能遺失工具或報錯，那就保持預設。改完需要重新啟動 Codex。",
+    "tierDefaultOff": "預設（關）",
+    "tierDefaultFollowCard": "預設（跟隨「保留官方 Fast 檔」）"
   },
   "geminiConfig": {
     "envFile": "環境變數 (.env)",
@@ -2303,7 +2320,14 @@
       "showMore": "顯示更多",
       "showLess": "收起",
       "less": "少",
-      "more": "多"
+      "more": "多",
+      "rangeHint": "按住 Shift 點擊可選擇連續日期",
+      "dayCount": "{{count}} 天",
+      "applyRange": "套用到主篩選",
+      "closeDetail": "收起詳情",
+      "archivedTitle": "僅保留每日彙總",
+      "archivedBody": "超過 {{days}} 天的原始請求已歸檔為按日彙總，暫不支援按小時曲線；按住 Shift 點擊另一天可查看多日趨勢。",
+      "cellAriaSingle": "{{date}}：{{tokens}} Token，{{requests}} 次請求，{{cost}}"
     },
     "trend": {
       "title": "使用趨勢 · {{range}}",
@@ -4071,5 +4095,9 @@
     "account": {}
   },
   "autoUpdate": {},
-  "unreadableEntry": {}
+  "unreadableEntry": {},
+  "zcode": {},
+  "agy": {
+    "official": {}
+  }
 }

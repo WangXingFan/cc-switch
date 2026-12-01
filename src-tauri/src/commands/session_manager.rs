@@ -221,7 +221,7 @@ pub async fn launch_session_terminal(
     cwd: Option<String>,
     custom_config: Option<String>,
 ) -> Result<bool, String> {
-    let command = command.clone();
+    let command = with_resume_proxy(&command, crate::proxy::http_client::get_current_proxy_url().as_deref());
     let cwd = cwd.clone();
     let custom_config = custom_config.clone();
 
@@ -301,4 +301,27 @@ pub async fn export_session_markdown<R: tauri::Runtime>(
         .map_err(|e| format!("无效的保存路径: {e}"))?;
     crate::config::write_text_file(&path, &content)?;
     Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+fn with_resume_proxy(command: &str, proxy_url: Option<&str>) -> String {
+    let Some(url) = proxy_url else {
+        return command.to_string();
+    };
+    if url::Url::parse(url.trim())
+        .is_ok_and(|parsed| !parsed.username().is_empty() || parsed.password().is_some())
+    {
+        log::info!("全局代理带凭据，恢复会话的命令里不加代理");
+        return command.to_string();
+    }
+    let go_client = command.trim_start().starts_with("agy ");
+    let vars =
+        crate::proxy::http_client::global_proxy_env(url, go_client, |_| go_client);
+    if vars.is_empty() {
+        return command.to_string();
+    }
+    let assignments: Vec<String> = vars
+        .iter()
+        .map(|(name, value)| format!("{name}={}", session_manager::terminal::shell_escape(value)))
+        .collect();
+    format!("{} {command}", assignments.join(" "))
 }

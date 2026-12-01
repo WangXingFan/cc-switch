@@ -419,6 +419,7 @@ pub fn transform_claude_request_for_api_format(
                 }
                 result["include"] = json!(include);
             }
+            if is_gemini_model_in_body(&result) { super::transform_responses::demote_mid_conversation_system_messages(&mut result); }
             Ok(result)
         }
         "openai_chat" => {
@@ -450,6 +451,7 @@ pub fn transform_claude_request_for_api_format(
                     obj.remove("stop");
                 }
             }
+            if is_gemini_model_in_body(&result) { super::transform::demote_mid_conversation_system_messages(&mut result); }
             Ok(result)
         }
         "gemini_native" => super::transform_gemini::anthropic_to_gemini_with_shadow(
@@ -2874,4 +2876,10 @@ mod tests {
         assert_eq!(body["thinking"]["type"], "disabled");
         assert!(body.get("output_config").is_none());
     }
+}
+
+fn is_gemini_model_in_body(body: &Value) -> bool {
+    body.get("model")
+        .and_then(Value::as_str)
+        .is_some_and(|model| model.to_ascii_lowercase().contains("gemini"))
 }
