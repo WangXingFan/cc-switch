@@ -42,6 +42,7 @@ import type { CopilotModel } from "@/lib/api/copilot";
 import {
   fetchCodexOauthModels,
   fetchXaiOauthModels,
+  claudeModelFetchApiFormat,
   fetchModelsForConfig,
   showFetchModelsError,
   type FetchedModel,
@@ -317,6 +318,7 @@ export function ClaudeFormFields({
       isFullUrl,
       modelsUrl,
       customUserAgent,
+      { apiFormat: claudeModelFetchApiFormat(apiFormat, apiKeyField) },
     )
       .then((models) => {
         setFetchedModels(models);
@@ -332,6 +334,8 @@ export function ClaudeFormFields({
     modelFetchApiKey,
     isFullUrl,
     customUserAgent,
+    apiFormat,
+    apiKeyField,
     showModelFetchResult,
     t,
   ]);

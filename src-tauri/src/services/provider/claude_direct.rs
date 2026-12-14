@@ -54,7 +54,7 @@ fn write(
     let prev = prev.map(|provider| ClaudeProjection::of(&provider.settings_config));
     let patch = direct_patch(
         prev.as_ref(),
-        &ClaudeProjection::of(&target.settings_config),
+        &ClaudeProjection::of(&target.direct_settings("env", if target.claude_uses_api_key_field() { "ANTHROPIC_API_KEY" } else { "ANTHROPIC_AUTH_TOKEN" })),
     );
     run(
         db,

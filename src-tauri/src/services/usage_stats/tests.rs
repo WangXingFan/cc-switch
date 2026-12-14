@@ -1141,19 +1141,31 @@ fn test_backfill_new_model_pricing_after_upgrade() -> Result<(), AppError> {
             "OpenAI/GPT-6-SOL@HIGH",
             "codex",
             3_000_000,
-            ["2.000000", "10.000000", "0.200000", "2.500000", "14.700000"],
+            ["4.000000", "15.000000", "0.400000", "5.000000", "24.400000"],
         ),
         (
             "OpenAI/GPT-6.1-SOL@HIGH",
             "codex",
             3_000_000,
-            ["2.000000", "10.000000", "0.100000", "2.500000", "14.600000"],
+            ["4.000000", "15.000000", "0.200000", "5.000000", "24.200000"],
+        ),
+        (
+            "gpt-6.3-astra",
+            "codex",
+            3_000_000,
+            [
+                "16.000000",
+                "60.000000",
+                "0.800000",
+                "20.000000",
+                "96.800000",
+            ],
         ),
         (
             "gpt-6-luna",
             "codex",
             3_000_000,
-            ["0.100000", "0.500000", "0.010000", "0.125000", "0.735000"],
+            ["0.200000", "0.750000", "0.020000", "0.250000", "1.220000"],
         ),
         (
             "gpt-5.6-cyber",
@@ -1200,7 +1212,7 @@ fn test_backfill_new_model_pricing_after_upgrade() -> Result<(), AppError> {
         conn.execute(
             "DELETE FROM model_pricing WHERE model_id IN
                  ('claude-opus-5-5', 'gpt-6-sol', 'gpt-6.1-sol', 'gpt-6-luna', 'gpt-5.6-cyber',
-                  'gpt-5.5-pro', 'gpt-4o-mini', 'qwen4-max')",
+                  'gpt-5.5-pro', 'gpt-4o-mini', 'qwen4-max', 'gpt-6.3-astra')",
             [],
         )?;
         for (model, app, input, _) in &cases {
@@ -3491,6 +3503,55 @@ fn test_get_provider_stats_excludes_partial_rollup_boundary_days() -> Result<(),
     assert_eq!(stats[0].cacheable_input_tokens, 800);
     assert_eq!(stats[0].cache_read_tokens, 0);
 
+    Ok(())
+}
+
+#[test]
+fn hourly_trends_keep_last_hour_usage_when_a_request_lands_at_the_inclusive_end(
+) -> Result<(), AppError> {
+    let db = Database::memory()?;
+    let start = local_ts(2026, 6, 15, 10, 0, 0);
+    let end = start + 7200;
+    {
+        let conn = lock_conn!(db.conn);
+        for (offset, tokens, cost) in [
+            (0, 10, "0.10"),
+            (3600, 20, "0.20"),
+            (7199, 30, "0.30"),
+            (7200, 40, "0.40"),
+            (7201, 80, "0.80"),
+        ] {
+            insert_usage_log(
+                &conn,
+                &format!("boundary-{offset}"),
+                "claude",
+                "p1",
+                "example",
+                "proxy",
+                start + offset,
+                tokens,
+                tokens,
+                0,
+                0,
+                200,
+                cost,
+            )?;
+        }
+    }
+    let summary = db.get_usage_summary(Some(start), Some(end), Some("claude"), None, None)?;
+    let trend = db.get_daily_trends(Some(start), Some(end), Some("claude"), None, None)?;
+    assert_eq!(summary.total_requests, 4);
+    assert_eq!(
+        trend
+            .iter()
+            .map(|point| point.request_count)
+            .collect::<Vec<_>>(),
+        [1, 3]
+    );
+    assert_eq!(trend[1].total_input_tokens, 90);
+    assert_eq!(trend[1].total_output_tokens, 90);
+    assert_eq!(trend[1].total_cost, "0.900000");
+    assert_eq!(summary.total_cost, "1.000000");
     Ok(())
 }
 

@@ -315,6 +315,7 @@ impl Database {
             [],
         )
         .map_err(|e| AppError::Database(e.to_string()))?;
+        Self::add_column_if_missing(conn, "session_log_sync", "parser_state", "TEXT")?;
 
         // Session detail rows are pruned after rollup, so request IDs needed
         // for fork/rewrite deduplication live in a compact durable ledger.
@@ -1606,6 +1607,10 @@ impl Database {
         let pricing_data = [
             // Defaults carried with the upstream statistics model normalization.
             // INSERT OR IGNORE preserves existing user-defined prices.
+            ("gpt-6.2-sol", "GPT-6.2 Sol", "2", "10", "0.10", "2.50"),
+            ("gpt-6.2-astra", "GPT-6.2 Astra", "8", "40", "0.40", "10"),
+            ("gpt-6.3-astra", "GPT-6.3 Astra", "8", "40", "0.40", "10"),
+            ("gpt-6.1-terra", "GPT-6.1 Terra", "1", "5", "0.05", "1.25"),
             ("gpt-6.1-sol", "GPT-6.1 Sol", "2", "10", "0.10", "2.50"),
             ("qwen4-max", "Qwen4 Max", "1.50", "4.50", "0.075", "1.875"),
             (

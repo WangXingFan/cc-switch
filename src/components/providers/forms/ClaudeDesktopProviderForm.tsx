@@ -46,6 +46,7 @@ import {
   type ClaudeDesktopRoleId,
 } from "@/config/claudeDesktopProviderPresets";
 import {
+  claudeModelFetchApiFormat,
   fetchModelsForConfig,
   showFetchModelsError,
   type FetchedModel,
@@ -539,7 +540,7 @@ export function ClaudeDesktopProviderForm({
 
     setIsFetchingModels(true);
     try {
-      const models = await fetchModelsForConfig(baseUrl.trim(), apiKey.trim());
+      const models = await fetchModelsForConfig(baseUrl.trim(), apiKey.trim(), undefined, undefined, undefined, {apiFormat: claudeModelFetchApiFormat(apiFormat, apiKeyField)});
       setFetchedModels(models);
       toast.success(
         t("providerForm.fetchModelsSuccess", {

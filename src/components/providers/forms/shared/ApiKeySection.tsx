@@ -80,6 +80,11 @@ export function ApiKeySection({
   const isMultiKeyMode =
     enableMultiKey && onMultiKeyConfigChange && effectiveKeys.length > 1;
 
+  const syncClientKey = (keys: string[], strategy?: KeyRotationStrategy, index = 0) => {
+    const selected = strategy === "fixed" ? keys[index]?.trim() : "";
+    onChange(selected || keys.find((key) => key.trim()) || "");
+  };
+
   // 处理多 Key 变更
   const hasMetadata = (metadata?: MultiKeyMetadata[]) =>
     metadata?.some((item) => {
@@ -119,8 +124,7 @@ export function ApiKeySection({
           : undefined,
       );
     } else {
-      // 多 Key 模式：第一个非空 Key 同步到 settings_config
-      onChange(nonEmptyKeys[0] || "");
+      syncClientKey(keys, multiKeyConfig?.strategy, nextFixedIndex);
       onMultiKeyConfigChange({
         keys,
         strategy: multiKeyConfig?.strategy || "round_robin",
@@ -133,6 +137,7 @@ export function ApiKeySection({
   // 处理策略变更
   const handleStrategyChange = (strategy: KeyRotationStrategy) => {
     if (!onMultiKeyConfigChange || !multiKeyConfig) return;
+    syncClientKey(effectiveKeys, strategy, multiKeyConfig.fixedIndex);
     onMultiKeyConfigChange({
       ...multiKeyConfig,
       strategy,
@@ -147,6 +152,7 @@ export function ApiKeySection({
   // 处理固定索引变更
   const handleFixedIndexChange = (index: number) => {
     if (!onMultiKeyConfigChange || !multiKeyConfig) return;
+    syncClientKey(effectiveKeys, "fixed", index);
     onMultiKeyConfigChange({
       ...multiKeyConfig,
       fixedIndex: index,

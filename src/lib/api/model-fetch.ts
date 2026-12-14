@@ -25,6 +25,20 @@ export interface ModelFetchOptions {
  * 这两种端点的模型列表
  * 特别支持智谱 OpenAI Responses {"models":[{"slug":"xxx"}]} 端点：https://open.bigmodel.cn/api/v1/models
  */
+export function claudeModelFetchApiFormat(
+  apiFormat: string | undefined,
+  apiKeyField?: string,
+): string | undefined {
+  if (apiFormat === "gemini_native") return "google-generative-ai";
+  if (
+    (apiFormat === undefined || apiFormat === "anthropic") &&
+    apiKeyField === "ANTHROPIC_API_KEY"
+  ) {
+    return "anthropic-messages";
+  }
+  return undefined;
+}
+
 export async function fetchModelsForConfig(
   baseUrl: string,
   apiKey: string,

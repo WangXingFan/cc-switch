@@ -25,7 +25,12 @@ pub fn enter_lightweight_mode(app: &tauri::AppHandle) -> Result<(), String> {
     // else: already in lightweight mode or window not found, just set the flag
 
     LIGHTWEIGHT_MODE.store(true, Ordering::Release);
+    crate::session_manager::search::release_idle_connection();
+    crate::services::session_usage_codex::clear_codex_replay_caches();
     crate::tray::refresh_tray_menu(app);
+    if let Some(state) = app.try_state::<crate::store::AppState>() {
+        state.db.shrink_memory();
+    }
     log::info!("进入轻量模式");
     Ok(())
 }

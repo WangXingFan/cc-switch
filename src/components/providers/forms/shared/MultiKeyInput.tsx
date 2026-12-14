@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Plus,
@@ -98,6 +98,12 @@ export function MultiKeyInput({
     Record<number, UsageData | undefined>
   >({});
   const [isQueryingBalances, setIsQueryingBalances] = useState(false);
+
+  // Never write a pending query's snapshot over a newer edit or another provider.
+  const revision = useRef(0);
+  useLayoutEffect(() => {
+    revision.current++;
+  }, [appId, providerId, balanceQueryBaseUrl, keys, keyMetadata, fixedIndex, strategy]);
 
   // 确保至少有一个空字符串
   const effectiveKeys = keys.length > 0 ? keys : [""];
@@ -284,6 +290,7 @@ export function MultiKeyInput({
       return;
     }
 
+    const startedAtRevision = revision.current;
     setIsQueryingBalances(true);
     try {
       const result = await usageApi.testScript(
@@ -299,6 +306,7 @@ export function MultiKeyInput({
         queryableBalanceEntries.map((entry) => entry.account),
       );
 
+      if (revision.current !== startedAtRevision) return;
       if (!result.success) {
         toast.error(result.error || t("provider.multiKey.balanceQueryFailed"));
         return;

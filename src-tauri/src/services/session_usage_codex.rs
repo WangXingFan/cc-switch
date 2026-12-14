@@ -41,6 +41,9 @@ use windows_sys::Win32::Storage::FileSystem::{
     FileIdInfo, GetFileInformationByHandleEx, FILE_ID_INFO,
 };
 
+use crate::proxy::usage::codex_pricing;
+mod reprice;
+
 const CODEX_THREAD_REQUEST_ID_PREFIX: &str = "codex_session:thread-v1";
 
 /// 累计 token 用量（跟踪 total_token_usage 字段）
@@ -196,6 +199,7 @@ struct ParsedTokenEvent {
     delta: DeltaTokens,
     event_index: Option<u32>,
     model: String,
+    fast: bool,
     timestamp: Option<String>,
 }
 
@@ -252,9 +256,81 @@ fn replay_caches() -> &'static Mutex<CodexReplayCaches> {
     CODEX_REPLAY_CACHES.get_or_init(|| Mutex::new(CodexReplayCaches::default()))
 }
 
+const MAX_PARENT_TIMELINE_CACHE_ENTRIES: usize = 128;
+const MAX_REPLAY_PREFIX_CACHE_ENTRIES: usize = 512;
+
 pub(crate) fn clear_codex_replay_caches() {
     if let Ok(mut caches) = replay_caches().lock() {
         *caches = CodexReplayCaches::default();
+    }
+}
+
+/// 仅逐出超出上限的最旧条目，避免整表清空导致高频抖动。
+fn evict_excess_entries<V>(
+    map: &mut HashMap<PathBuf, V>,
+    max_entries: usize,
+    timestamp: impl Fn(&V) -> i64,
+) {
+    if map.len() <= max_entries {
+        return;
+    }
+    let excess = map.len() - max_entries;
+    let mut keys_by_age: Vec<(i64, PathBuf)> = map
+        .iter()
+        .map(|(path, value)| (timestamp(value), path.clone()))
+        .collect();
+    keys_by_age
+        .select_nth_unstable_by(excess - 1, |a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    for (_, path) in keys_by_age.into_iter().take(excess) {
+        map.remove(&path);
+    }
+}
+
+/// 清理已删除或超上限的 Codex 回放缓存，防止长期运行后在内存中无限累积。
+///
+/// `pending` 已按现存文件 `retain` 收口且用于跳过未变更 deferred 文件的重解析与告警去重，
+/// 因此不设整表硬上限；仅对内存占用较大的 `parent_timelines` 和 `replay_prefixes` 逐出超出部分。
+fn prune_codex_replay_caches(live_files: &[PathBuf]) {
+    let Ok(mut caches) = replay_caches().lock() else {
+        return;
+    };
+    if caches.parent_timelines.is_empty()
+        && caches.replay_prefixes.is_empty()
+        && caches.pending.is_empty()
+    {
+        return;
+    }
+    let live: std::collections::HashSet<&Path> = live_files.iter().map(PathBuf::as_path).collect();
+    caches
+        .parent_timelines
+        .retain(|path, _| live.contains(path.as_path()));
+    caches
+        .replay_prefixes
+        .retain(|path, _| live.contains(path.as_path()));
+    caches
+        .pending
+        .retain(|path, _| live.contains(path.as_path()));
+
+    evict_excess_entries(
+        &mut caches.parent_timelines,
+        MAX_PARENT_TIMELINE_CACHE_ENTRIES,
+        |entry| entry.stamp.modified_nanos,
+    );
+    evict_excess_entries(
+        &mut caches.replay_prefixes,
+        MAX_REPLAY_PREFIX_CACHE_ENTRIES,
+        |entry| entry.modified,
+    );
+
+    if caches.parent_timelines.capacity() > caches.parent_timelines.len().saturating_mul(4).max(64)
+    {
+        caches.parent_timelines.shrink_to_fit();
+    }
+    if caches.replay_prefixes.capacity() > caches.replay_prefixes.len().saturating_mul(4).max(64) {
+        caches.replay_prefixes.shrink_to_fit();
+    }
+    if caches.pending.capacity() > caches.pending.len().saturating_mul(4).max(64) {
+        caches.pending.shrink_to_fit();
     }
 }
 
@@ -498,7 +574,7 @@ fn token_snapshot_source(payload: &serde_json::Value) -> Option<String> {
 ///   仍用旧价，下一个同步 pass 生效。
 struct CodexSyncPass {
     cursors: HashMap<String, (i64, i64)>,
-    byte_offsets: HashMap<String, Option<i64>>,
+    byte_offsets: HashMap<String, (Option<i64>, Option<String>)>,
     pricing: HashMap<String, Option<ModelPricing>>,
 }
 
@@ -517,10 +593,10 @@ impl CodexSyncPass {
             })
             .and_then(|rows| rows.collect::<Result<HashMap<_, _>, _>>())
             .map_err(|e| AppError::Database(format!("预载同步游标失败: {e}")))?;
-        let mut stmt = conn.prepare("SELECT file_path, last_byte_offset FROM session_log_sync")?;
+        let mut stmt = conn.prepare("SELECT file_path, last_byte_offset, parser_state FROM session_log_sync")?;
         let byte_offsets = stmt
             .query_map([], |row| {
-                Ok((row.get::<_, String>(0)?, row.get::<_, Option<i64>>(1)?))
+                Ok((row.get::<_, String>(0)?, (row.get::<_, Option<i64>>(1)?, row.get::<_, Option<String>>(2)?)))
             })?
             .collect::<Result<HashMap<_, _>, _>>()?;
         Ok(Self {
@@ -720,6 +796,8 @@ pub fn sync_codex_usage(db: &Database) -> Result<SessionSyncResult, AppError> {
         }
     }
 
+    prune_codex_replay_caches(&files);
+
     if result.imported > 0 || result.deferred_files > 0 {
         log::info!(
             "[CODEX-SYNC] 同步完成: 导入 {} 条, 跳过 {} 条, deferred {} 个, 扫描 {} 个文件",
@@ -802,6 +880,9 @@ fn parse_codex_file(
     let mut meta_thread_id = None;
     let mut parent = ParentResolution::None;
     let mut current_model = "unknown".to_string();
+    let mut current_fast = false;
+    // A continuation page may record usage before its own tier signal; it then
+    // inherits the tier the previous page ended with (looked up at most once).
     // `total_token_usage` is session-cumulative, including across model and
     // rate-limit bucket changes. Divergent snapshots are handled by preferring
     // exact `last_token_usage`, not by splitting the cumulative baseline.
@@ -913,6 +994,9 @@ fn parse_codex_file(
             }
             "turn_context" => {
                 if let Some(payload) = value.get("payload") {
+                    if let Some(fast) = codex_pricing::fast_tier(payload) {
+                        current_fast = fast;
+                    }
                     if let Some(model) = payload
                         .get("model")
                         .or_else(|| payload.get("info").and_then(|info| info.get("model")))
@@ -926,6 +1010,15 @@ fn parse_codex_file(
                 let Some(payload) = value.get("payload") else {
                     continue;
                 };
+                if payload.get("type").and_then(serde_json::Value::as_str) == Some("thread_settings_applied") {
+                    if let Some(settings) = payload.get("thread_settings") {
+                        current_fast = codex_pricing::snapshot_fast(settings);
+                        if let Some(model) = settings.get("model").and_then(serde_json::Value::as_str) {
+                            current_model = normalize_codex_model(model);
+                        }
+                    }
+                    continue;
+                }
                 if payload.get("type").and_then(serde_json::Value::as_str) != Some("token_count") {
                     continue;
                 }
@@ -936,12 +1029,12 @@ fn parse_codex_file(
                     continue;
                 };
 
-                if let Some(model) = info
+                let reported_model = info
                     .get("model")
                     .or_else(|| info.get("model_name"))
                     .or_else(|| payload.get("model"))
-                    .and_then(serde_json::Value::as_str)
-                {
+                    .and_then(serde_json::Value::as_str);
+                if let Some(model) = reported_model {
                     current_model = normalize_codex_model(model);
                 }
 
@@ -1009,6 +1102,7 @@ fn parse_codex_file(
                     delta,
                     event_index: nonzero_index,
                     model: current_model.clone(),
+                    fast: current_fast,
                     timestamp: value
                         .get("timestamp")
                         .and_then(serde_json::Value::as_str)
@@ -1203,8 +1297,8 @@ fn update_codex_sync_state_on_conn(
 ) -> Result<(), AppError> {
     update_sync_state_on_conn(conn, file_path, modified, parsed.line_offset)?;
     conn.execute(
-        "UPDATE session_log_sync SET last_byte_offset = ?1 WHERE file_path = ?2",
-        rusqlite::params![parsed.observed_bytes, file_path],
+        "UPDATE session_log_sync SET last_byte_offset = ?1, parser_state = ?3 WHERE file_path = ?2",
+        rusqlite::params![parsed.observed_bytes, file_path, reprice::VERSION],
     )?;
     Ok(())
 }
@@ -1242,8 +1336,12 @@ fn sync_single_codex_file(
 
     // Windows may keep mtime unchanged while Codex holds its write handle open.
     // Legacy cursors have no byte offset: rescan once to catch up and persist it.
-    let last_byte_offset = pass.byte_offsets.get(&file_path_str).copied().flatten();
-    if file_modified == last_modified && last_byte_offset == i64::try_from(file_size).ok() {
+    let cursor = pass.byte_offsets.get(&file_path_str);
+    let last_byte_offset = cursor.and_then(|c| c.0);
+    let legacy = last_offset > 0 && cursor.is_some_and(|c| c.1.is_none());
+    let unchanged =
+        file_modified == last_modified && last_byte_offset == i64::try_from(file_size).ok();
+    if unchanged && (!legacy || !reprice::has_retained_usage(db, file_path)?) {
         return Ok(CodexFileSyncResult::default());
     }
 
@@ -1370,6 +1468,20 @@ fn sync_single_codex_file(
     }
 
     let mut result = CodexFileSyncResult::default();
+    if legacy {
+        reprice::repair(
+            db,
+            &parsed,
+            root_thread_id,
+            replay_prefix,
+            last_offset,
+            &mut pass.pricing,
+        )?;
+        if unchanged {
+            reprice::mark_checked(db, &file_path_str)?;
+            return Ok(result);
+        }
+    }
     let mut to_insert: Vec<(&ParsedTokenEvent, u32)> = Vec::new();
     for (token_offset, event) in parsed.token_events.iter().enumerate() {
         let Some(event_index) = event.event_index else {
@@ -1416,6 +1528,7 @@ fn sync_single_codex_file(
                 &request_id,
                 &event.delta,
                 &event.model,
+                codex_pricing::multiplier(&event.model, event.fast),
                 Some(session_thread_id),
                 event.timestamp.as_deref(),
                 &mut batch_suspected,
@@ -1466,6 +1579,7 @@ fn insert_codex_session_entry(
         request_id,
         delta,
         model,
+        Decimal::ONE,
         session_id,
         timestamp,
         suspected_duplicates,
@@ -1484,6 +1598,7 @@ fn insert_codex_session_entry_on_conn(
     request_id: &str,
     delta: &DeltaTokens,
     model: &str,
+    multiplier: Decimal,
     session_id: Option<&str>,
     timestamp: Option<&str>,
     suspected_duplicates: &mut u32,
@@ -1526,40 +1641,10 @@ fn insert_codex_session_entry_on_conn(
     }
 
     // 计算费用
-    let usage = TokenUsage {
-        input_tokens: delta.input,
-        output_tokens: delta.output,
-        cache_read_tokens: delta.cached_input,
-        cache_creation_tokens: 0,
-        cache_creation_1h_tokens: 0,
-        model: Some(model.to_string()),
-        message_id: None,
-    };
-
-    let pricing = pricing_cache
-        .entry(model.to_string())
-        .or_insert_with(|| find_codex_pricing(conn, model));
-    let multiplier = Decimal::from(1);
-    let (input_cost, output_cost, cache_read_cost, cache_creation_cost, total_cost) = match pricing
-    {
-        Some(p) => {
-            let cost = CostCalculator::calculate_for_app("codex", &usage, p, multiplier);
-            (
-                cost.input_cost.to_string(),
-                cost.output_cost.to_string(),
-                cost.cache_read_cost.to_string(),
-                cost.cache_creation_cost.to_string(),
-                cost.total_cost.to_string(),
-            )
-        }
-        None => (
-            "0".to_string(),
-            "0".to_string(),
-            "0".to_string(),
-            "0".to_string(),
-            "0".to_string(),
-        ),
-    };
+    let usage = codex_usage(delta, model);
+    let pricing = pricing_cache.entry(model.to_string()).or_insert_with(|| find_codex_pricing(conn, model));
+    let [input_cost, output_cost, cache_read_cost, cache_creation_cost, total_cost] =
+        codex_costs(&usage, model, pricing, multiplier);
 
     let inserted_rows = conn
         .prepare_cached(
@@ -1593,13 +1678,44 @@ fn insert_codex_session_entry_on_conn(
                 session_id.map(|s| s.to_string()),
                 Some("codex_session"), // provider_type
                 1i64,                // is_streaming
-                "1.0",               // cost_multiplier
+                multiplier.to_string(), // cost_multiplier，缺价回填时沿用
                 created_at,
                 "codex_session",     // data_source
             ]))
         .map_err(|e| AppError::Database(format!("插入 Codex 会话日志失败: {e}")))?;
 
     Ok(inserted_rows > 0)
+}
+
+fn codex_usage(delta: &DeltaTokens, model: &str) -> TokenUsage {
+    TokenUsage {
+        input_tokens: delta.input,
+        output_tokens: delta.output,
+        cache_read_tokens: delta.cached_input,
+        cache_creation_tokens: 0,
+        cache_creation_1h_tokens: 0,
+        model: Some(model.to_string()),
+        message_id: None,
+    }
+}
+
+fn cost_columns(app: &str, usage: &TokenUsage, pricing: Option<&ModelPricing>, multiplier: Decimal) -> [String; 5] {
+    let Some(price) = pricing else {return std::array::from_fn(|_| "0".to_owned());};
+    let cost = CostCalculator::calculate_for_app(app, usage, price, multiplier);
+    [cost.input_cost, cost.output_cost, cost.cache_read_cost, cost.cache_creation_cost, cost.total_cost].map(|amount| amount.to_string())
+}
+
+fn codex_costs(
+    usage: &TokenUsage,
+    model: &str,
+    pricing: &Option<ModelPricing>,
+    multiplier: Decimal,
+) -> [String; 5] {
+    let mut pricing = pricing.clone();
+    if let Some(price) = pricing.as_mut() {
+        codex_pricing::adjust_context(price, "codex", model, usage.input_tokens);
+    }
+    cost_columns("codex", usage, pricing.as_ref(), multiplier)
 }
 
 /// 查找 Codex 模型定价（带归一化）

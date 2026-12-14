@@ -292,6 +292,8 @@ pub async fn handle_non_streaming(
                 spawn_log_usage(
                     state,
                     ctx,
+                    super::usage::codex_pricing::response_tier(&json_value)
+                        .unwrap_or(ctx.requested_fast),
                     usage,
                     &model,
                     &ctx.request_model,
@@ -309,6 +311,7 @@ pub async fn handle_non_streaming(
                 spawn_log_usage(
                     state,
                     ctx,
+                    false,
                     TokenUsage::default(),
                     &model,
                     &ctx.request_model,
@@ -329,6 +332,7 @@ pub async fn handle_non_streaming(
             spawn_log_usage(
                 state,
                 ctx,
+                false,
                 TokenUsage::default(),
                 ctx.outbound_model.as_deref().unwrap_or(&ctx.request_model),
                 &ctx.request_model,
@@ -754,6 +758,7 @@ pub(crate) fn create_usage_collector(
     let app_type_str = ctx.app_type_str;
     let tag = ctx.tag;
     let start_time = ctx.start_time;
+    let requested_fast = ctx.requested_fast;
     let stream_parser = parser_config.stream_parser;
     let model_extractor = parser_config.model_extractor;
     let session_id = ctx.session_id.clone();
@@ -762,6 +767,7 @@ pub(crate) fn create_usage_collector(
         start_time,
         parser_config.stream_event_filter,
         move |events, first_token_ms| {
+            let fast = super::usage::codex_pricing::stream_fast(&events, requested_fast);
             if let Some(usage) = stream_parser(&events) {
                 let model = model_extractor(&events, &fallback_model);
                 let latency_ms = start_time.elapsed().as_millis() as u64;
@@ -775,7 +781,7 @@ pub(crate) fn create_usage_collector(
                 tokio::spawn(async move {
                     log_usage_internal(
                         &state,
-                        &provider_id,
+                        &provider_id,fast,
                         app_type_str,
                         &model,
                         &request_model,
@@ -801,7 +807,7 @@ pub(crate) fn create_usage_collector(
                 tokio::spawn(async move {
                     log_usage_internal(
                         &state,
-                        &provider_id,
+                        &provider_id,fast,
                         app_type_str,
                         &model,
                         &request_model,
@@ -822,9 +828,11 @@ pub(crate) fn create_usage_collector(
 }
 
 /// 异步记录使用量
+#[allow(clippy::too_many_arguments)]
 fn spawn_log_usage(
     state: &ProxyState,
     ctx: &RequestContext,
+    fast: bool,
     usage: TokenUsage,
     model: &str,
     request_model: &str,
@@ -855,6 +863,7 @@ fn spawn_log_usage(
         log_usage_internal(
             &state,
             &provider_id,
+            fast,
             &app_type_str,
             &model,
             &request_model,
@@ -888,6 +897,7 @@ pub(crate) fn usage_logging_enabled(state: &ProxyState) -> bool {
 async fn log_usage_internal(
     state: &ProxyState,
     provider_id: &str,
+    fast: bool,
     app_type: &str,
     model: &str,
     request_model: &str,
@@ -922,6 +932,7 @@ async fn log_usage_internal(
         usage.cache_creation_tokens
     );
 
+    let multiplier = super::usage::codex_pricing::proxy_multiplier(app_type, pricing_model, fast, multiplier);
     if let Err(e) = logger.log_with_calculation(
         request_id,
         provider_id.to_string(),
@@ -1364,7 +1375,7 @@ mod tests {
 
         log_usage_internal(
             &state,
-            "provider-1",
+            "provider-1",false,
             app_type,
             "resp-model",
             "req-model",
@@ -1435,7 +1446,7 @@ mod tests {
         // （$4/M），上游回显 resp-model。「按请求计价」必须锚定实际发出的模型。
         log_usage_internal(
             &state,
-            "provider-3",
+            "provider-3",false,
             app_type,
             "resp-model",
             "req-model",
@@ -1516,7 +1527,7 @@ mod tests {
 
         log_usage_internal(
             &state,
-            "provider-2",
+            "provider-2",false,
             app_type,
             "resp-model",
             "req-model",

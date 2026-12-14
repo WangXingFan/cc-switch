@@ -235,6 +235,14 @@ pub async fn test_usage_script(
     template_type: Option<&str>,
     new_api_accounts: Option<&[NewApiAccountConfig]>,
 ) -> Result<UsageResult, AppError> {
+    if template_type == Some(TEMPLATE_TYPE_NEWAPI) && new_api_accounts.is_some() {
+        let base = base_url.unwrap_or_default().trim();
+        let accounts = effective_newapi_accounts(new_api_accounts, base, None, None);
+        if !accounts.is_empty() && accounts.len() == new_api_accounts.unwrap_or_default().len() {
+            return query_newapi_accounts(&accounts, base, timeout).await;
+        }
+    }
+
     let providers = state.db.get_all_providers(app_type.as_str())?;
     let provider = providers.get(provider_id).ok_or_else(|| {
         AppError::localized(
@@ -302,6 +310,8 @@ fn effective_newapi_accounts(
             let base_url = account
                 .base_url
                 .as_deref()
+                .map(str::trim)
+                .filter(|url| !url.is_empty())
                 .unwrap_or(default_base_url)
                 .trim();
             if base_url.is_empty() {
@@ -362,6 +372,8 @@ fn accounts_from_key_metadata(
             let base_url = account
                 .base_url
                 .as_deref()
+                .map(str::trim)
+                .filter(|url| !url.is_empty())
                 .unwrap_or(default_base_url)
                 .trim();
             if base_url.is_empty() {
@@ -389,11 +401,12 @@ async fn query_newapi_accounts(
     default_base_url: &str,
     timeout: u64,
 ) -> Result<UsageResult, AppError> {
-    let mut data = Vec::with_capacity(accounts.len());
-
-    for (index, account) in accounts.iter().enumerate() {
-        data.push(query_newapi_account(account, default_base_url, index, timeout).await);
-    }
+    use futures::{stream, StreamExt};
+    let data = stream::iter(accounts.iter().enumerate())
+        .map(|(index, account)| query_newapi_account(account, default_base_url, index, timeout))
+        .buffered(3)
+        .collect()
+        .await;
 
     Ok(UsageResult {
         success: true,
@@ -412,6 +425,8 @@ async fn query_newapi_account(
     let base_url = account
         .base_url
         .as_deref()
+        .map(str::trim)
+        .filter(|url| !url.is_empty())
         .unwrap_or(default_base_url)
         .trim();
     let url = match newapi_account_url(base_url) {

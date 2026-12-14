@@ -93,6 +93,24 @@ pub struct Provider {
 }
 
 impl Provider {
+    /// Older records kept the first key in settings even when another one was pinned.
+    pub(crate) fn direct_settings(&self, section: &str, field: &str) -> std::borrow::Cow<'_, Value> {
+        let original = &self.settings_config;
+        let Some(config) = self.meta.as_ref().and_then(|m| m.multi_key_config.as_ref()) else {
+            return std::borrow::Cow::Borrowed(original);
+        };
+        if matches!(config.strategy, KeyRotationStrategy::Fixed) && config.keys.len() > 1 {
+            if let Some(key) = config.keys.get(config.fixed_index.unwrap_or(0)).map(|k| k.trim()).filter(|k| !k.is_empty()) {
+                if original.get(section).is_some_and(Value::is_object) && original[section][field].as_str() != Some(key) {
+                    let mut settings = original.clone();
+                    settings[section][field] = Value::String(key.to_owned());
+                    return std::borrow::Cow::Owned(settings);
+                }
+            }
+        }
+        std::borrow::Cow::Borrowed(original)
+    }
+
     /// 从现有ID创建供应商
     pub fn with_id(
         id: String,

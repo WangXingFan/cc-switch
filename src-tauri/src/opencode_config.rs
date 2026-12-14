@@ -216,20 +216,68 @@ pub fn set_typed_provider(id: &str, config: &OpenCodeProviderConfig) -> Result<(
     set_provider(id, value)
 }
 
-pub fn get_mcp_servers() -> Result<Map<String, Value>, AppError> {
-    let config = read_opencode_config()?;
-    Ok(config
-        .get("mcp")
-        .and_then(|v| v.as_object())
-        .cloned()
-        .unwrap_or_default())
+/// OpenCode v2 keys reserved inside `mcp`: `servers` holds native declarations and
+/// `timeout` the shared defaults, unless the value is itself a legacy server entry.
+fn is_mcp_reserved_key(key: &str, value: &Value) -> bool {
+    (key == "servers" || key == "timeout")
+        && !value
+            .get("type")
+            .and_then(Value::as_str)
+            .is_some_and(|t| t == "local" || t == "remote")
 }
 
+/// Native v2 servers live in `mcp.servers.<name>`; v2 still loads flat legacy
+/// `mcp.<name>` entries, with the native one winning on the same name.
+fn native_mcp_servers(config: &Value) -> Option<&Map<String, Value>> {
+    let servers = config.get("mcp")?.get("servers")?;
+    if is_mcp_reserved_key("servers", servers) {
+        servers.as_object()
+    } else {
+        None
+    }
+}
+
+pub fn get_mcp_servers() -> Result<Map<String, Value>, AppError> {
+    let config = read_opencode_config()?;
+    let mut servers: Map<String, Value> = config
+        .get("mcp")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter(|(key, value)| !is_mcp_reserved_key(key, value))
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect();
+    if let Some(native) = native_mcp_servers(&config) {
+        servers.extend(native.iter().map(|(k, v)| (k.clone(), v.clone())));
+    }
+    Ok(servers)
+}
+
+/// Writes into `mcp.servers` when the file already uses the v2 layout, otherwise
+/// as a flat `mcp.<id>` entry, which both v1 and v2 load.
 pub fn set_mcp_server(id: &str, config: Value) -> Result<(), AppError> {
     let _guard = opencode_config_lock().lock()?;
     let path = get_opencode_config_path();
     let mut full_config = read_opencode_config_from_path(&path)?;
 
+        if native_mcp_servers(&full_config).is_some() {
+            let mcp = &mut full_config["mcp"];
+            // A flat entry of the same name would be shadowed and flagged as a conflict.
+            if !mcp.get(id).is_some_and(|v| is_mcp_reserved_key(id, v)) {
+                if let Some(mcp) = mcp.as_object_mut() {
+                    mcp.remove(id);
+                }
+            }
+            let mut config = config;
+            // v2 has `disabled` instead of v1's `enabled`; an enabled server needs neither.
+            if let Some(obj) = config.as_object_mut() {
+                if obj.get("enabled") == Some(&Value::Bool(true)) {
+                    obj.remove("enabled");
+                }
+            }
+            mcp["servers"][id] = config;
+            return write_opencode_config_to_path_with_contents(&path, &full_config).map(|_| ());
+        }
     if !full_config.get("mcp").is_some_and(Value::is_object) {
         if full_config.get("mcp").is_some() {
             log::warn!("opencode.json 的 mcp 不是对象，已重置为空对象");
@@ -244,13 +292,23 @@ pub fn set_mcp_server(id: &str, config: Value) -> Result<(), AppError> {
     write_opencode_config_to_path_with_contents(&path, &full_config).map(|_| ())
 }
 
+/// Removes the server from both layouts so a shadowed entry cannot resurface.
 pub fn remove_mcp_server(id: &str) -> Result<(), AppError> {
     let _guard = opencode_config_lock().lock()?;
     let path = get_opencode_config_path();
     let mut config = read_opencode_config_from_path(&path)?;
 
     if let Some(mcp) = config.get_mut("mcp").and_then(|v| v.as_object_mut()) {
-        mcp.remove(id);
+        if let Some(servers) = mcp
+            .get_mut("servers")
+            .filter(|v| is_mcp_reserved_key("servers", v))
+            .and_then(Value::as_object_mut)
+        {
+            servers.remove(id);
+        }
+        if !mcp.get(id).is_some_and(|v| is_mcp_reserved_key(id, v)) {
+            mcp.remove(id);
+        }
     } else if config.get("mcp").is_some() {
         log::warn!("opencode.json 的 mcp 不是对象，无法删除服务器 '{id}'");
     }

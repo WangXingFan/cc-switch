@@ -182,7 +182,7 @@
       "count": "共 {{count}} 个 Key",
       "placeholder": "API Key #{{index}}",
       "addKey": "添加 API Key",
-      "hint": "多个 Key 将按策略轮换使用，单个 Key 失败时自动尝试下一个",
+      "hint": "固定使用选中的 Key。轮询和随机策略仅在本地路由开启时生效，直连使用首个有效 Key。",
       "strategy": "调度策略",
       "roundRobin": "轮询",
       "roundRobinDesc": "按顺序依次使用每个 Key",

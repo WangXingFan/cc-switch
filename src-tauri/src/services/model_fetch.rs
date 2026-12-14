@@ -40,7 +40,11 @@ struct ModelEntry {
 
 /// `models[]` 条目对应的模型 id：`slug` 优先，回退 OpenAI 风格的 `id`；
 /// 非数组、非对象、非字符串或空串一律跳过，绝不报错。
-fn catalog_model_ids(models: Option<serde_json::Value>) -> Vec<String> {
+///
+/// 两者都没有时看 `name`：Google 写成 `models/<id>`，去掉前缀即可。New API 的
+/// `/v1beta/models` 直接写 `<id>`、不带前缀，只有按 Gemini 协议取列表时
+/// （`gemini_protocol`）才认，其他目录里的 `name` 可能只是显示名。
+fn catalog_model_ids(models: Option<serde_json::Value>, gemini_protocol: bool) -> Vec<String> {
     let Some(serde_json::Value::Array(entries)) = models else {
         return Vec::new();
     };
@@ -50,6 +54,12 @@ fn catalog_model_ids(models: Option<serde_json::Value>) -> Vec<String> {
             ["slug", "id"]
                 .iter()
                 .find_map(|k| m.get(k)?.as_str().filter(|s| !s.is_empty()))
+                .or_else(|| {
+                    let name = m.get("name")?.as_str()?;
+                    name.strip_prefix("models/")
+                        .or(gemini_protocol.then_some(name))
+                        .filter(|s| !s.is_empty())
+                })
         })
         .map(str::to_string)
         .collect()
@@ -131,7 +141,7 @@ pub async fn fetch_models(
                     })
                     .collect()
             } else {
-                catalog_model_ids(resp.models)
+                catalog_model_ids(resp.models, api_format == Some("google-generative-ai"))
                     .into_iter()
                     .map(|id| FetchedModel { id, owned_by: None })
                     .collect()
@@ -203,6 +213,13 @@ fn build_model_fetch_headers(
             ),
         };
         headers.insert(name, value);
+    }
+    // Anthropic 的 /v1/models 缺版本头会直接 400（#3738）
+    if api_format == Some("anthropic-messages") {
+        headers.insert(
+            HeaderName::from_static("anthropic-version"),
+            HeaderValue::from_static("2023-06-01"),
+        );
     }
 
     if let Some(user_agent) = user_agent {
@@ -348,6 +365,7 @@ mod tests {
             build_model_fetch_headers("anthropic-key", Some("anthropic-messages"), None, None)
                 .unwrap();
         assert_eq!(anthropic["x-api-key"], "anthropic-key");
+        assert_eq!(anthropic["anthropic-version"], "2023-06-01");
         assert!(!anthropic.contains_key(AUTHORIZATION));
 
         let google =
@@ -668,6 +686,13 @@ mod tests {
     }
 
     #[test]
+    fn gemini_catalog_accepts_names_without_using_display_labels_on_other_routes() {
+        let items = serde_json::json!([{"name":"models/gemini-a"},{"name":"gemini-b"}]);
+        assert_eq!(catalog_model_ids(Some(items.clone()),true), ["gemini-a","gemini-b"]);
+        assert_eq!(catalog_model_ids(Some(items),false), ["gemini-a"]);
+    }
+
+    #[test]
     fn test_catalog_model_ids_slug_then_id() {
         // `models` 条目解析：slug 优先，回退 id，两者皆缺时跳过。
         let json = r#"{"models": [
@@ -677,7 +702,7 @@ mod tests {
             {}
         ]}"#;
         let resp: ModelsResponse = serde_json::from_str(json).unwrap();
-        let ids = catalog_model_ids(resp.models);
+        let ids = catalog_model_ids(resp.models, false);
         assert_eq!(
             ids,
             vec!["glm-4.7".to_string(), "openai-shaped".to_string()]
@@ -701,6 +726,9 @@ mod tests {
         // 无 data 时：非字符串 id 跳过，slug 照常可用
         let resp: ModelsResponse =
             serde_json::from_str(r#"{"models":[{"slug":"glm","id":123}]}"#).unwrap();
-        assert_eq!(catalog_model_ids(resp.models), vec!["glm".to_string()]);
+        assert_eq!(
+            catalog_model_ids(resp.models, false),
+            vec!["glm".to_string()]
+        );
     }
 }

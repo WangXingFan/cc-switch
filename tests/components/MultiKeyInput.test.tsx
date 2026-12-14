@@ -65,6 +65,7 @@ describe("MultiKeyInput", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove API Key 2" }));
 
     await waitFor(() => {
+      expect(getState().apiKey).toBe("key-3");
       expect(getState().multiKeyConfig).toMatchObject({
         keys: ["key-1", "key-3"],
         strategy: "fixed",
