@@ -1,4 +1,8 @@
-import { toUpstreamStreamModeChoice, upstreamStreamModeMeta, type UpstreamStreamModeChoice } from "./UpstreamStreamModeField";
+import {
+  toUpstreamStreamModeChoice,
+  upstreamStreamModeMeta,
+  type UpstreamStreamModeChoice,
+} from "./UpstreamStreamModeField";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";

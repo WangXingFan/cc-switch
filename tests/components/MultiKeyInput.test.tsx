@@ -55,6 +55,39 @@ function getState() {
 }
 
 describe("MultiKeyInput", () => {
+  it("updates the direct client key when selecting another fixed key", () => {
+    renderApiKeySection({keys: ["key-1", "key-2"], strategy: "fixed", fixedIndex: 0});
+    fireEvent.click(screen.getByTitle("provider.multiKey.fixedSelectHint"));
+    expect(getState().multiKeyConfig?.fixedIndex).toBe(1);
+    expect(getState().apiKey).toBe("key-2");
+  });
+
+  it("does not restore a deleted key after a pending balance query", async () => {
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => { finish = resolve; });
+    server.use(
+      http.post("http://tauri.local/testUsageScript", async () => {
+        await pending;
+        return HttpResponse.json({ success: true, data: [{ remaining: 3, isValid: true }] });
+      }),
+    );
+    renderApiKeySection(
+      {
+        keys: ["key-1", "key-2", "key-3"],
+        strategy: "round_robin",
+        keyMetadata: [{ balanceQuery: { accessToken: "test", userId: "1" } }, {}, {}],
+      },
+      { showBalanceMetadata: true, appId: "claude", providerId: "draft-provider", balanceQueryBaseUrl: "https://example.com" },
+    );
+    const queryButton = screen.getByRole("button", {name: "provider.multiKey.balanceQueryAll"});
+    fireEvent.click(queryButton);
+    expect(queryButton).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", {name: "Remove API Key 2"}));
+    finish();
+    await waitFor(() => expect(queryButton).toBeEnabled());
+    expect(getState().multiKeyConfig?.keys).toEqual(["key-1", "key-3"]);
+  });
+
   it("removes a key before the fixed key without restoring the stale key list", async () => {
     renderApiKeySection({
       keys: ["key-1", "key-2", "key-3"],

@@ -424,13 +424,13 @@ command = "say"
         "provider switching does not inject MCP servers from the database"
     );
     assert_eq!(
-        live_config["model_providers"]["custom"]["experimental_bearer_token"].as_str(),
+        live_config["model_providers"]["latest"]["experimental_bearer_token"].as_str(),
         Some("fresh-key"),
-        "the selected provider API key belongs in the custom route"
+        "the selected provider API key belongs in the original provider route"
     );
-    assert_eq!(live_config["model_provider"].as_str(), Some("custom"));
+    assert_eq!(live_config["model_provider"].as_str(), Some("latest"));
     assert_eq!(
-        live_config["model_providers"]["custom"]["base_url"].as_str(),
+        live_config["model_providers"]["latest"]["base_url"].as_str(),
         Some("https://latest.example/v1")
     );
 

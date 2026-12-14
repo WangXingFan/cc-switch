@@ -1,4 +1,8 @@
-import { toUpstreamStreamModeChoice, upstreamStreamModeMeta, type UpstreamStreamModeChoice } from "./UpstreamStreamModeField";
+import {
+  toUpstreamStreamModeChoice,
+  upstreamStreamModeMeta,
+  type UpstreamStreamModeChoice,
+} from "./UpstreamStreamModeField";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -434,7 +438,9 @@ function ProviderFormFull({
         initialData?.meta?.localProxyRequestOverrides?.body,
       ),
     );
-    setUpstreamStreamMode(toUpstreamStreamModeChoice(initialData?.meta?.upstreamStreamMode));
+    setUpstreamStreamMode(
+      toUpstreamStreamModeChoice(initialData?.meta?.upstreamStreamMode),
+    );
   }, [appId, initialData, supportsFullUrl]);
 
   const defaultValues: ProviderFormData = useMemo(
@@ -1157,8 +1163,12 @@ function ProviderFormFull({
 
   const shouldApplyLocalProxyRequestOverrides =
     (appId === "claude" || appId === "codex") && category !== "official";
-  const canOverrideStream = shouldApplyLocalProxyRequestOverrides &&
-    !isCopilotProvider && !isClaudeCodexOauthProvider && !isCodexOfficialProvider && !isXaiOauthProvider;
+  const canOverrideStream =
+    shouldApplyLocalProxyRequestOverrides &&
+    !isCopilotProvider &&
+    !isClaudeCodexOauthProvider &&
+    !isCodexOfficialProvider &&
+    !isXaiOauthProvider;
 
   const handleSubmit = async (values: ProviderFormData) => {
     const overridesResult = shouldApplyLocalProxyRequestOverrides
@@ -2513,7 +2523,9 @@ function ProviderFormFull({
               localProxyBodyOverride={localProxyBodyOverride}
               onLocalProxyBodyOverrideChange={setLocalProxyBodyOverride}
               upstreamStreamMode={upstreamStreamMode}
-              onUpstreamStreamModeChange={canOverrideStream ? setUpstreamStreamMode : undefined}
+              onUpstreamStreamModeChange={
+                canOverrideStream ? setUpstreamStreamMode : undefined
+              }
             />
           )}
 
@@ -2595,7 +2607,9 @@ function ProviderFormFull({
               localProxyBodyOverride={localProxyBodyOverride}
               onLocalProxyBodyOverrideChange={setLocalProxyBodyOverride}
               upstreamStreamMode={upstreamStreamMode}
-              onUpstreamStreamModeChange={canOverrideStream ? setUpstreamStreamMode : undefined}
+              onUpstreamStreamModeChange={
+                canOverrideStream ? setUpstreamStreamMode : undefined
+              }
             />
           )}
 

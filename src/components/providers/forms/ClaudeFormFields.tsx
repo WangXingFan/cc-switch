@@ -48,7 +48,10 @@ import {
   type FetchedModel,
 } from "@/lib/api/model-fetch";
 import { CustomUserAgentField } from "./CustomUserAgentField";
-import { UpstreamStreamModeField, type UpstreamStreamModeChoice } from "./UpstreamStreamModeField";
+import {
+  UpstreamStreamModeField,
+  type UpstreamStreamModeChoice,
+} from "./UpstreamStreamModeField";
 import { LocalProxyRequestOverridesField } from "./LocalProxyRequestOverridesField";
 import { getModelFetchApiKey } from "@/utils/modelFetchKey";
 import type {

@@ -131,9 +131,11 @@ describe("UnifiedMcpPanel", () => {
     mocks.importServers.mockResolvedValue(1);
     renderPanel();
     fireEvent.click(screen.getByText("mcpPage.discovery.review"));
-    fireEvent.click(screen.getByRole("checkbox", {name: /local-two/}));
+    fireEvent.click(screen.getByRole("checkbox", { name: /local-two/ }));
     fireEvent.click(screen.getByText("mcpPage.discovery.submit"));
-    await waitFor(() => expect(mocks.importServers).toHaveBeenCalledWith(["local-one"]));
+    await waitFor(() =>
+      expect(mocks.importServers).toHaveBeenCalledWith(["local-one"]),
+    );
   });
 
   it("searches the explicit non-sensitive MCP fields and renders a visible ScrollArea", () => {

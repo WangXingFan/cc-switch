@@ -103,7 +103,15 @@ export function MultiKeyInput({
   const revision = useRef(0);
   useLayoutEffect(() => {
     revision.current++;
-  }, [appId, providerId, balanceQueryBaseUrl, keys, keyMetadata, fixedIndex, strategy]);
+  }, [
+    appId,
+    providerId,
+    balanceQueryBaseUrl,
+    keys,
+    keyMetadata,
+    fixedIndex,
+    strategy,
+  ]);
 
   // 确保至少有一个空字符串
   const effectiveKeys = keys.length > 0 ? keys : [""];

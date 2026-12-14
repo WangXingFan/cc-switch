@@ -51,7 +51,10 @@ import {
   type FetchedModel,
 } from "@/lib/api/model-fetch";
 import { CustomUserAgentField } from "./CustomUserAgentField";
-import { UpstreamStreamModeField, type UpstreamStreamModeChoice } from "./UpstreamStreamModeField";
+import {
+  UpstreamStreamModeField,
+  type UpstreamStreamModeChoice,
+} from "./UpstreamStreamModeField";
 import { LocalProxyRequestOverridesField } from "./LocalProxyRequestOverridesField";
 import { cn } from "@/lib/utils";
 import { getModelFetchApiKey } from "@/utils/modelFetchKey";
@@ -1181,21 +1184,29 @@ export function CodexFormFields({
                 </div>
 
                 {supportsThinking && (
-                  <label className="flex items-center justify-between gap-4" title={t("codexConfig.thinkingParamHint")}>
+                  <label
+                    className="flex items-center justify-between gap-4"
+                    title={t("codexConfig.thinkingParamHint")}
+                  >
                     {t("codexConfig.thinkingParamLabel")}
                     <select
                       aria-label={t("codexConfig.thinkingParamLabel")}
                       className="rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
                       value={codexChatReasoning.thinkingParam ?? "thinking"}
-                      onChange={(event) => onCodexChatReasoningChange?.({
-                        ...codexChatReasoning,
-                        thinkingParam: event.target.value as CodexChatThinkingParam,
-                      })}
+                      onChange={(event) =>
+                        onCodexChatReasoningChange?.({
+                          ...codexChatReasoning,
+                          thinkingParam: event.target
+                            .value as CodexChatThinkingParam,
+                        })
+                      }
                     >
                       <option value="thinking">thinking</option>
                       <option value="enable_thinking">enable_thinking</option>
                       <option value="reasoning_split">reasoning_split</option>
-                      <option value="none">{t("codexConfig.thinkingParamNone")}</option>
+                      <option value="none">
+                        {t("codexConfig.thinkingParamNone")}
+                      </option>
                     </select>
                   </label>
                 )}
@@ -1435,19 +1446,31 @@ export function CodexFormFields({
                               </label>
                             ))}
                             {!isXaiOauthPreset && (
-                              <label className="flex items-center gap-2" title={t("codexConfig.catalogToolModeHint")}>
+                              <label
+                                className="flex items-center gap-2"
+                                title={t("codexConfig.catalogToolModeHint")}
+                              >
                                 {t("codexConfig.catalogToolModeLabel")}
                                 <select
                                   aria-label={`${row.model || index + 1} ${t("codexConfig.catalogToolModeLabel")}`}
                                   className="rounded-md border border-border bg-background px-2 py-1 text-foreground"
                                   value={row.toolMode ?? ""}
-                                  onChange={(event) => handleUpdateCatalogRow(index, {
-                                    toolMode: (event.target.value || undefined) as CodexToolMode | undefined,
-                                  })}
+                                  onChange={(event) =>
+                                    handleUpdateCatalogRow(index, {
+                                      toolMode: (event.target.value ||
+                                        undefined) as CodexToolMode | undefined,
+                                    })
+                                  }
                                 >
-                                  <option value="">{t("codexConfig.toolModeDefault")}</option>
-                                  <option value="direct">{t("codexConfig.toolModeDirect")}</option>
-                                  <option value="code_mode_only">{t("codexConfig.toolModeCode")}</option>
+                                  <option value="">
+                                    {t("codexConfig.toolModeDefault")}
+                                  </option>
+                                  <option value="direct">
+                                    {t("codexConfig.toolModeDirect")}
+                                  </option>
+                                  <option value="code_mode_only">
+                                    {t("codexConfig.toolModeCode")}
+                                  </option>
                                 </select>
                               </label>
                             )}

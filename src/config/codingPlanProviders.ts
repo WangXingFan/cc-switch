@@ -11,7 +11,8 @@ import { createUsageScript } from "@/types";
 import { TEMPLATE_TYPES } from "@/config/constants";
 import { extractCodexBaseUrl } from "@/utils/providerConfigUtils";
 
-export const API88_URL = /^\s*https:\/\/(?:[a-z0-9-]+\.)*88api\.(ai|net)\.?(?::\d+)?(?=[/?#]|\s*$)/i;
+export const API88_URL =
+  /^\s*https:\/\/(?:[a-z0-9-]+\.)*88api\.(ai|net)\.?(?::\d+)?(?=[/?#]|\s*$)/i;
 
 export interface CodingPlanProviderEntry {
   /** 与后端 QuotaTier 的 `codingPlanProvider` 取值对齐 */
@@ -155,7 +156,10 @@ export function injectCodingPlanUsageScript<
       ...provider,
       meta: {
         ...provider.meta,
-        usage_script: createUsageScript({enabled: true, templateType: TEMPLATE_TYPES.BALANCE}),
+        usage_script: createUsageScript({
+          enabled: true,
+          templateType: TEMPLATE_TYPES.BALANCE,
+        }),
       },
     };
   }

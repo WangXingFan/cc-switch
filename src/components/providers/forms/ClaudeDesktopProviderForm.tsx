@@ -550,7 +550,14 @@ export function ClaudeDesktopProviderForm({
 
     setIsFetchingModels(true);
     try {
-      const models = await fetchModelsForConfig(baseUrl.trim(), apiKey.trim(), undefined, undefined, undefined, {apiFormat: claudeModelFetchApiFormat(apiFormat, apiKeyField)});
+      const models = await fetchModelsForConfig(
+        baseUrl.trim(),
+        apiKey.trim(),
+        undefined,
+        undefined,
+        undefined,
+        { apiFormat: claudeModelFetchApiFormat(apiFormat, apiKeyField) },
+      );
       setFetchedModels(models);
       toast.success(
         t("providerForm.fetchModelsSuccess", {
@@ -778,7 +785,13 @@ export function ClaudeDesktopProviderForm({
     const meta: ProviderMeta = {
       ...(initialData?.meta ?? {}),
       claudeDesktopMode: effectiveMode,
-      upstreamStreamMode: effectiveMode === "proxy" && activeProviderType !== "github_copilot" && activeProviderType !== "codex_oauth" && activeProviderType !== "xai_oauth" ? upstreamStreamModeMeta(upstreamStreamMode) : undefined,
+      upstreamStreamMode:
+        effectiveMode === "proxy" &&
+        activeProviderType !== "github_copilot" &&
+        activeProviderType !== "codex_oauth" &&
+        activeProviderType !== "xai_oauth"
+          ? upstreamStreamModeMeta(upstreamStreamMode)
+          : undefined,
       apiFormat:
         activeProviderType === "xai_oauth"
           ? "openai_responses"
@@ -1017,13 +1030,15 @@ export function ClaudeDesktopProviderForm({
 
               {needsModelMapping && (
                 <div className="space-y-4 border-t border-border-default pt-4">
-                  {activeProviderType !== "github_copilot" && activeProviderType !== "codex_oauth" && activeProviderType !== "xai_oauth" && (
-                    <UpstreamStreamModeField
-                      id="claude-desktop-upstream-stream-mode"
-                      value={upstreamStreamMode}
-                      onChange={setUpstreamStreamMode}
-                    />
-                  )}
+                  {activeProviderType !== "github_copilot" &&
+                    activeProviderType !== "codex_oauth" &&
+                    activeProviderType !== "xai_oauth" && (
+                      <UpstreamStreamModeField
+                        id="claude-desktop-upstream-stream-mode"
+                        value={upstreamStreamMode}
+                        onChange={setUpstreamStreamMode}
+                      />
+                    )}
                   {activeProviderType !== "xai_oauth" && (
                     <div className="space-y-2">
                       <Label>

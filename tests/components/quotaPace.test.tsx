@@ -16,7 +16,13 @@ function tierLine(
   _label: string,
   options: { display: "left" | "used"; paceDisabled?: boolean },
 ) {
-  return { key: tier.name, tierName: tier.name, left: 100 - tier.utilization, resetsAt: tier.resetsAt, ...options };
+  return {
+    key: tier.name,
+    tierName: tier.name,
+    left: 100 - tier.utilization,
+    resetsAt: tier.resetsAt,
+    ...options,
+  };
 }
 
 const t = ((key: string, options?: Record<string, unknown>) => {

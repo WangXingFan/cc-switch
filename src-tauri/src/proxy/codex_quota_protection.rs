@@ -628,10 +628,10 @@ mod tests {
     }
 
     #[test]
-    fn defaults_are_on_and_saved_thresholds_validate() {
+    fn defaults_are_off_and_saved_thresholds_validate() {
         let defaults: CodexQuotaProtection = serde_json::from_str("{}").unwrap();
         assert_eq!(defaults, CodexQuotaProtection::default());
-        assert!(defaults.enabled);
+        assert!(!defaults.enabled);
         assert_eq!(
             (defaults.five_hour_threshold, defaults.weekly_threshold),
             (95, 98)

@@ -66,7 +66,9 @@ export function CodexQuotaProtectionSettings({
       />
       {config.enabled && (
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">{t("settings.codexQuotaProtection.thresholds")}</legend>
+          <legend className="text-sm font-medium">
+            {t("settings.codexQuotaProtection.thresholds")}
+          </legend>
           <div className="flex flex-wrap items-end gap-3">
             <label
               htmlFor={`${id}-5h`}

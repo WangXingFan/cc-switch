@@ -93,7 +93,14 @@ export function GeminiFormFields({
       return;
     }
     setIsFetchingModels(true);
-    fetchModelsForConfig(baseUrl, modelFetchApiKey, undefined, undefined, undefined, {apiFormat: "google-generative-ai"})
+    fetchModelsForConfig(
+      baseUrl,
+      modelFetchApiKey,
+      undefined,
+      undefined,
+      undefined,
+      { apiFormat: "google-generative-ai" },
+    )
       .then((models) => {
         setFetchedModels(models);
         if (models.length === 0) {

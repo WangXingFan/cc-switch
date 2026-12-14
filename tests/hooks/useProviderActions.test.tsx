@@ -163,17 +163,30 @@ describe("useProviderActions", () => {
 
   it("enables 88API balance on creation and keeps existing usage scripts", async () => {
     const { wrapper } = createWrapper();
-    const { result } = renderHook(() => useProviderActions("claude"), { wrapper });
+    const { result } = renderHook(() => useProviderActions("claude"), {
+      wrapper,
+    });
     const provider = {
       name: "88API",
-      settingsConfig: { env: { ANTHROPIC_BASE_URL: "https://api.88api.net/v1" } },
+      settingsConfig: {
+        env: { ANTHROPIC_BASE_URL: "https://api.88api.net/v1" },
+      },
     } as Omit<Provider, "id">;
-    await act(async () => { await result.current.addProvider(provider); });
+    await act(async () => {
+      await result.current.addProvider(provider);
+    });
     const enhanced = addProviderMutateAsync.mock.calls[0][0];
-    expect(enhanced.meta.usage_script).toMatchObject({ enabled: true, templateType: "balance" });
+    expect(enhanced.meta.usage_script).toMatchObject({
+      enabled: true,
+      templateType: "balance",
+    });
     enhanced.meta.usage_script.enabled = false;
-    await act(async () => { await result.current.addProvider(enhanced); });
-    expect(addProviderMutateAsync.mock.calls[1][0].meta.usage_script.enabled).toBe(false);
+    await act(async () => {
+      await result.current.addProvider(enhanced);
+    });
+    expect(
+      addProviderMutateAsync.mock.calls[1][0].meta.usage_script.enabled,
+    ).toBe(false);
   });
 
   it("should update tray menu when calling updateProvider", async () => {

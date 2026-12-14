@@ -306,19 +306,36 @@ const UnifiedMcpPanel = React.forwardRef<
       )}
       {unmanaged.length > 0 && ignored !== discoveredIds && (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-          <span className="flex-1">{t("mcpPage.discovery.available", { count: unmanaged.length })}</span>
-          <Button size="sm" disabled={interactionBlocked} onClick={() => setDiscovering(true)}>
+          <span className="flex-1">
+            {t("mcpPage.discovery.available", { count: unmanaged.length })}
+          </span>
+          <Button
+            size="sm"
+            disabled={interactionBlocked}
+            onClick={() => setDiscovering(true)}
+          >
             {t("mcpPage.discovery.review")}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setIgnored(discoveredIds)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIgnored(discoveredIds)}
+          >
             {t("mcpPage.discovery.ignore")}
           </Button>
         </div>
       )}
       {(discovery.isError || failedApps.length > 0) && (
         <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-          {discovery.isError ? t("mcpPage.discovery.failed") : t("mcpPage.discovery.partial", {apps: failedApps.join(", ")})}
-          <Button size="sm" variant="ghost" disabled={discovery.isFetching} onClick={() => void discovery.refetch()}>
+          {discovery.isError
+            ? t("mcpPage.discovery.failed")
+            : t("mcpPage.discovery.partial", { apps: failedApps.join(", ") })}
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={discovery.isFetching}
+            onClick={() => void discovery.refetch()}
+          >
             {t("mcpPage.discovery.retry")}
           </Button>
         </div>

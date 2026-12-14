@@ -353,16 +353,12 @@ input[type="password"]::-ms-clear {
   --heat-4: #0e7490;
   --chart-2: #db2777;
   --chart-grid: #ececf0;
-    /* 额度条时间进度基准（闸刀）配色：正常余量区淡底纹、偏快（橙）/极快（红）超速消耗段与透支缺口 */
-    --quota-pace-track: rgba(15, 23, 42, 0.11);
-    --quota-pace-over: var(--warning);
-    --quota-pace-deficit: color-mix(in srgb, var(--warning) 28%, transparent);
-    --quota-pace-fast: var(--danger);
-    --quota-pace-fast-deficit: color-mix(
-      in srgb,
-      var(--danger) 28%,
-      transparent
-    );
+  /* 额度条时间进度基准（闸刀）配色：正常余量区淡底纹、偏快（橙）/极快（红）超速消耗段与透支缺口 */
+  --quota-pace-track: rgba(15, 23, 42, 0.11);
+  --quota-pace-over: var(--warning);
+  --quota-pace-deficit: color-mix(in srgb, var(--warning) 28%, transparent);
+  --quota-pace-fast: var(--danger);
+  --quota-pace-fast-deficit: color-mix(in srgb, var(--danger) 28%, transparent);
   --agent-claude: #c2613f;
   --agent-codex: #3f3f46;
   --agent-gemini: #3367d6;
@@ -431,15 +427,11 @@ input[type="password"]::-ms-clear {
   --heat-4: var(--chart-usage);
   --chart-2: #f472b6;
   --chart-grid: #2c2c31;
-    --quota-pace-track: rgba(255, 255, 255, 0.14);
-    --quota-pace-over: var(--warning);
-    --quota-pace-deficit: color-mix(in srgb, var(--warning) 24%, transparent);
-    --quota-pace-fast: var(--danger);
-    --quota-pace-fast-deficit: color-mix(
-      in srgb,
-      var(--danger) 24%,
-      transparent
-    );
+  --quota-pace-track: rgba(255, 255, 255, 0.14);
+  --quota-pace-over: var(--warning);
+  --quota-pace-deficit: color-mix(in srgb, var(--warning) 24%, transparent);
+  --quota-pace-fast: var(--danger);
+  --quota-pace-fast-deficit: color-mix(in srgb, var(--danger) 24%, transparent);
   --agent-claude: #e08a6a;
   --agent-codex: #d4d4d8;
   --agent-gemini: #8ab4f8;

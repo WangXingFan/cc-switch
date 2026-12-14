@@ -80,7 +80,11 @@ export function ApiKeySection({
   const isMultiKeyMode =
     enableMultiKey && onMultiKeyConfigChange && effectiveKeys.length > 1;
 
-  const syncClientKey = (keys: string[], strategy?: KeyRotationStrategy, index = 0) => {
+  const syncClientKey = (
+    keys: string[],
+    strategy?: KeyRotationStrategy,
+    index = 0,
+  ) => {
     const selected = strategy === "fixed" ? keys[index]?.trim() : "";
     onChange(selected || keys.find((key) => key.trim()) || "");
   };
