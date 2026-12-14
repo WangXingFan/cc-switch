@@ -176,7 +176,8 @@
       "claudeAccount": {
         "plan": {}
       },
-      "grokAccount": {}
+      "grokAccount": {},
+      "officialManaged": {}
     },
     "duplicateLiveIdsLoadFailed": "讀取設定中的供應商識別碼失敗，請先修復設定後再試",
     "editorViewFailed": "無法讀取用戶端設定檔，下方顯示的是保存的供應商設定：{{error}}",
@@ -941,7 +942,17 @@
       }
     },
     "copilotVscode": {},
-    "codexQuotaProtection": {},
+    "codexQuotaProtection": {
+      "title": "官方額度保護",
+      "help": "達到任一使用率門檻時暫停新的官方請求，第三方模型仍可使用。僅保護經過 CC Switch 本機路由的 Codex 官方請求。使用率直接讀取官方回應中自帶的額度資訊，正常使用時不會多發請求；只有剛開始使用或閒置約 5 分鐘後，才會先單獨查詢一次。查不到額度（網路問題、登入過期等）時照常放行，不會誤擋。已放行的請求和其他應用程式仍可能把額度用過門檻；暫停期間不會因正常額度耗盡而進入 Luna Reserve。",
+      "thresholds": "暫停官方請求的使用率",
+      "fiveHour": "五小時使用率（%）",
+      "weekly": "每週使用率（%）",
+      "save": "儲存門檻",
+      "reset": "恢復預設值",
+      "hint": "任一達到即暫停。預設 95% / 98%，儲存後立即對新請求生效。",
+      "invalid": "請輸入 1–99 的整數。"
+    },
     "codexPauseOfficialLogin": {},
     "sections": {},
     "appConfig": {},
@@ -1472,9 +1483,14 @@
       "noChanges": "這個工作階段沒有檔案變更",
       "rawMatch": "原文中的相符項目",
       "expandContent": "展開完整內容",
-      "collapseContent": "收合"
+      "collapseContent": "收合",
+      "outlineChaptersOnly": "只看章節"
     },
-    "copilotDeleteHint": "請在 GitHub Copilot CLI 中刪除此工作階段，以保持工作階段儲存一致"
+    "copilotDeleteHint": "請在 GitHub Copilot CLI 中刪除此工作階段，以保持工作階段儲存一致",
+    "archiveStatus": "封存狀態",
+    "allArchiveStates": "全部狀態",
+    "unarchived": "未封存",
+    "noArchiveMatches": "沒有符合此封存狀態的工作階段"
   },
   "console": {
     "providerSwitchReceived": "收到供應商切換事件：",
@@ -1678,7 +1694,12 @@
     "requiredFields": "請填寫供應商名稱、API 位址、API Key 和模型",
     "nativeConfig": {},
     "stackLayout": {},
-    "modelPicker": {}
+    "modelPicker": {},
+    "upstreamStreamMode": "上游串流",
+    "upstreamStreamModeAuto": "不改（預設）",
+    "upstreamStreamModeStream": "改成串流（上游只接受串流時用）",
+    "upstreamStreamModeNonStream": "改成非串流（上游串流出錯時用）",
+    "upstreamStreamModeHelp": "只改 CC Switch 發給這家供應商的請求，用戶端收到的格式不變。改成非串流後，要等整段回答生成完才開始顯示，回答很長時可能逾時。"
   },
   "copilot": {
     "authSection": "GitHub Copilot 驗證",
@@ -1944,7 +1965,15 @@
     "catalogFastHint": "開啟後這個模型在 Codex 裡可以選 Fast 速度檔，請求會帶 service_tier=priority；官方 GPT 模型沿用官方的速度檔。只有轉發官方 ChatGPT 帳號的中轉（如 CPA）才認得，會更快消耗額度；其他上游可能報錯或按更高價計費。Codex 桌面版要登入 ChatGPT 才顯示 Fast：在桌面版登入後，開啟設定裡的「非接管切換時保留官方登入」（或使用路由模式），請求仍發往這張卡；不登入時只有命令列版能用（/fast）。先前在官方卡下選過的 Fast 會立刻在這家生效。聚合模式下也生效。改完需要重新啟動 Codex。",
     "catalogLiteHint": "開啟後 Codex 用 Responses Lite 格式請求這個模型：工具定義放進輸入、帶上全部輪次的推理，用量按包含歷史推理計算，不會因為重複估算推理而提前壓縮上下文。只有轉發官方 ChatGPT 帳號的中轉認得這種格式；其他上游可能遺失工具或報錯，那就保持預設。改完需要重新啟動 Codex。",
     "tierDefaultOff": "預設（關）",
-    "tierDefaultFollowCard": "預設（跟隨「保留官方 Fast 檔」）"
+    "tierDefaultFollowCard": "預設（跟隨「保留官方 Fast 檔」）",
+    "thinkingParamLabel": "思考開關欄位",
+    "thinkingParamHint": "用哪個請求欄位告訴上游開 / 關思考。上游只認 reasoning_effort、不認 thinking 欄位時選「不傳送」。",
+    "thinkingParamNone": "不傳送",
+    "catalogToolModeLabel": "工具模式",
+    "catalogToolModeHint": "Codex 怎麼把工具交給這個模型。預設：GPT 模型跟隨 Codex 自帶的設定，其他模型直接呼叫。直接呼叫：每個工具單獨發給上游；上游不認得 Code Mode 的 exec 工具時選它。Code Mode：只發 exec 等少數幾個工具，其餘工具由模型寫程式碼呼叫；MCP 工具太多、超過上游的數量上限時選它。Code Mode 要求上游支援自訂（custom）工具，DeepSeek、xAI 的官方介面不支援。聚合模式下也生效。改完需要重新啟動 Codex，並開新對話。",
+    "toolModeDefault": "預設",
+    "toolModeDirect": "直接呼叫",
+    "toolModeCode": "Code Mode"
   },
   "geminiConfig": {
     "envFile": "環境變數 (.env)",
@@ -4030,7 +4059,21 @@
     "reason": {},
     "resetCredits": {},
     "credits": {},
-    "windows": {}
+    "windows": {},
+    "pace": {
+      "behind": "時間進度 {{elapsed}}%（低於進度 {{diff}}%）",
+      "ahead": "時間進度 {{elapsed}}%（超出進度 {{diff}}%）",
+      "fast": "時間進度 {{elapsed}}%（超出進度 {{diff}}%，消耗極快）",
+      "onPace": "時間進度 {{elapsed}}%（與進度持平）",
+      "badgeRoomy": "寬裕",
+      "badgeNormal": "正常",
+      "badgeAhead": "偏快",
+      "badgeFast": "極快",
+      "targetRoomy": "寬裕 · {{target}}%",
+      "targetNormal": "正常 · {{target}}%",
+      "targetAhead": "偏快 · {{target}}%",
+      "targetFast": "極快 · {{target}}%"
+    }
   },
   "appMatrix": {
     "pop": {},
@@ -4046,6 +4089,23 @@
     "drawer": {
       "pasteFormats": {},
       "errors": {}
+    },
+    "discovery": {
+      "available": "本機有 {{count}} 個 MCP 尚未納入 CC Switch 管理。",
+      "review": "查看並匯入",
+      "ignore": "忽略",
+      "readOnly": "探索過程只讀取應用程式的使用者層級設定，點擊匯入後才會加入管理。",
+      "partial": "無法讀取這些應用程式的 MCP 設定：{{apps}}。其他來源已檢查。",
+      "failed": "檢查本機 MCP 設定失敗。",
+      "retry": "重新檢查",
+      "dialogTitle": "匯入本機 MCP",
+      "dialogLead": "勾選要匯入的 MCP。匯入後在發現它的應用程式裡啟用，原本的設定檔不會更動。",
+      "searchPlaceholder": "搜尋名稱或應用程式",
+      "searchAria": "搜尋要匯入的 MCP",
+      "selectAll": "全選",
+      "selectNone": "全不選",
+      "foundIn": "發現於：{{apps}}",
+      "submit": "匯入 {{count}} 個"
     }
   },
   "skillsPage": {
@@ -4098,6 +4158,21 @@
   "unreadableEntry": {},
   "zcode": {},
   "agy": {
+    "official": {}
+  },
+  "tutorial": {
+    "apps": {},
+    "providers": {},
+    "add": {},
+    "modes": {},
+    "shared": {},
+    "more": {},
+    "appsPage": {},
+    "usage": {},
+    "auth": {}
+  },
+  "qoder": {
+    "empty": {},
     "official": {}
   }
 }

@@ -176,7 +176,8 @@
       "claudeAccount": {
         "plan": {}
       },
-      "grokAccount": {}
+      "grokAccount": {},
+      "officialManaged": {}
     },
     "multiKey": {
       "count": "{{count}} Keys",
@@ -982,7 +983,17 @@
       }
     },
     "copilotVscode": {},
-    "codexQuotaProtection": {},
+    "codexQuotaProtection": {
+      "title": "Official quota protection",
+      "help": "Pause new official requests when either usage threshold is reached; third-party models remain available. Covers Codex official requests through CC Switch local routing only. Usage is read from the quota information official responses already carry, so normal use adds no extra requests; only the first request, or one after about 5 idle minutes, triggers a separate quota lookup. When usage can't be determined (network problems, expired login, and so on) requests go through as usual instead of being blocked. Requests already admitted and other apps can still push usage past a threshold; while paused, ordinary-quota exhaustion won't activate Luna Reserve.",
+      "thresholds": "Usage cutoffs for official requests",
+      "fiveHour": "5-hour usage (%)",
+      "weekly": "Weekly usage (%)",
+      "save": "Save thresholds",
+      "reset": "Restore defaults",
+      "hint": "Pause at either cutoff. Defaults: 95% / 98%. Saved changes apply to new requests immediately.",
+      "invalid": "Enter whole numbers from 1 to 99."
+    },
     "codexPauseOfficialLogin": {},
     "sections": {},
     "appConfig": {},
@@ -1513,9 +1524,14 @@
       "noChanges": "No file changes in this session",
       "rawMatch": "Matches in source",
       "expandContent": "Show full content",
-      "collapseContent": "Collapse"
+      "collapseContent": "Collapse",
+      "outlineChaptersOnly": "Chapters only"
     },
-    "copilotDeleteHint": "Delete this session in GitHub Copilot CLI so its session store stays consistent"
+    "copilotDeleteHint": "Delete this session in GitHub Copilot CLI so its session store stays consistent",
+    "archiveStatus": "Archive status",
+    "allArchiveStates": "All statuses",
+    "unarchived": "Unarchived",
+    "noArchiveMatches": "No sessions match this archive status."
   },
   "console": {
     "providerSwitchReceived": "Received provider switch event:",
@@ -1719,7 +1735,12 @@
     "requiredFields": "Please fill in provider name, API endpoint, API Key and model",
     "nativeConfig": {},
     "stackLayout": {},
-    "modelPicker": {}
+    "modelPicker": {},
+    "upstreamStreamMode": "Upstream streaming",
+    "upstreamStreamModeAuto": "Don't change (default)",
+    "upstreamStreamModeStream": "Force streaming (for upstreams that only accept streaming)",
+    "upstreamStreamModeNonStream": "Force non-streaming (for upstreams whose streaming breaks)",
+    "upstreamStreamModeHelp": "Only changes the request CC Switch sends to this provider; the client still gets the format it asked for. With non-streaming, nothing appears until the whole answer is ready, and very long answers may time out."
   },
   "copilot": {
     "authSection": "GitHub Copilot Authentication",
@@ -1985,7 +2006,15 @@
     "catalogFastHint": "When on, Codex lets you pick the Fast speed tier for this model and requests carry service_tier=priority; official GPT models keep the official tiers. Only relays that forward to official ChatGPT accounts (such as CPA) accept it, and it uses quota faster; other upstreams may reject it or bill it at a higher price. The Codex desktop app shows Fast only while it is signed in with ChatGPT: sign in there and turn on \"Keep official login for direct switches\" in Settings (or use routing mode), and requests still go to this card. Without a sign-in only the Codex CLI can use it (/fast). A Fast choice you made under the official card takes effect on this provider right away. Also applies in aggregation mode. Restart Codex after changing it.",
     "catalogLiteHint": "When on, Codex sends Responses Lite requests for this model: tool definitions go into the input, reasoning from all turns is included, and usage is counted as already including past reasoning, so the context isn't compacted early because of double-counted reasoning. Only relays that forward to official ChatGPT accounts accept this format; other upstreams may drop tools or return errors, so keep the default there. Restart Codex after changing it.",
     "tierDefaultOff": "Default (off)",
-    "tierDefaultFollowCard": "Default (follows \"Keep official Fast tier\")"
+    "tierDefaultFollowCard": "Default (follows \"Keep official Fast tier\")",
+    "thinkingParamLabel": "Thinking toggle field",
+    "thinkingParamHint": "The request field that tells the upstream to turn thinking on or off. Choose \"Don't send\" when the upstream only accepts reasoning_effort and rejects a thinking field.",
+    "thinkingParamNone": "Don't send",
+    "catalogToolModeLabel": "Tool mode",
+    "catalogToolModeHint": "How Codex gives tools to this model. Default: GPT models follow Codex's built-in setting, other models use direct calls. Direct: every tool is sent to the upstream separately; pick it when the upstream doesn't accept Code Mode's exec tool. Code Mode: only exec and a few other tools are sent, and the model calls the rest by writing code; pick it when you have so many MCP tools that the upstream's limit is exceeded. Code Mode needs an upstream that supports custom tools; DeepSeek's and xAI's own endpoints don't. Also applies in aggregation mode. After changing it, restart Codex and start a new conversation.",
+    "toolModeDefault": "Default",
+    "toolModeDirect": "Direct",
+    "toolModeCode": "Code Mode"
   },
   "geminiConfig": {
     "envFile": "Environment Variables (.env)",
@@ -4078,7 +4107,21 @@
     "reason": {},
     "resetCredits": {},
     "credits": {},
-    "windows": {}
+    "windows": {},
+    "pace": {
+      "behind": "{{elapsed}}% elapsed ({{diff}}% under pace)",
+      "ahead": "{{elapsed}}% elapsed ({{diff}}% over pace)",
+      "fast": "{{elapsed}}% elapsed ({{diff}}% over pace, rapid)",
+      "onPace": "{{elapsed}}% elapsed (on pace)",
+      "badgeRoomy": "Roomy",
+      "badgeNormal": "OK",
+      "badgeAhead": "Fast",
+      "badgeFast": "Rapid",
+      "targetRoomy": "Roomy · {{target}}%",
+      "targetNormal": "OK · {{target}}%",
+      "targetAhead": "Fast · {{target}}%",
+      "targetFast": "Rapid · {{target}}%"
+    }
   },
   "appMatrix": {
     "pop": {},
@@ -4094,6 +4137,23 @@
     "drawer": {
       "pasteFormats": {},
       "errors": {}
+    },
+    "discovery": {
+      "available": "Unmanaged local MCP servers: {{count}}.",
+      "review": "Review and import",
+      "ignore": "Ignore",
+      "readOnly": "Discovery only reads user-level app configurations. Nothing is imported until you choose to import.",
+      "partial": "Could not read MCP configurations for: {{apps}}. Other sources were checked.",
+      "failed": "Could not check local MCP configurations.",
+      "retry": "Check again",
+      "dialogTitle": "Import local MCP servers",
+      "dialogLead": "Choose the MCP servers to import. Each one is enabled in the apps where it was found; the original config files stay as they are.",
+      "searchPlaceholder": "Search name or app",
+      "searchAria": "Search MCP servers to import",
+      "selectAll": "Select all",
+      "selectNone": "Select none",
+      "foundIn": "Found in: {{apps}}",
+      "submit": "Import {{count}}"
     }
   },
   "skillsPage": {
@@ -4146,6 +4206,21 @@
   "unreadableEntry": {},
   "zcode": {},
   "agy": {
+    "official": {}
+  },
+  "tutorial": {
+    "apps": {},
+    "providers": {},
+    "add": {},
+    "modes": {},
+    "shared": {},
+    "more": {},
+    "appsPage": {},
+    "usage": {},
+    "auth": {}
+  },
+  "qoder": {
+    "empty": {},
     "official": {}
   }
 }

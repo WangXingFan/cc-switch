@@ -8,6 +8,7 @@ import {
   Trash2,
   PlugZap,
 } from "lucide-react";
+import { McpDiscoveryImportDialog } from "./McpDiscoveryImportDialog";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -16,6 +17,7 @@ import {
   useBulkToggleMcpApp,
   useToggleMcpApp,
   useDeleteMcpServer,
+  useMcpDiscovery,
   useImportMcpFromApps,
 } from "@/hooks/useMcp";
 import {
@@ -94,6 +96,12 @@ const UnifiedMcpPanel = React.forwardRef<
   const bulkToggleAppMutation = useBulkToggleMcpApp();
   const deleteServerMutation = useDeleteMcpServer();
   const importMutation = useImportMcpFromApps();
+  const discovery = useMcpDiscovery();
+  const unmanaged = discovery.data?.servers ?? [];
+  const failedApps = discovery.data?.failedApps ?? [];
+  const [discovering, setDiscovering] = useState(false);
+  const [ignored, setIgnored] = useState("");
+  const discoveredIds = JSON.stringify(unmanaged);
 
   const mutationPending =
     toggleAppMutation.isPending ||
@@ -233,10 +241,12 @@ const UnifiedMcpPanel = React.forwardRef<
     setIsFormOpen(true);
   };
 
-  const handleImport = async () => {
+  /** 不传 `ids` 导入全部（「从应用导入」）；传了只导入勾选的 */
+  const handleImport = async (ids?: string[]) => {
     if (!beginWrite()) return;
     try {
-      const count = await importMutation.mutateAsync();
+      const count = await importMutation.mutateAsync(ids);
+      setDiscovering(false);
       if (count === 0) {
         toast.success(t("mcp.unifiedPanel.noImportFound"), {
           closeButton: true,
@@ -286,6 +296,33 @@ const UnifiedMcpPanel = React.forwardRef<
 
   return (
     <div className="px-6 flex flex-col flex-1 min-h-0 overflow-hidden">
+      {discovering && (
+        <McpDiscoveryImportDialog
+          servers={unmanaged}
+          onClose={() => setDiscovering(false)}
+          onImport={handleImport}
+          isImporting={importMutation.isPending}
+        />
+      )}
+      {unmanaged.length > 0 && ignored !== discoveredIds && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+          <span className="flex-1">{t("mcpPage.discovery.available", { count: unmanaged.length })}</span>
+          <Button size="sm" disabled={interactionBlocked} onClick={() => setDiscovering(true)}>
+            {t("mcpPage.discovery.review")}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setIgnored(discoveredIds)}>
+            {t("mcpPage.discovery.ignore")}
+          </Button>
+        </div>
+      )}
+      {(discovery.isError || failedApps.length > 0) && (
+        <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+          {discovery.isError ? t("mcpPage.discovery.failed") : t("mcpPage.discovery.partial", {apps: failedApps.join(", ")})}
+          <Button size="sm" variant="ghost" disabled={discovery.isFetching} onClick={() => void discovery.refetch()}>
+            {t("mcpPage.discovery.retry")}
+          </Button>
+        </div>
+      )}
       <AppCountBar
         totalLabel={t("mcp.serverCount", { count: serverEntries.length })}
         counts={enabledCounts}

@@ -751,6 +751,18 @@ pub(crate) async fn query_codex_quota(
     tool_label: &str,
     expired_message: &str,
 ) -> Result<SubscriptionQuota, String> {
+    let revision = crate::proxy::codex_quota_protection::begin_quota_refresh();
+    let quota = fetch_codex_quota(access_token, account_id, tool_label, expired_message).await?;
+    crate::proxy::codex_quota_protection::observe_quota(access_token, account_id, &quota, revision);
+    Ok(quota)
+}
+
+pub(crate) async fn fetch_codex_quota(
+    access_token: &str,
+    account_id: Option<&str>,
+    tool_label: &str,
+    expired_message: &str,
+) -> Result<SubscriptionQuota, String> {
     let client = crate::proxy::http_client::get();
 
     let mut req = client

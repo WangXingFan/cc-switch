@@ -5,6 +5,12 @@ import UnifiedMcpPanel from "@/components/mcp/UnifiedMcpPanel";
 import type { McpApps, McpServer, McpServerSpec } from "@/types";
 
 const mocks = vi.hoisted(() => ({
+  discovery: {
+    servers: [] as { id: string; apps: string[] }[],
+    failedApps: [] as string[],
+  },
+  discoveryError: false,
+  scan: vi.fn(),
   serversMap: {} as Record<string, McpServer>,
   isLoading: false,
   togglePending: false,
@@ -93,6 +99,9 @@ function renderPanel(onInteractionBlockedChange?: (blocked: boolean) => void) {
 
 describe("UnifiedMcpPanel", () => {
   beforeEach(() => {
+    mocks.discovery = { servers: [], failedApps: [] };
+    mocks.discoveryError = false;
+    mocks.scan.mockReset().mockResolvedValue({ data: mocks.discovery });
     mocks.serversMap = {};
     mocks.isLoading = false;
     mocks.togglePending = false;

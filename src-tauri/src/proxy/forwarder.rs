@@ -21,6 +21,7 @@ use super::{
         normalize_thinking_type, rectify_anthropic_request, should_rectify_thinking_signature,
     },
     types::{CopilotOptimizerConfig, OptimizerConfig, ProxyStatus, RectifierConfig},
+    upstream_stream_mode::{self, UpstreamStreamMode, UpstreamWire},
     ProxyError,
 };
 use crate::commands::{CodexOAuthState, CopilotAuthState, XaiOAuthState};
@@ -1361,6 +1362,24 @@ impl RequestForwarder {
         adapter: &dyn ProviderAdapter,
         override_key: Option<&str>,
     ) -> Result<(ProxyResponse, Option<String>, Option<String>), ProxyError> {
+
+        // 卡片选了上游流式模式（#10139、#8884）：在任何协议转换之前改 `stream`
+        // （Gemini CLI 改端点），成功响应在下方还原成客户端要的形态。
+        let stream_mode = UpstreamStreamMode::for_provider(provider)
+            .filter(|_| upstream_stream_mode::is_conversation_endpoint(app_type, endpoint));
+        let client_streaming = upstream_stream_mode::client_wants_streaming(endpoint, body);
+        let mut rewritten = None;
+        let stream_mode_endpoint;
+        let endpoint: &str = match stream_mode {
+            Some(mode) => {
+                stream_mode_endpoint =
+                    upstream_stream_mode::rewrite_request(mode, app_type, endpoint, rewritten.insert(body.clone()));
+                &stream_mode_endpoint
+            }
+            None => endpoint,
+        };
+
+        let body = rewritten.as_ref().unwrap_or(body);
         // 使用适配器提取 base_url
         let mut base_url = adapter.extract_base_url(provider)?;
 
@@ -1389,6 +1408,7 @@ impl RequestForwarder {
             && super::providers::should_convert_codex_responses_to_anthropic(provider, endpoint);
         let codex_official_auth_passthrough = matches!(app_type, AppType::Codex)
             && super::providers::is_codex_official_provider(provider);
+        let mut quota_token = None;
 
         if codex_official_auth_passthrough {
             let (expected_chatgpt_account_id, managed_session_matches) = match provider
@@ -1430,6 +1450,15 @@ impl RequestForwarder {
                 expected_chatgpt_account_id.as_deref(),
                 managed_session_matches,
             )?;
+            if method == http::Method::POST {
+                let token = codex_bearer_access_token(headers).ok_or_else(|| {
+                    ProxyError::AuthError(
+                        "Codex official route requires a bearer token".to_string(),
+                    )
+                })?;
+                super::codex_quota_protection::admit(token, headers, body.get("model").and_then(Value::as_str)).await?;
+                quota_token = Some(token);
+            }
         }
 
         // 应用模型映射（独立于格式转换）
@@ -1925,12 +1954,26 @@ impl RequestForwarder {
             &filtered_body,
             self.session_client_provided,
         );
-        let request_is_streaming =
-            is_streaming_request(&effective_endpoint, &filtered_body, headers);
+        // 选了模式时以它为准：客户端的 `Accept: text/event-stream` 头会原样带给
+        // 上游，不能让它把强制非流式的请求又算成流式（超时按流式首包算）。
+        let request_is_streaming = match stream_mode {
+            Some(mode) => mode.upstream_streaming(),
+            None => is_streaming_request(&effective_endpoint, &filtered_body, headers),
+        };
+        // 还原响应要读正文，压缩过的上游响应省得再解一遍。
         let force_identity_encoding = needs_transform
             || codex_responses_to_chat
             || codex_responses_to_anthropic
-            || request_is_streaming;
+            || request_is_streaming
+            || stream_mode.is_some();
+        let stream_mode_wire = stream_mode.and_then(|_| {
+            stream_mode_wire(
+                app_type,
+                resolved_claude_api_format.as_deref(),
+                codex_responses_to_chat, codex_responses_to_anthropic,
+                &effective_endpoint,
+            )
+        });
 
         // Codex OAuth 需要注入的 ChatGPT-Account-Id（在动态 token 获取期间填充）
         let mut codex_oauth_account_id: Option<String> = None;
@@ -2624,6 +2667,12 @@ impl RequestForwarder {
             .await?
         };
 
+        // Official responses (errors included) carry the account's usage headers;
+        // they feed the next request's quota check without an extra lookup.
+        if let Some(token) = quota_token {
+            super::codex_quota_protection::observe_response(token, headers, body.get("model").and_then(Value::as_str), response.headers());
+        }
+
         // 检查响应状态
         let status = response.status();
 
@@ -2654,6 +2703,9 @@ impl RequestForwarder {
                     // A response.failed/error before output remains failover-safe.
                     response = self.validate_responses_stream_start(response).await?;
                 }
+            }
+            if let Some(wire) = stream_mode_wire {
+                response = upstream_stream_mode::restore_client_shape(response, client_streaming, wire, Some(self.non_streaming_timeout)).await?;
             }
             Ok((response, resolved_claude_api_format, outbound_model))
         } else {
@@ -3066,6 +3118,33 @@ fn extract_error_message(error: &ProxyError) -> Option<String> {
     match error {
         ProxyError::UpstreamError { body, .. } => body.clone(),
         _ => Some(error.to_string()),
+    }
+}
+
+/// 选了上游流式模式的对话请求实际发出的协议，决定成功响应怎么还原。
+fn stream_mode_wire(
+    app_type: &AppType,
+    resolved_claude_api_format: Option<&str>,
+    to_chat: bool, to_anthropic: bool,
+    effective_endpoint: &str,
+) -> Option<UpstreamWire> {
+    if let Some(api_format) = resolved_claude_api_format {
+        return UpstreamWire::from_claude_api_format(api_format);
+    }
+    if to_chat { return Some(UpstreamWire::OpenAiChat); }
+    if to_anthropic { return Some(UpstreamWire::AnthropicMessages); }
+    match app_type {
+        AppType::Gemini => Some(UpstreamWire::GeminiNative),
+        AppType::Codex | AppType::GrokBuild
+            if split_endpoint_and_query(effective_endpoint)
+                .0
+                .ends_with("/chat/completions") =>
+        {
+            Some(UpstreamWire::OpenAiChat)
+        }
+        AppType::Codex | AppType::GrokBuild => Some(UpstreamWire::OpenAiResponses),
+        AppType::Claude | AppType::ClaudeDesktop => Some(UpstreamWire::AnthropicMessages),
+        _ => None,
     }
 }
 

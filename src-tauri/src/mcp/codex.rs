@@ -740,8 +740,6 @@ pub(super) fn json_server_to_toml_table(spec: &Value) -> Result<toml_edit::Table
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::TestHome;
-    use serial_test::serial;
 
     #[test]
     fn upsert_normalizes_non_table_mcp_servers_without_panicking() {

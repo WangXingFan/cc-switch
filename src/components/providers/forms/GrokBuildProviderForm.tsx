@@ -1,3 +1,4 @@
+import { toUpstreamStreamModeChoice, upstreamStreamModeMeta, type UpstreamStreamModeChoice } from "./UpstreamStreamModeField";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -147,6 +148,10 @@ export function GrokBuildProviderForm({
       initialData?.meta?.localProxyRequestOverrides?.body,
     ),
   );
+  const [upstreamStreamMode, setUpstreamStreamMode] =
+    useState<UpstreamStreamModeChoice>(() =>
+      toUpstreamStreamModeChoice(initialData?.meta?.upstreamStreamMode),
+    );
   const [endpointAutoSelect, setEndpointAutoSelect] = useState(
     initialData?.meta?.endpointAutoSelect ?? true,
   );
@@ -420,6 +425,7 @@ export function GrokBuildProviderForm({
       codexChatReasoning,
       customUserAgent: customUserAgent.trim() || undefined,
       localProxyRequestOverrides: requestOverrides.overrides,
+      upstreamStreamMode: upstreamStreamModeMeta(upstreamStreamMode),
       maxOutputTokens:
         Number.isInteger(parsedMaxOutputTokens) && parsedMaxOutputTokens > 0
           ? parsedMaxOutputTokens
@@ -518,6 +524,8 @@ export function GrokBuildProviderForm({
               onLocalProxyHeadersOverrideChange={setHeadersOverride}
               localProxyBodyOverride={bodyOverride}
               onLocalProxyBodyOverrideChange={setBodyOverride}
+              upstreamStreamMode={upstreamStreamMode}
+              onUpstreamStreamModeChange={setUpstreamStreamMode}
             />
 
             <FormItem>

@@ -26,6 +26,12 @@ import {
 import { BasicFormFields } from "./BasicFormFields";
 import { CodexOAuthSection } from "./CodexOAuthSection";
 import { CopilotAuthSection } from "./CopilotAuthSection";
+import {
+  UpstreamStreamModeField,
+  toUpstreamStreamModeChoice,
+  upstreamStreamModeMeta,
+  type UpstreamStreamModeChoice,
+} from "./UpstreamStreamModeField";
 import { XaiOAuthSection } from "./XaiOAuthSection";
 import { ApiKeySection } from "./shared/ApiKeySection";
 import { EndpointField } from "./shared/EndpointField";
@@ -253,6 +259,10 @@ export function ClaudeDesktopProviderForm({
     ? "proxy"
     : (initialData?.meta?.claudeDesktopMode ?? "direct");
   const [mode, setMode] = useState<"direct" | "proxy">(initialMode);
+  const [upstreamStreamMode, setUpstreamStreamMode] =
+    useState<UpstreamStreamModeChoice>(() =>
+      toUpstreamStreamModeChoice(initialData?.meta?.upstreamStreamMode),
+    );
   const [apiFormat, setApiFormat] = useState<ClaudeApiFormat>(
     initialData?.meta?.apiFormat ?? "anthropic",
   );
@@ -579,6 +589,7 @@ export function ClaudeDesktopProviderForm({
       delete meta.apiFormat;
       delete meta.endpointAutoSelect;
       delete meta.isFullUrl;
+      delete meta.upstreamStreamMode;
       await onSubmit({
         ...values,
         name: values.name.trim(),
@@ -767,6 +778,7 @@ export function ClaudeDesktopProviderForm({
     const meta: ProviderMeta = {
       ...(initialData?.meta ?? {}),
       claudeDesktopMode: effectiveMode,
+      upstreamStreamMode: effectiveMode === "proxy" && activeProviderType !== "codex_oauth" && activeProviderType !== "xai_oauth" ? upstreamStreamModeMeta(upstreamStreamMode) : undefined,
       apiFormat:
         activeProviderType === "xai_oauth"
           ? "openai_responses"
@@ -1005,6 +1017,13 @@ export function ClaudeDesktopProviderForm({
 
               {needsModelMapping && (
                 <div className="space-y-4 border-t border-border-default pt-4">
+                  {activeProviderType !== "codex_oauth" && activeProviderType !== "xai_oauth" && (
+                    <UpstreamStreamModeField
+                      id="claude-desktop-upstream-stream-mode"
+                      value={upstreamStreamMode}
+                      onChange={setUpstreamStreamMode}
+                    />
+                  )}
                   {activeProviderType !== "xai_oauth" && (
                     <div className="space-y-2">
                       <Label>

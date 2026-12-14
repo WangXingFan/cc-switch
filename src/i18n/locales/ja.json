@@ -176,7 +176,8 @@
       "claudeAccount": {
         "plan": {}
       },
-      "grokAccount": {}
+      "grokAccount": {},
+      "officialManaged": {}
     },
     "multiKey": {
       "count": "{{count}} 個のキー",
@@ -982,7 +983,17 @@
       }
     },
     "copilotVscode": {},
-    "codexQuotaProtection": {},
+    "codexQuotaProtection": {
+      "title": "公式クォータ保護",
+      "help": "いずれかの使用率しきい値に達すると新しい公式リクエストを停止します。他社モデルは引き続き利用できます。対象は CC Switch のローカルルーティングを経由する Codex 公式リクエストのみです。使用率は公式レスポンスに含まれるクォータ情報から読み取るため、通常の利用で追加のリクエストは発生しません。使い始めや約 5 分以上アイドルだった後にのみ、別途クォータを照会します。クォータを確認できない場合（ネットワークの問題、ログイン期限切れなど）は停止せず通常どおり通します。許可済みのリクエストや他のアプリにより使用率がしきい値を超えることはありますが、停止中は通常クォータの枯渇で Luna Reserve が有効になることはありません。",
+      "thresholds": "公式リクエストを停止する使用率",
+      "fiveHour": "5時間の使用率（%）",
+      "weekly": "週間使用率（%）",
+      "save": "しきい値を保存",
+      "reset": "既定値に戻す",
+      "hint": "いずれかに達すると停止。既定値は 95% / 98%。保存後の新しいリクエストから適用します。",
+      "invalid": "1～99 の整数を入力してください。"
+    },
     "codexPauseOfficialLogin": {},
     "sections": {},
     "appConfig": {},
@@ -1513,9 +1524,14 @@
       "noChanges": "このセッションにはファイルの変更がありません",
       "rawMatch": "原文での一致",
       "expandContent": "全文を表示",
-      "collapseContent": "折りたたむ"
+      "collapseContent": "折りたたむ",
+      "outlineChaptersOnly": "チャプターのみ"
     },
-    "copilotDeleteHint": "セッションストアの整合性を保つため、このセッションは GitHub Copilot CLI で削除してください"
+    "copilotDeleteHint": "セッションストアの整合性を保つため、このセッションは GitHub Copilot CLI で削除してください",
+    "archiveStatus": "アーカイブ状態",
+    "allArchiveStates": "すべての状態",
+    "unarchived": "未アーカイブ",
+    "noArchiveMatches": "このアーカイブ状態に一致するセッションはありません。"
   },
   "console": {
     "providerSwitchReceived": "プロバイダー切り替えイベントを受信:",
@@ -1719,7 +1735,12 @@
     "requiredFields": "プロバイダー名、API エンドポイント、API Key、モデルを入力してください",
     "nativeConfig": {},
     "stackLayout": {},
-    "modelPicker": {}
+    "modelPicker": {},
+    "upstreamStreamMode": "上流のストリーミング",
+    "upstreamStreamModeAuto": "変更しない（既定）",
+    "upstreamStreamModeStream": "ストリーミングにする（ストリーミングしか受け付けない上流向け）",
+    "upstreamStreamModeNonStream": "非ストリーミングにする（ストリーミングに不具合がある上流向け）",
+    "upstreamStreamModeHelp": "CC Switch がこのプロバイダーに送るリクエストだけを変えます。クライアントが受け取る形式は変わりません。非ストリーミングにすると、回答全体ができるまで何も表示されず、とても長い回答はタイムアウトすることがあります。"
   },
   "copilot": {
     "authSection": "GitHub Copilot 認証",
@@ -1985,7 +2006,15 @@
     "catalogFastHint": "オンにすると、Codex でこのモデルに Fast 速度ティアを選べるようになり、リクエストに service_tier=priority が付きます。公式 GPT モデルは公式のティアをそのまま使います。受け付けるのは公式 ChatGPT アカウントへ転送する中継（CPA など）だけで、利用枠の消費も速くなります。それ以外の上流ではエラーになったり、より高い料金で課金されたりすることがあります。Codex デスクトップ版は ChatGPT にサインインしているときだけ Fast を表示します。デスクトップ版でサインインし、設定の「直接切替時に公式ログインを保持」をオンにすれば（またはルーティングモードを使えば）使え、リクエストは引き続きこのカードに送られます。サインインしていない場合は CLI 版（/fast）でのみ使えます。公式カードで選んだ Fast はこのプロバイダーですぐに有効になります。集約モードでも有効です。変更後は Codex を再起動してください。",
     "catalogLiteHint": "オンにすると、Codex はこのモデルに Responses Lite 形式でリクエストします。ツール定義は入力に入り、全ターンの推論が含まれ、使用量は過去の推論を含むものとして計算されるため、推論の二重見積もりでコンテキストが早めに圧縮されることはありません。この形式を受け付けるのは公式 ChatGPT アカウントへ転送する中継だけです。それ以外の上流ではツールが失われたりエラーになったりするので、既定のままにしてください。変更後は Codex を再起動してください。",
     "tierDefaultOff": "既定（オフ）",
-    "tierDefaultFollowCard": "既定（「公式の Fast ティアを残す」に従う）"
+    "tierDefaultFollowCard": "既定（「公式の Fast ティアを残す」に従う）",
+    "thinkingParamLabel": "思考の切り替えフィールド",
+    "thinkingParamHint": "上流に思考のオン / オフを伝えるリクエストフィールドです。上流が reasoning_effort だけを受け付け、thinking フィールドを拒否する場合は「送信しない」を選びます。",
+    "thinkingParamNone": "送信しない",
+    "catalogToolModeLabel": "ツールモード",
+    "catalogToolModeHint": "Codex がこのモデルにツールを渡す方法です。既定：GPT モデルは Codex 内蔵の設定に従い、それ以外のモデルは直接呼び出します。直接呼び出し：すべてのツールを個別に上流へ送ります。上流が Code Mode の exec ツールを受け付けない場合に選びます。Code Mode：exec など少数のツールだけを送り、残りはモデルがコードを書いて呼び出します。MCP ツールが多すぎて上流の上限を超える場合に選びます。Code Mode にはカスタム（custom）ツールに対応した上流が必要で、DeepSeek と xAI の公式エンドポイントは対応していません。集約モードでも有効です。変更後は Codex を再起動し、新しい会話を始めてください。",
+    "toolModeDefault": "既定",
+    "toolModeDirect": "直接呼び出し",
+    "toolModeCode": "Code Mode"
   },
   "geminiConfig": {
     "envFile": "環境変数 (.env)",
@@ -4078,7 +4107,21 @@
     "reason": {},
     "resetCredits": {},
     "credits": {},
-    "windows": {}
+    "windows": {},
+    "pace": {
+      "behind": "時間経過 {{elapsed}}%（ペースより {{diff}}% 余裕）",
+      "ahead": "時間経過 {{elapsed}}%（ペースより {{diff}}% 超過）",
+      "fast": "時間経過 {{elapsed}}%（ペースより {{diff}}% 超過・急消費）",
+      "onPace": "時間経過 {{elapsed}}%（ペース通り）",
+      "badgeRoomy": "余裕",
+      "badgeNormal": "適正",
+      "badgeAhead": "速め",
+      "badgeFast": "速すぎ",
+      "targetRoomy": "余裕 · {{target}}%",
+      "targetNormal": "適正 · {{target}}%",
+      "targetAhead": "速め · {{target}}%",
+      "targetFast": "速すぎ · {{target}}%"
+    }
   },
   "appMatrix": {
     "pop": {},
@@ -4094,6 +4137,23 @@
     "drawer": {
       "pasteFormats": {},
       "errors": {}
+    },
+    "discovery": {
+      "available": "この端末に CC Switch で管理されていない MCP が {{count}} 件あります。",
+      "review": "確認して取り込む",
+      "ignore": "無視",
+      "readOnly": "検出はアプリのユーザー設定を読み取るだけです。インポートを選ぶまで管理対象には追加しません。",
+      "partial": "次のアプリの MCP 設定を読み取れませんでした：{{apps}}。ほかの設定は確認済みです。",
+      "failed": "ローカル MCP 設定を確認できませんでした。",
+      "retry": "再確認",
+      "dialogTitle": "ローカル MCP を取り込む",
+      "dialogLead": "取り込む MCP を選んでください。見つかったアプリで有効になり、元の設定ファイルは変更しません。",
+      "searchPlaceholder": "名前かアプリを検索",
+      "searchAria": "取り込む MCP を検索",
+      "selectAll": "すべて選択",
+      "selectNone": "選択を解除",
+      "foundIn": "見つかった場所：{{apps}}",
+      "submit": "{{count}} 件を取り込む"
     }
   },
   "skillsPage": {
@@ -4146,6 +4206,21 @@
   "unreadableEntry": {},
   "zcode": {},
   "agy": {
+    "official": {}
+  },
+  "tutorial": {
+    "apps": {},
+    "providers": {},
+    "add": {},
+    "modes": {},
+    "shared": {},
+    "more": {},
+    "appsPage": {},
+    "usage": {},
+    "auth": {}
+  },
+  "qoder": {
+    "empty": {},
     "official": {}
   }
 }

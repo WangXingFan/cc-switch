@@ -167,7 +167,14 @@ pub async fn get_mcp_servers(
     McpService::get_all_servers(&state).map_err(|e| e.to_string())
 }
 
-/// 添加或更新 MCP 服务器
+/// Discover unmanaged user-level MCPs without importing or writing live config.
+#[tauri::command]
+pub async fn scan_unmanaged_mcp_servers(
+    state: State<'_, AppState>,
+) -> Result<crate::services::mcp::McpDiscoveryResult, String> {
+    McpService::scan_unmanaged(&state).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub async fn upsert_mcp_server(
     state: State<'_, AppState>,
@@ -194,10 +201,11 @@ pub async fn toggle_mcp_app(
     McpService::toggle_app(&state, &server_id, app_ty, enabled).map_err(|e| e.to_string())
 }
 
-/// 从所有应用导入 MCP 服务器（复用已有的导入逻辑）
+/// 从所有应用导入 MCP 服务器（复用已有的导入逻辑）。
+/// 传 `ids` 时只导入这些名字（MCP 页勾选导入），不传时导入全部。
 #[tauri::command]
-pub async fn import_mcp_from_apps(state: State<'_, AppState>) -> Result<usize, String> {
-    McpService::import_from_all_apps(&state).map_err(|e| e.to_string())
+pub async fn import_mcp_from_apps(state: State<'_, AppState>, ids: Option<std::collections::HashSet<String>>) -> Result<usize, String> {
+    McpService::import_selected(&state, ids.as_ref()).map_err(|e| e.to_string())
 }
 
 /// Start a bounded, one-shot batch only while the MCP page is mounted.

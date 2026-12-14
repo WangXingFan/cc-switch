@@ -51,6 +51,7 @@ import {
   type FetchedModel,
 } from "@/lib/api/model-fetch";
 import { CustomUserAgentField } from "./CustomUserAgentField";
+import { UpstreamStreamModeField, type UpstreamStreamModeChoice } from "./UpstreamStreamModeField";
 import { LocalProxyRequestOverridesField } from "./LocalProxyRequestOverridesField";
 import { cn } from "@/lib/utils";
 import { getModelFetchApiKey } from "@/utils/modelFetchKey";
@@ -59,6 +60,8 @@ import type {
   CodexApiFormat,
   CodexCatalogModel,
   CodexChatReasoning,
+  CodexChatThinkingParam,
+  CodexToolMode,
   PromptCacheRoutingMode,
   ProviderCategory,
   MultiKeyConfig,
@@ -151,6 +154,9 @@ interface CodexFormFieldsProps {
   onLocalProxyHeadersOverrideChange: (value: string) => void;
   localProxyBodyOverride: string;
   onLocalProxyBodyOverrideChange: (value: string) => void;
+  /** 不传则不显示「上游流式」（官方卡等不走这层的场景）。 */
+  upstreamStreamMode?: UpstreamStreamModeChoice;
+  onUpstreamStreamModeChange?: (value: UpstreamStreamModeChoice) => void;
 }
 
 type CodexCatalogRow = CodexCatalogModel & { rowId: string };
@@ -163,6 +169,7 @@ function createCatalogRow(seed?: Partial<CodexCatalogModel>): CodexCatalogRow {
     contextWindow: seed?.contextWindow ?? "",
     ...(typeof seed?.fast === "boolean" ? { fast: seed.fast } : {}),
     ...(typeof seed?.lite === "boolean" ? { lite: seed.lite } : {}),
+    ...(seed?.toolMode ? { toolMode: seed.toolMode } : {}),
     // Carry native-profile overrides verbatim (not user-editable in the row UI,
     // but must survive load->save so the official catalog fidelity is kept).
     ...(seed?.supportsParallelToolCalls !== undefined
@@ -199,6 +206,7 @@ function catalogRowsMatchModels(
         String(incoming.contextWindow ?? "") &&
       (row.fast ?? null) === (incoming.fast ?? null) &&
       (row.lite ?? null) === (incoming.lite ?? null) &&
+      (row.toolMode ?? null) === (incoming.toolMode ?? null) &&
       (row.supportsParallelToolCalls ?? null) ===
         (incoming.supportsParallelToolCalls ?? null) &&
       (row.baseInstructions ?? "") === (incoming.baseInstructions ?? "") &&
@@ -436,6 +444,8 @@ export function CodexFormFields({
   onLocalProxyHeadersOverrideChange,
   localProxyBodyOverride,
   onLocalProxyBodyOverrideChange,
+  upstreamStreamMode = "auto",
+  onUpstreamStreamModeChange,
 }: CodexFormFieldsProps) {
   const { t } = useTranslation();
 
@@ -477,7 +487,9 @@ export function CodexFormFields({
   // 高级区在有任何可见配置时自动展开（仅折叠→展开，不会自动折叠）：自定义 UA /
   // 请求覆盖 / 已填模型映射 / 原生 Responses（需维护 catalog）/ 已配置思考能力。
   const hasRequestOverrides = Boolean(
-    localProxyHeadersOverride.trim() || localProxyBodyOverride.trim(),
+    localProxyHeadersOverride.trim() ||
+      localProxyBodyOverride.trim() ||
+      upstreamStreamMode !== "auto",
   );
   const hasAnyAdvancedValue =
     !!customUserAgent ||
@@ -1168,6 +1180,26 @@ export function CodexFormFields({
                   />
                 </div>
 
+                {supportsThinking && (
+                  <label className="flex items-center justify-between gap-4" title={t("codexConfig.thinkingParamHint")}>
+                    {t("codexConfig.thinkingParamLabel")}
+                    <select
+                      aria-label={t("codexConfig.thinkingParamLabel")}
+                      className="rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
+                      value={codexChatReasoning.thinkingParam ?? "thinking"}
+                      onChange={(event) => onCodexChatReasoningChange?.({
+                        ...codexChatReasoning,
+                        thinkingParam: event.target.value as CodexChatThinkingParam,
+                      })}
+                    >
+                      <option value="thinking">thinking</option>
+                      <option value="enable_thinking">enable_thinking</option>
+                      <option value="reasoning_split">reasoning_split</option>
+                      <option value="none">{t("codexConfig.thinkingParamNone")}</option>
+                    </select>
+                  </label>
+                )}
+
                 <div className="flex items-center justify-between gap-4 border-t border-border-default pt-3">
                   <div className="space-y-1">
                     <FormLabel>
@@ -1402,6 +1434,23 @@ export function CodexFormFields({
                                 </select>
                               </label>
                             ))}
+                            {!isXaiOauthPreset && (
+                              <label className="flex items-center gap-2" title={t("codexConfig.catalogToolModeHint")}>
+                                {t("codexConfig.catalogToolModeLabel")}
+                                <select
+                                  aria-label={`${row.model || index + 1} ${t("codexConfig.catalogToolModeLabel")}`}
+                                  className="rounded-md border border-border bg-background px-2 py-1 text-foreground"
+                                  value={row.toolMode ?? ""}
+                                  onChange={(event) => handleUpdateCatalogRow(index, {
+                                    toolMode: (event.target.value || undefined) as CodexToolMode | undefined,
+                                  })}
+                                >
+                                  <option value="">{t("codexConfig.toolModeDefault")}</option>
+                                  <option value="direct">{t("codexConfig.toolModeDirect")}</option>
+                                  <option value="code_mode_only">{t("codexConfig.toolModeCode")}</option>
+                                </select>
+                              </label>
+                            )}
                           </div>
                         )}
                       </div>
@@ -1425,7 +1474,14 @@ export function CodexFormFields({
                 value={customUserAgent}
                 onChange={onCustomUserAgentChange}
               />
-              <div className="border-t border-border-default pt-3">
+              <div className="space-y-3 border-t border-border-default pt-3">
+                {onUpstreamStreamModeChange && (
+                  <UpstreamStreamModeField
+                    id="codex-upstream-stream-mode"
+                    value={upstreamStreamMode}
+                    onChange={onUpstreamStreamModeChange}
+                  />
+                )}
                 <LocalProxyRequestOverridesField
                   headersJson={localProxyHeadersOverride}
                   bodyJson={localProxyBodyOverride}

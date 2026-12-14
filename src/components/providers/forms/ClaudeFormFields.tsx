@@ -48,6 +48,7 @@ import {
   type FetchedModel,
 } from "@/lib/api/model-fetch";
 import { CustomUserAgentField } from "./CustomUserAgentField";
+import { UpstreamStreamModeField, type UpstreamStreamModeChoice } from "./UpstreamStreamModeField";
 import { LocalProxyRequestOverridesField } from "./LocalProxyRequestOverridesField";
 import { getModelFetchApiKey } from "@/utils/modelFetchKey";
 import type {
@@ -165,6 +166,9 @@ interface ClaudeFormFieldsProps {
   onLocalProxyHeadersOverrideChange: (value: string) => void;
   localProxyBodyOverride: string;
   onLocalProxyBodyOverrideChange: (value: string) => void;
+  /** 不传则不显示「上游流式」（官方卡等不走这层的场景）。 */
+  upstreamStreamMode?: UpstreamStreamModeChoice;
+  onUpstreamStreamModeChange?: (value: UpstreamStreamModeChoice) => void;
 }
 
 export function ClaudeFormFields({
@@ -234,10 +238,14 @@ export function ClaudeFormFields({
   onLocalProxyHeadersOverrideChange,
   localProxyBodyOverride,
   onLocalProxyBodyOverrideChange,
+  upstreamStreamMode = "auto",
+  onUpstreamStreamModeChange,
 }: ClaudeFormFieldsProps) {
   const { t } = useTranslation();
   const hasRequestOverrides = Boolean(
-    localProxyHeadersOverride.trim() || localProxyBodyOverride.trim(),
+    localProxyHeadersOverride.trim() ||
+      localProxyBodyOverride.trim() ||
+      upstreamStreamMode !== "auto",
   );
   const hasAnyAdvancedValue = !!(
     claudeModel ||
@@ -1134,7 +1142,14 @@ export function ClaudeFormFields({
               onChange={onCustomUserAgentChange}
             />
 
-            <div className="border-t border-border-default pt-3">
+            <div className="space-y-3 border-t border-border-default pt-3">
+              {onUpstreamStreamModeChange && (
+                <UpstreamStreamModeField
+                  id="claude-upstream-stream-mode"
+                  value={upstreamStreamMode}
+                  onChange={onUpstreamStreamModeChange}
+                />
+              )}
               <LocalProxyRequestOverridesField
                 headersJson={localProxyHeadersOverride}
                 bodyJson={localProxyBodyOverride}

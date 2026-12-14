@@ -52,7 +52,7 @@ jobs:
           UPSTREAM_MAINTENANCE: "1"
         run: |
           npm install --prefix "$UI_PREVIEW_TOOLS" playwright@1.58.2
-          "$UI_PREVIEW_TOOLS/node_modules/.bin/playwright" install --with-deps chromium
+          "$UI_PREVIEW_TOOLS/node_modules/.bin/playwright" install chromium
           node .github/scripts/selected-feature-preview.mjs
       - uses: actions/upload-artifact@v7
         if: always()

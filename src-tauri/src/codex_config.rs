@@ -1514,7 +1514,14 @@ struct CodexCatalogModelSpec {
     default_reasoning_level: Option<String>,
     fast: Option<bool>,
     lite: Option<bool>,
+    /// Per-row override for `tool_mode`, one of [`CODEX_CATALOG_TOOL_MODES`].
+    /// Only written for `NativeResponses`, see [`apply_codex_per_model_tiers`].
+    tool_mode: Option<String>,
 }
+
+/// 逐行能选的工具模式。Codex 还认 `code_mode`（直接调用和 Code Mode 都给），工具一个不少，
+/// 用不上；值不认识时 Codex 当没写。
+const CODEX_CATALOG_TOOL_MODES: &[&str] = &["direct", "code_mode_only"];
 
 fn codex_catalog_model_specs(settings: &Value) -> Vec<CodexCatalogModelSpec> {
     let Some(models) = settings
@@ -1613,6 +1620,12 @@ fn codex_catalog_model_specs(settings: &Value) -> Vec<CodexCatalogModelSpec> {
             default_reasoning_level,
             fast: model_config.get("fast").and_then(Value::as_bool),
             lite: model_config.get("lite").and_then(Value::as_bool),
+            tool_mode: model_config
+                .get("toolMode")
+                .or_else(|| model_config.get("tool_mode"))
+                .and_then(Value::as_str)
+                .filter(|mode| CODEX_CATALOG_TOOL_MODES.contains(mode))
+                .map(str::to_string),
         });
     }
 
@@ -2160,6 +2173,9 @@ fn apply_codex_per_model_tiers(
         if let Some(lite) = spec.lite {
             obj.insert("cc_switch_lite".into(), json!(lite));
         }
+        if let Some(mode) = &spec.tool_mode {
+            obj.insert("cc_switch_tool_mode".into(), json!(mode));
+        }
         if !native {
             continue;
         }
@@ -2174,6 +2190,9 @@ fn apply_codex_per_model_tiers(
         }
         if let Some(lite) = spec.lite {
             obj.insert("use_responses_lite".into(), json!(lite));
+        }
+        if let Some(mode) = &spec.tool_mode {
+            obj.insert("tool_mode".into(), json!(mode));
         }
     }
 }
@@ -2493,6 +2512,9 @@ fn build_simplified_catalog_from_texts(config_text: &str, catalog_text: &str) ->
         }
         if let Some(fast) = entry.get("cc_switch_fast").and_then(Value::as_bool) {
             obj.insert("fast".into(), json!(fast));
+        }
+        if let Some(mode) = entry.get("cc_switch_tool_mode").and_then(Value::as_str) {
+            obj.insert("toolMode".into(), json!(mode));
         }
 
         if let Some(display_name) = entry

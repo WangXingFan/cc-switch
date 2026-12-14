@@ -176,7 +176,8 @@
       "claudeAccount": {
         "plan": {}
       },
-      "grokAccount": {}
+      "grokAccount": {},
+      "officialManaged": {}
     },
     "multiKey": {
       "count": "共 {{count}} 个 Key",
@@ -982,7 +983,17 @@
       }
     },
     "copilotVscode": {},
-    "codexQuotaProtection": {},
+    "codexQuotaProtection": {
+      "title": "官方额度保护",
+      "help": "达到任一使用率阈值时暂停新的官方请求，第三方模型仍可使用。仅保护经过 CC Switch 本地路由的 Codex 官方请求。使用率直接读取官方响应里自带的额度信息，正常使用时不会多发请求；只有刚开始使用或空闲约 5 分钟后，才会先单独查询一次。查不到额度（网络问题、登录过期等）时照常放行，不会误挡。已放行的请求和其他应用仍可能把额度用过阈值；暂停期间不会因正常额度耗尽而进入 Luna Reserve。",
+      "thresholds": "暂停官方请求的使用率",
+      "fiveHour": "五小时使用率（%）",
+      "weekly": "周使用率（%）",
+      "save": "保存阈值",
+      "reset": "恢复默认值",
+      "hint": "任一达到即暂停。默认 95% / 98%，保存后立即对新请求生效。",
+      "invalid": "请输入 1–99 的整数。"
+    },
     "codexPauseOfficialLogin": {},
     "sections": {},
     "appConfig": {},
@@ -1513,9 +1524,14 @@
       "noChanges": "这个会话没有文件改动",
       "rawMatch": "原文中的匹配",
       "expandContent": "展开完整内容",
-      "collapseContent": "收起"
+      "collapseContent": "收起",
+      "outlineChaptersOnly": "只看章节"
     },
-    "copilotDeleteHint": "请在 GitHub Copilot CLI 中删除此会话，以保持会话存储一致"
+    "copilotDeleteHint": "请在 GitHub Copilot CLI 中删除此会话，以保持会话存储一致",
+    "archiveStatus": "归档状态",
+    "allArchiveStates": "全部状态",
+    "unarchived": "未归档",
+    "noArchiveMatches": "没有符合此归档状态的会话"
   },
   "console": {
     "providerSwitchReceived": "收到供应商切换事件:",
@@ -1719,7 +1735,12 @@
     "requiredFields": "请填写供应商名称、API 地址、API Key 和模型",
     "nativeConfig": {},
     "stackLayout": {},
-    "modelPicker": {}
+    "modelPicker": {},
+    "upstreamStreamMode": "上游流式",
+    "upstreamStreamModeAuto": "不改（默认）",
+    "upstreamStreamModeStream": "改成流式（上游只接受流式时用）",
+    "upstreamStreamModeNonStream": "改成非流式（上游流式出错时用）",
+    "upstreamStreamModeHelp": "只改 CC Switch 发给这家供应商的请求，客户端收到的格式不变。改成非流式后，要等整段回答生成完才开始显示，回答很长时可能超时。"
   },
   "copilot": {
     "authSection": "GitHub Copilot 认证",
@@ -1985,7 +2006,15 @@
     "catalogFastHint": "开启后这个模型在 Codex 里可以选 Fast 速度档，请求会带 service_tier=priority；官方 GPT 模型沿用官方的速度档。只有转发官方 ChatGPT 账号的中转（如 CPA）才认，会更快消耗额度；其他上游可能报错或按更高价计费。Codex 桌面版要登录 ChatGPT 才显示 Fast：在桌面版登录后，打开设置里的「非接管切换时保留官方登录」（或使用路由模式），请求仍发往这张卡；不登录时只有命令行版能用（/fast）。之前在官方卡下选过的 Fast 会立刻在这家生效。聚合模式下也生效。改完需要重启 Codex。",
     "catalogLiteHint": "开启后 Codex 用 Responses Lite 格式请求这个模型：工具定义放进输入、带上全部轮次的推理，用量按包含历史推理计算，不会因为重复估算推理而提前压缩上下文。只有转发官方 ChatGPT 账号的中转认这种格式；其他上游可能丢工具或报错，那就保持默认。改完需要重启 Codex。",
     "tierDefaultOff": "默认（关）",
-    "tierDefaultFollowCard": "默认（跟随「保留官方 Fast 档」）"
+    "tierDefaultFollowCard": "默认（跟随「保留官方 Fast 档」）",
+    "thinkingParamLabel": "思考开关字段",
+    "thinkingParamHint": "用哪个请求字段告诉上游开 / 关思考。上游只认 reasoning_effort、不认 thinking 字段时选「不发送」。",
+    "thinkingParamNone": "不发送",
+    "catalogToolModeLabel": "工具模式",
+    "catalogToolModeHint": "Codex 怎么把工具交给这个模型。默认：GPT 模型跟随 Codex 自带的设置，其他模型直接调用。直接调用：每个工具单独发给上游；上游不认 Code Mode 的 exec 工具时选它。Code Mode：只发 exec 等少数几个工具，其余工具由模型写代码调用；MCP 工具太多、超过上游的数量上限时选它。Code Mode 要求上游支持自定义（custom）工具，DeepSeek、xAI 的官方接口不支持。聚合模式下也生效。改完需要重启 Codex，并新开对话。",
+    "toolModeDefault": "默认",
+    "toolModeDirect": "直接调用",
+    "toolModeCode": "Code Mode"
   },
   "geminiConfig": {
     "envFile": "环境变量 (.env)",
@@ -4078,7 +4107,21 @@
     "reason": {},
     "resetCredits": {},
     "credits": {},
-    "windows": {}
+    "windows": {},
+    "pace": {
+      "behind": "时间进度 {{elapsed}}%（低于进度 {{diff}}%）",
+      "ahead": "时间进度 {{elapsed}}%（超出进度 {{diff}}%）",
+      "fast": "时间进度 {{elapsed}}%（超出进度 {{diff}}%，消耗极快）",
+      "onPace": "时间进度 {{elapsed}}%（与进度持平）",
+      "badgeRoomy": "宽裕",
+      "badgeNormal": "正常",
+      "badgeAhead": "偏快",
+      "badgeFast": "极快",
+      "targetRoomy": "宽裕 · {{target}}%",
+      "targetNormal": "正常 · {{target}}%",
+      "targetAhead": "偏快 · {{target}}%",
+      "targetFast": "极快 · {{target}}%"
+    }
   },
   "appMatrix": {
     "pop": {},
@@ -4094,6 +4137,23 @@
     "drawer": {
       "pasteFormats": {},
       "errors": {}
+    },
+    "discovery": {
+      "available": "本机有 {{count}} 个 MCP 尚未纳入 CC Switch 管理。",
+      "review": "查看并导入",
+      "ignore": "忽略",
+      "readOnly": "发现过程只读取应用的用户级配置，点击导入后才会加入管理。",
+      "partial": "无法读取这些应用的 MCP 配置：{{apps}}。其他来源已检查。",
+      "failed": "检查本机 MCP 配置失败。",
+      "retry": "重新检查",
+      "dialogTitle": "导入本机 MCP",
+      "dialogLead": "勾选要导入的 MCP。导入后在发现它的应用里启用，原来的配置文件不改。",
+      "searchPlaceholder": "搜索名称或应用",
+      "searchAria": "搜索要导入的 MCP",
+      "selectAll": "全选",
+      "selectNone": "全不选",
+      "foundIn": "发现于：{{apps}}",
+      "submit": "导入 {{count}} 个"
     }
   },
   "skillsPage": {
@@ -4146,6 +4206,21 @@
   "unreadableEntry": {},
   "zcode": {},
   "agy": {
+    "official": {}
+  },
+  "tutorial": {
+    "apps": {},
+    "providers": {},
+    "add": {},
+    "modes": {},
+    "shared": {},
+    "more": {},
+    "appsPage": {},
+    "usage": {},
+    "auth": {}
+  },
+  "qoder": {
+    "empty": {},
     "official": {}
   }
 }

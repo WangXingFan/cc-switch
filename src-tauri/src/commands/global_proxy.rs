@@ -273,12 +273,11 @@ pub async fn scan_local_proxies() -> Vec<DetectedProxy> {
 mod tests {
     use super::reload_global_proxy_from_db;
     use crate::database::Database;
-    use crate::proxy::http_client::{apply_proxy, get_current_proxy_url, lock_proxy_env};
+    use crate::proxy::http_client::{apply_proxy, get_current_proxy_url};
 
     #[test]
     #[serial_test::serial]
     fn reload_follows_the_database_proxy_including_clearing_it() {
-        let _lock = lock_proxy_env();
         let previous = get_current_proxy_url();
         let db = Database::memory().expect("memory db");
 
