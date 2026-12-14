@@ -10,7 +10,14 @@ import {
   quotaLinePace,
   tierWindowMs,
 } from "@/components/quota/quotaPace";
-import { tierLine } from "@/components/quota/quotaRules";
+function tierLine(
+  _t: TFunction,
+  tier: { name: string; utilization: number; resetsAt: string },
+  _label: string,
+  options: { display: "left" | "used"; paceDisabled?: boolean },
+) {
+  return { key: tier.name, tierName: tier.name, left: 100 - tier.utilization, resetsAt: tier.resetsAt, ...options };
+}
 
 const t = ((key: string, options?: Record<string, unknown>) => {
   const templates: Record<string, string> = {

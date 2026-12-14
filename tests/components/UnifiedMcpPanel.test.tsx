@@ -30,6 +30,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/useMcp", () => ({
+  useMcpDiscovery: () => ({
+    data: mocks.discovery,
+    isError: mocks.discoveryError,
+    refetch: mocks.scan,
+  }),
   useAllMcpServers: () => ({
     data: mocks.serversMap,
     isLoading: mocks.isLoading,
@@ -116,6 +121,19 @@ describe("UnifiedMcpPanel", () => {
     mocks.toastSuccess.mockReset();
     mocks.toggle.mockResolvedValue(undefined);
     mocks.bulkToggle.mockResolvedValue({ succeeded: [], failed: [] });
+  });
+
+  it("imports only selected unmanaged server names", async () => {
+    mocks.discovery.servers = [
+      { id: "local-one", apps: ["claude", "codex"] },
+      { id: "local-two", apps: ["gemini"] },
+    ];
+    mocks.importServers.mockResolvedValue(1);
+    renderPanel();
+    fireEvent.click(screen.getByText("mcpPage.discovery.review"));
+    fireEvent.click(screen.getByRole("checkbox", {name: /local-two/}));
+    fireEvent.click(screen.getByText("mcpPage.discovery.submit"));
+    await waitFor(() => expect(mocks.importServers).toHaveBeenCalledWith(["local-one"]));
   });
 
   it("searches the explicit non-sensitive MCP fields and renders a visible ScrollArea", () => {

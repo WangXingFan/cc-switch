@@ -4,6 +4,9 @@ import { useTranslation } from "react-i18next";
 import type { AppId } from "@/lib/api";
 import { useSubscriptionQuota } from "@/lib/query/subscription";
 import type { QuotaTier, SubscriptionQuota } from "@/types/subscription";
+import { QuotaMeter } from "./quota/QuotaMeter";
+import { QuotaPaceBadge } from "./quota/QuotaPaceBadge";
+import { quotaLinePace, type QuotaPace } from "./quota/quotaPace";
 
 interface SubscriptionQuotaFooterProps {
   appId: AppId;
@@ -218,6 +221,9 @@ export const SubscriptionQuotaView: React.FC<SubscriptionQuotaViewProps> = ({
   }
 
   // 成功获取数据
+  const paceFor = (tier: QuotaTier) => quotaLinePace({
+    key: tier.name, left: 100 - tier.utilization, resetsAt: tier.resetsAt, display: "used",
+  }, { now, queriedAt: quota.queriedAt });
   const tiers = (quota.tiers || []).filter(
     (tier) => tier.name in TIER_I18N_KEYS,
   );
@@ -253,7 +259,7 @@ export const SubscriptionQuotaView: React.FC<SubscriptionQuotaViewProps> = ({
           {tiers
             .filter((tier) => !HIDDEN_INLINE_TIERS.has(tier.name))
             .map((tier) => (
-              <TierBadge key={tier.name} tier={tier} t={t} />
+              <TierBadge key={tier.name} tier={tier} pace={paceFor(tier)} t={t} />
             ))}
         </div>
       </div>
@@ -287,7 +293,7 @@ export const SubscriptionQuotaView: React.FC<SubscriptionQuotaViewProps> = ({
 
       <div className="flex flex-col gap-2">
         {tiers.map((tier) => (
-          <TierBar key={tier.name} tier={tier} t={t} />
+          <TierBar key={tier.name} tier={tier} pace={paceFor(tier)} t={t} />
         ))}
       </div>
 
@@ -316,7 +322,8 @@ export const SubscriptionQuotaView: React.FC<SubscriptionQuotaViewProps> = ({
 export const TierBadge: React.FC<{
   tier: QuotaTier;
   t: (key: string, options?: Record<string, unknown>) => string;
-}> = ({ tier, t }) => {
+  pace?: QuotaPace | null;
+}> = ({ tier, t, pace }) => {
   const label = TIER_I18N_KEYS[tier.name]
     ? t(TIER_I18N_KEYS[tier.name])
     : tier.name;
@@ -332,6 +339,7 @@ export const TierBadge: React.FC<{
       >
         {t("subscription.utilization", { value: Math.round(tier.utilization) })}
       </span>
+      <QuotaPaceBadge pace={pace} />
       {hasUsd && (
         <span className="text-muted-foreground/60">
           (${tier.usedValueUsd!.toFixed(2)}/${tier.maxValueUsd!.toFixed(2)})
@@ -351,7 +359,8 @@ export const TierBadge: React.FC<{
 const TierBar: React.FC<{
   tier: QuotaTier;
   t: (key: string, options?: Record<string, unknown>) => string;
-}> = ({ tier, t }) => {
+  pace?: QuotaPace | null;
+}> = ({ tier, t, pace }) => {
   const label = TIER_I18N_KEYS[tier.name]
     ? t(TIER_I18N_KEYS[tier.name])
     : tier.name;
@@ -366,19 +375,17 @@ const TierBar: React.FC<{
         {label}
       </span>
 
-      {/* 进度条 */}
-      <div className="flex-1 h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
-        <div
-          className={`h-full rounded-full transition-all ${
-            tier.utilization >= 90
-              ? "bg-red-500"
-              : tier.utilization >= 70
-                ? "bg-orange-500"
-                : "bg-green-500"
-          }`}
-          style={{ width: `${Math.min(tier.utilization, 100)}%` }}
-        />
-      </div>
+      <QuotaMeter
+        percent={tier.utilization}
+        ariaLabel={label}
+        display="used"
+        pace={pace}
+        className="flex-1"
+        trackClassName="bg-gray-100 dark:bg-gray-800"
+        tone={tier.utilization >= 90 ? "danger" : tier.utilization >= 70 ? "warning" : "normal"}
+        fillClassName={tier.utilization >= 90 ? "bg-red-500" : tier.utilization >= 70 ? "bg-orange-500" : "bg-green-500"}
+      />
+      <QuotaPaceBadge pace={pace} />
 
       <div
         className="flex items-center gap-2 flex-shrink-0"

@@ -95,13 +95,11 @@ fn sse_resume_point(pending: &str) -> usize {
 ///
 /// [`Self::remainder`] is the trailing text after the last delimiter, which
 /// callers treat as a final event when the upstream omitted the blank line.
-#[cfg(test)]
 pub(crate) struct SseBlocks<'a> {
     text: &'a str,
     pos: usize,
 }
 
-#[cfg(test)]
 impl<'a> SseBlocks<'a> {
     pub(crate) fn new(text: &'a str) -> Self {
         Self { text, pos: 0 }
@@ -112,7 +110,6 @@ impl<'a> SseBlocks<'a> {
     }
 }
 
-#[cfg(test)]
 impl<'a> Iterator for SseBlocks<'a> {
     type Item = &'a str;
 

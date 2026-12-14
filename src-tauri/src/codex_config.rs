@@ -3376,6 +3376,7 @@ experimental_bearer_token = "stale-table-key"
             reasoning_levels: None,
             fast: None,
             lite: None,
+            tool_mode: None,
             default_reasoning_level: None,
         }];
         let catalog = codex_model_catalog_from_specs(
@@ -3842,6 +3843,7 @@ experimental_bearer_token = "stale-table-key"
                 reasoning_levels: None,
                 fast: None,
                 lite: None,
+                tool_mode: None,
                 default_reasoning_level: None,
             },
             CodexCatalogModelSpec {
@@ -3854,6 +3856,7 @@ experimental_bearer_token = "stale-table-key"
                 reasoning_levels: None,
                 fast: None,
                 lite: None,
+                tool_mode: None,
                 default_reasoning_level: None,
             },
             CodexCatalogModelSpec {
@@ -3866,6 +3869,7 @@ experimental_bearer_token = "stale-table-key"
                 reasoning_levels: None,
                 fast: None,
                 lite: None,
+                tool_mode: None,
                 default_reasoning_level: None,
             },
             CodexCatalogModelSpec {
@@ -3878,6 +3882,7 @@ experimental_bearer_token = "stale-table-key"
                 reasoning_levels: None,
                 fast: None,
                 lite: None,
+                tool_mode: None,
                 default_reasoning_level: None,
             },
             CodexCatalogModelSpec {
@@ -3890,6 +3895,7 @@ experimental_bearer_token = "stale-table-key"
                 reasoning_levels: None,
                 fast: None,
                 lite: None,
+                tool_mode: None,
                 default_reasoning_level: None,
             },
         ];
@@ -4203,6 +4209,7 @@ wire_api = "responses"
             reasoning_levels: None,
             fast: None,
             lite: None,
+            tool_mode: None,
             default_reasoning_level: None,
         }];
         // Using a gpt-5.5-shaped template under ProxyChat must NOT strip

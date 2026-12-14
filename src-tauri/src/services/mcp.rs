@@ -60,7 +60,7 @@ impl McpService {
     }
 
     // 扫描与导入使用同一份临时配置，不写回应用。
-    fn read_from_app(app: &AppType) -> Result<IndexMap<String, McpServer>, AppError> {
+    fn read_from_app(app: &AppType) -> Result<HashMap<String, McpServer>, AppError> {
         let read_live: fn(&mut MultiAppConfig) -> Result<usize, AppError> = match app {
             AppType::Claude => mcp::import_from_claude,
             AppType::Codex => mcp::import_from_codex,

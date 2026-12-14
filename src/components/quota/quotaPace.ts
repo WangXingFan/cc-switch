@@ -1,5 +1,15 @@
 import type { TFunction } from "i18next";
-import type { QuotaDisplay, QuotaLine } from "./quotaRules";
+export type QuotaDisplay = "left" | "used";
+
+interface QuotaLine {
+  key: string;
+  tierName?: string;
+  left: number | null;
+  resetsAt?: string | null;
+  display?: QuotaDisplay;
+  paceDisabled?: boolean;
+  paceWindow?: "unknown" | { seconds: number };
+}
 
 export type QuotaPaceStatus = "behind" | "on_pace" | "ahead" | "fast";
 
@@ -194,16 +204,7 @@ export function computeQuotaPace({
 
 /** 从 QuotaLine 直接推算时间进度基准线 */
 export function quotaLinePace(
-  line: Pick<
-    QuotaLine,
-    | "key"
-    | "tierName"
-    | "left"
-    | "resetsAt"
-    | "display"
-    | "paceDisabled"
-    | "paceWindow"
-  >,
+  line: QuotaLine,
   options: number | { now?: number; queriedAt?: number | null } = Date.now(),
 ): QuotaPace | null {
   if (line.paceDisabled || line.paceWindow === "unknown" || !line.resetsAt)

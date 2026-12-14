@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
-import type { QuotaDisplay, QuotaTone } from "./quotaRules";
+import type { QuotaDisplay } from "./quotaPace";
 import { isOverPace, type QuotaPace } from "./quotaPace";
 
 export interface QuotaMeterProps {
@@ -17,7 +17,7 @@ export interface QuotaMeterProps {
   /** 进度条表示已用还是剩余 */
   display?: QuotaDisplay;
   /** 额度本身的告警级别（warning / danger 时不再额外叠加超速橙色填充） */
-  tone?: QuotaTone;
+  tone?: "normal" | "warning" | "danger";
   /** 视觉变体：主界面卡片底色 vs 托盘毛玻璃底色 */
   variant?: "main" | "tray";
   /** 传入时启用无障碍 meter 角色 */
