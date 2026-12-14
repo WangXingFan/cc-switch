@@ -56,10 +56,7 @@ pub(super) fn repair(
         let conn = lock_conn!(db.conn);
         let tx = conn.unchecked_transaction()?;
         for event in batch {
-            let Some(suffix) = event
-                .event_index
-                .map(|idx| idx.to_string())
-            else {
+            let Some(suffix) = event.event_index.map(|idx| idx.to_string()) else {
                 continue;
             };
             let Some(timestamp) = event

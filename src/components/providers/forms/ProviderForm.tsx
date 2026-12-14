@@ -1158,7 +1158,7 @@ function ProviderFormFull({
   const shouldApplyLocalProxyRequestOverrides =
     (appId === "claude" || appId === "codex") && category !== "official";
   const canOverrideStream = shouldApplyLocalProxyRequestOverrides &&
-    !isClaudeCodexOauthProvider && !isCodexOfficialProvider && !isXaiOauthProvider;
+    !isCopilotProvider && !isClaudeCodexOauthProvider && !isCodexOfficialProvider && !isXaiOauthProvider;
 
   const handleSubmit = async (values: ProviderFormData) => {
     const overridesResult = shouldApplyLocalProxyRequestOverrides

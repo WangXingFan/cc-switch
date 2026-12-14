@@ -403,7 +403,9 @@ async fn query_newapi_accounts(
 ) -> Result<UsageResult, AppError> {
     use futures::{stream, StreamExt};
     let data = stream::iter(accounts.to_vec().into_iter().enumerate())
-        .map(|(index, account)| async move { query_newapi_account(&account, default_base_url, index, timeout).await })
+        .map(|(index, account)| async move {
+            query_newapi_account(&account, default_base_url, index, timeout).await
+        })
         .buffered(3)
         .collect()
         .await;

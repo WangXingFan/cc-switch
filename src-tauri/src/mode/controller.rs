@@ -2195,7 +2195,7 @@ mod mode_tests {
 
     // ---------- Codex：只替换关键字段 ----------
 
-/// CC Switch 建的第三方卡（预设、表单、深链接都写成 custom）。
+    /// CC Switch 建的第三方卡（预设、表单、深链接都写成 custom）。
     fn codex_row(id: &str, url: &str, extra: &str) -> Provider {
         Provider::with_id(
             id.to_string(),
@@ -2535,12 +2535,12 @@ command = "fs-server"
 
     #[tokio::test]
     #[serial]
-async fn codex_switch_keeps_tables_cc_switch_cannot_prove_it_wrote() {
+    async fn codex_switch_keeps_tables_cc_switch_cannot_prove_it_wrote() {
         let _home = Home::new();
         set_preservation(true);
-    // 首启导入的手写配置（mine，用户自己的 id），旧版把顶层 openai_base_url 归一成的
-    // cc-switch 表，代理占位残留，用户自己的 ollama_local。
-    let live = r#"model_provider = "mine"
+        // 首启导入的手写配置（mine，用户自己的 id），旧版把顶层 openai_base_url 归一成的
+        // cc-switch 表，代理占位残留，用户自己的 ollama_local。
+        let live = r#"model_provider = "mine"
 model = "gpt-mine"
 
 [model_providers.mine]
@@ -2564,66 +2564,66 @@ name = "Ollama"
 base_url = "http://localhost:11434/v1"
 "#;
         seed_codex(live, None);
-    let mine = Provider::with_id(
-        "default".to_string(),
-        "default".to_string(),
-        json!({ "auth": {}, "config": live }),
-        None,
-    );
-    let legacy = Provider::with_id(
-        "legacy".to_string(),
-        "Legacy".to_string(),
-        json!({
-            "auth": { "OPENAI_API_KEY": "sk-legacy" },
-            "config": "model = \"gpt-legacy\"\nopenai_base_url = \"https://legacy.example/v1\"\n",
-        }),
-        None,
-    );
-    let [_, b] = codex_a_b();
-    let state = state_with(AppType::Codex, &[mine, b, legacy], "default").await;
+        let mine = Provider::with_id(
+            "default".to_string(),
+            "default".to_string(),
+            json!({ "auth": {}, "config": live }),
+            None,
+        );
+        let legacy = Provider::with_id(
+            "legacy".to_string(),
+            "Legacy".to_string(),
+            json!({
+                "auth": { "OPENAI_API_KEY": "sk-legacy" },
+                "config": "model = \"gpt-legacy\"\nopenai_base_url = \"https://legacy.example/v1\"\n",
+            }),
+            None,
+        );
+        let [_, b] = codex_a_b();
+        let state = state_with(AppType::Codex, &[mine, b, legacy], "default").await;
 
-    // 切回当前这张导入的卡：选路和表都留在用户自己的 id 下。
-    ProviderService::switch(&state, AppType::Codex, "default").expect("reselect mine");
-    let doc = codex_doc();
-    assert_eq!(doc["model_provider"].as_str(), Some("mine"));
-    assert_eq!(
-        doc["model_providers"]["mine"]["base_url"].as_str(),
-        Some("https://mine.example/v1")
-    );
+        // 切回当前这张导入的卡：选路和表都留在用户自己的 id 下。
+        ProviderService::switch(&state, AppType::Codex, "default").expect("reselect mine");
+        let doc = codex_doc();
+        assert_eq!(doc["model_provider"].as_str(), Some("mine"));
+        assert_eq!(
+            doc["model_providers"]["mine"]["base_url"].as_str(),
+            Some("https://mine.example/v1")
+        );
 
         ProviderService::switch(&state, AppType::Codex, "b").expect("switch to b");
         let text = codex_text();
-    let doc = codex_doc();
-    assert_eq!(doc["model_provider"].as_str(), Some("custom"));
-    let providers = doc["model_providers"].as_table().unwrap().clone();
-    assert_eq!(
-        providers["mine"]["base_url"].as_str(),
-        Some("https://mine.example/v1"),
-        "sessions recorded under the user's id still resume: {text}"
-    );
+        let doc = codex_doc();
+        assert_eq!(doc["model_provider"].as_str(), Some("custom"));
+        let providers = doc["model_providers"].as_table().unwrap().clone();
+        assert_eq!(
+            providers["mine"]["base_url"].as_str(),
+            Some("https://mine.example/v1"),
+            "sessions recorded under the user's id still resume: {text}"
+        );
         assert!(
             !providers.contains_key("deepseek"),
             "placeholder leftover: {text}"
         );
         assert!(
-        !providers.contains_key("deepseek"),
-        "placeholder leftover: {text}"
+            !providers.contains_key("deepseek"),
+            "placeholder leftover: {text}"
         );
         assert!(
             providers.contains_key("ollama_local"),
             "the user's own table"
         );
 
-    // 再切回用户自己的 id：上一家的 custom 表改成休眠形态，不留它的真实 Key。
-    ProviderService::switch(&state, AppType::Codex, "default").expect("back to mine");
-    let text = codex_text();
-    let doc = codex_doc();
-    assert_eq!(doc["model_provider"].as_str(), Some("mine"));
-    assert_eq!(
-        doc["model_providers"]["custom"]["experimental_bearer_token"].as_str(),
-        Some("PROXY_MANAGED")
-    );
-    assert!(!text.contains("sk-b"), "{text}");
+        // 再切回用户自己的 id：上一家的 custom 表改成休眠形态，不留它的真实 Key。
+        ProviderService::switch(&state, AppType::Codex, "default").expect("back to mine");
+        let text = codex_text();
+        let doc = codex_doc();
+        assert_eq!(doc["model_provider"].as_str(), Some("mine"));
+        assert_eq!(
+            doc["model_providers"]["custom"]["experimental_bearer_token"].as_str(),
+            Some("PROXY_MANAGED")
+        );
+        assert!(!text.contains("sk-b"), "{text}");
     }
 
     #[tokio::test]

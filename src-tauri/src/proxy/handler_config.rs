@@ -48,7 +48,9 @@ fn openai_stream_usage_event_filter(data: &str) -> bool {
 }
 
 pub fn codex_stream_usage_event_filter(data: &str) -> bool {
-    data.contains("\"response.completed\"") || data.contains("\"usage\"") || data.contains("\"service_tier\"")
+    data.contains("\"response.completed\"")
+        || data.contains("\"usage\"")
+        || data.contains("\"service_tier\"")
 }
 
 fn gemini_stream_usage_event_filter(data: &str) -> bool {

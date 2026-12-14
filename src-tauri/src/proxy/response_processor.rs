@@ -781,7 +781,8 @@ pub(crate) fn create_usage_collector(
                 tokio::spawn(async move {
                     log_usage_internal(
                         &state,
-                        &provider_id,fast,
+                        &provider_id,
+                        fast,
                         app_type_str,
                         &model,
                         &request_model,
@@ -807,7 +808,8 @@ pub(crate) fn create_usage_collector(
                 tokio::spawn(async move {
                     log_usage_internal(
                         &state,
-                        &provider_id,fast,
+                        &provider_id,
+                        fast,
                         app_type_str,
                         &model,
                         &request_model,
@@ -932,7 +934,8 @@ async fn log_usage_internal(
         usage.cache_creation_tokens
     );
 
-    let multiplier = super::usage::codex_pricing::proxy_multiplier(app_type, pricing_model, fast, multiplier);
+    let multiplier =
+        super::usage::codex_pricing::proxy_multiplier(app_type, pricing_model, fast, multiplier);
     if let Err(e) = logger.log_with_calculation(
         request_id,
         provider_id.to_string(),
@@ -1375,7 +1378,8 @@ mod tests {
 
         log_usage_internal(
             &state,
-            "provider-1",false,
+            "provider-1",
+            false,
             app_type,
             "resp-model",
             "req-model",
@@ -1446,7 +1450,8 @@ mod tests {
         // （$4/M），上游回显 resp-model。「按请求计价」必须锚定实际发出的模型。
         log_usage_internal(
             &state,
-            "provider-3",false,
+            "provider-3",
+            false,
             app_type,
             "resp-model",
             "req-model",
@@ -1527,7 +1532,8 @@ mod tests {
 
         log_usage_internal(
             &state,
-            "provider-2",false,
+            "provider-2",
+            false,
             app_type,
             "resp-model",
             "req-model",

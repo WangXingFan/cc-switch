@@ -37,7 +37,10 @@ fn api88_origin(base_url: &str) -> Option<String> {
         return None;
     }
     let host = url.host_str()?.trim_end_matches('.').to_ascii_lowercase();
-    if !["88api.ai", "88api.net"].iter().any(|domain| host == *domain || host.ends_with(&format!(".{domain}"))) {
+    if !["88api.ai", "88api.net"]
+        .iter()
+        .any(|domain| host == *domain || host.ends_with(&format!(".{domain}")))
+    {
         return None;
     }
     Some(match url.port() {
@@ -477,7 +480,11 @@ fn newapi_response_is_success(body: &serde_json::Value) -> bool {
             .and_then(|value| value.as_bool())
             .unwrap_or(false)
 }
-async fn query_token_usage(url: String, api_key: &str, parse: fn(&serde_json::Value) -> UsageResult) -> Result<UsageResult, String> {
+async fn query_token_usage(
+    url: String,
+    api_key: &str,
+    parse: fn(&serde_json::Value) -> UsageResult,
+) -> Result<UsageResult, String> {
     let client = crate::proxy::http_client::get();
     let resp = client
         .get(url)
@@ -515,7 +522,6 @@ async fn query_newapi(base_url: &str, api_key: &str) -> Result<UsageResult, Stri
 }
 
 fn parse_newapi_balance(body: &serde_json::Value) -> UsageResult {
-
     let ok = newapi_response_is_success(body);
     let message = body
         .get("message")
@@ -588,7 +594,12 @@ fn parse_newapi_balance(body: &serde_json::Value) -> UsageResult {
 const API88_QUOTA_PER_CNY: f64 = 500000.0;
 
 async fn query_88api(origin: &str, api_key: &str) -> Result<UsageResult, String> {
-    query_token_usage(format!("{origin}/api/usage/token/"), api_key, parse_88api_balance).await
+    query_token_usage(
+        format!("{origin}/api/usage/token/"),
+        api_key,
+        parse_88api_balance,
+    )
+    .await
 }
 
 fn parse_88api_balance(body: &serde_json::Value) -> UsageResult {

@@ -688,8 +688,11 @@ mod tests {
     #[test]
     fn gemini_catalog_accepts_names_without_using_display_labels_on_other_routes() {
         let items = serde_json::json!([{"name":"models/gemini-a"},{"name":"gemini-b"}]);
-        assert_eq!(catalog_model_ids(Some(items.clone()),true), ["gemini-a","gemini-b"]);
-        assert_eq!(catalog_model_ids(Some(items),false), ["gemini-a"]);
+        assert_eq!(
+            catalog_model_ids(Some(items.clone()), true),
+            ["gemini-a", "gemini-b"]
+        );
+        assert_eq!(catalog_model_ids(Some(items), false), ["gemini-a"]);
     }
 
     #[test]

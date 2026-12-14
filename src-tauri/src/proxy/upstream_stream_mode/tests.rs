@@ -74,7 +74,10 @@ fn only_conversation_endpoints_are_rewritten() {
         &AppType::Gemini,
         "/v1beta/models/gemini-2.5-pro:countTokens"
     ));
-    assert!(!is_conversation_endpoint(&AppType::OpenCode, "/v1/messages"));
+    assert!(!is_conversation_endpoint(
+        &AppType::OpenCode,
+        "/v1/messages"
+    ));
 }
 
 #[test]

@@ -506,7 +506,8 @@ async fn handle_claude_transform(
                         tokio::spawn(async move {
                             log_usage(
                                 &state,
-                                &provider_id,false,
+                                &provider_id,
+                                false,
                                 app_type_str,
                                 &model,
                                 &request_model,
@@ -1319,14 +1320,16 @@ async fn handle_codex_xai_native_responses_rewrite(
                 let app_type_str = ctx.app_type_str;
                 tokio::spawn({
                     let state = state.clone();
-                    let fast = super::usage::codex_pricing::response_tier(&value).unwrap_or(ctx.requested_fast);
+                    let fast = super::usage::codex_pricing::response_tier(&value)
+                        .unwrap_or(ctx.requested_fast);
                     let provider_id = ctx.provider.id.clone();
                     let session_id = ctx.session_id.clone();
                     let latency_ms = ctx.latency_ms();
                     async move {
                         log_usage(
                             &state,
-                            &provider_id,fast,
+                            &provider_id,
+                            fast,
                             app_type_str,
                             &model,
                             &request_model,
@@ -1397,7 +1400,7 @@ async fn handle_codex_chat_to_responses_transform(
         let usage_collector = if usage_logging_enabled(state) {
             let state = state.clone();
             let requested_fast = ctx.requested_fast;
-        let provider_id = ctx.provider.id.clone();
+            let provider_id = ctx.provider.id.clone();
             let request_model = ctx.request_model.clone();
             // 接管/模型覆写场景的归因兜底：出站真值优先于客户端请求别名
             let fallback_model = ctx
@@ -1440,7 +1443,8 @@ async fn handle_codex_chat_to_responses_transform(
                     tokio::spawn(async move {
                         log_usage(
                             &state,
-                            &provider_id,fast,
+                            &provider_id,
+                            fast,
                             app_type_str,
                             &model,
                             &request_model,
@@ -1520,7 +1524,8 @@ async fn handle_codex_chat_to_responses_transform(
             ));
         }
     };
-    let fast = super::usage::codex_pricing::response_tier(&chat_response).unwrap_or(ctx.requested_fast);
+    let fast =
+        super::usage::codex_pricing::response_tier(&chat_response).unwrap_or(ctx.requested_fast);
     let responses_response = transform_codex_chat::chat_completion_to_response_with_context(
         chat_response,
         &tool_context,
@@ -1562,7 +1567,8 @@ async fn handle_codex_chat_to_responses_transform(
             async move {
                 log_usage(
                     &state,
-                    &provider_id,fast,
+                    &provider_id,
+                    fast,
                     app_type_str,
                     &model,
                     &request_model,
@@ -1728,7 +1734,8 @@ async fn handle_codex_anthropic_to_responses_transform(
             async move {
                 log_usage(
                     &state,
-                    &provider_id,fast,
+                    &provider_id,
+                    fast,
                     app_type_str,
                     &model,
                     &request_model,
@@ -1816,7 +1823,8 @@ fn build_codex_anthropic_sse_response(
                 tokio::spawn(async move {
                     log_usage(
                         &state,
-                        &provider_id,fast,
+                        &provider_id,
+                        fast,
                         app_type_str,
                         &model,
                         &request_model,
@@ -2885,7 +2893,8 @@ async fn log_usage(
     let dedup_scope = super::usage::parser::dedup_scope_for_app(app_type, provider_id);
     let request_id = usage.dedup_request_id(dedup_scope);
 
-    let multiplier = super::usage::codex_pricing::proxy_multiplier(app_type, pricing_model, fast, multiplier);
+    let multiplier =
+        super::usage::codex_pricing::proxy_multiplier(app_type, pricing_model, fast, multiplier);
     if let Err(e) = logger.log_with_calculation(
         request_id,
         provider_id.to_string(),

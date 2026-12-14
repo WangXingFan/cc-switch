@@ -48,7 +48,10 @@ pub(crate) fn projection(provider: &Provider) -> Result<GeminiProjection, AppErr
     if !official {
         validate_gemini_settings_strict(&provider.settings_config)?;
     }
-    Ok(GeminiProjection::of(&provider.direct_settings("env", "GEMINI_API_KEY"), official))
+    Ok(GeminiProjection::of(
+        &provider.direct_settings("env", "GEMINI_API_KEY"),
+        official,
+    ))
 }
 
 /// 切到 `target`：同一个操作里写 live、再把当前供应商改成它。

@@ -593,10 +593,17 @@ impl CodexSyncPass {
             })
             .and_then(|rows| rows.collect::<Result<HashMap<_, _>, _>>())
             .map_err(|e| AppError::Database(format!("预载同步游标失败: {e}")))?;
-        let mut stmt = conn.prepare("SELECT file_path, last_byte_offset, parser_state FROM session_log_sync")?;
+        let mut stmt =
+            conn.prepare("SELECT file_path, last_byte_offset, parser_state FROM session_log_sync")?;
         let byte_offsets = stmt
             .query_map([], |row| {
-                Ok((row.get::<_, String>(0)?, (row.get::<_, Option<i64>>(1)?, row.get::<_, Option<String>>(2)?)))
+                Ok((
+                    row.get::<_, String>(0)?,
+                    (
+                        row.get::<_, Option<i64>>(1)?,
+                        row.get::<_, Option<String>>(2)?,
+                    ),
+                ))
             })?
             .collect::<Result<HashMap<_, _>, _>>()?;
         Ok(Self {
@@ -1010,10 +1017,14 @@ fn parse_codex_file(
                 let Some(payload) = value.get("payload") else {
                     continue;
                 };
-                if payload.get("type").and_then(serde_json::Value::as_str) == Some("thread_settings_applied") {
+                if payload.get("type").and_then(serde_json::Value::as_str)
+                    == Some("thread_settings_applied")
+                {
                     if let Some(settings) = payload.get("thread_settings") {
                         current_fast = codex_pricing::snapshot_fast(settings);
-                        if let Some(model) = settings.get("model").and_then(serde_json::Value::as_str) {
+                        if let Some(model) =
+                            settings.get("model").and_then(serde_json::Value::as_str)
+                        {
                             current_model = normalize_codex_model(model);
                         }
                     }
@@ -1642,7 +1653,9 @@ fn insert_codex_session_entry_on_conn(
 
     // 计算费用
     let usage = codex_usage(delta, model);
-    let pricing = pricing_cache.entry(model.to_string()).or_insert_with(|| find_codex_pricing(conn, model));
+    let pricing = pricing_cache
+        .entry(model.to_string())
+        .or_insert_with(|| find_codex_pricing(conn, model));
     let [input_cost, output_cost, cache_read_cost, cache_creation_cost, total_cost] =
         codex_costs(&usage, model, pricing, multiplier);
 
@@ -1699,10 +1712,24 @@ fn codex_usage(delta: &DeltaTokens, model: &str) -> TokenUsage {
     }
 }
 
-fn cost_columns(app: &str, usage: &TokenUsage, pricing: Option<&ModelPricing>, multiplier: Decimal) -> [String; 5] {
-    let Some(price) = pricing else {return std::array::from_fn(|_| "0".to_owned());};
+fn cost_columns(
+    app: &str,
+    usage: &TokenUsage,
+    pricing: Option<&ModelPricing>,
+    multiplier: Decimal,
+) -> [String; 5] {
+    let Some(price) = pricing else {
+        return std::array::from_fn(|_| "0".to_owned());
+    };
     let cost = CostCalculator::calculate_for_app(app, usage, price, multiplier);
-    [cost.input_cost, cost.output_cost, cost.cache_read_cost, cost.cache_creation_cost, cost.total_cost].map(|amount| amount.to_string())
+    [
+        cost.input_cost,
+        cost.output_cost,
+        cost.cache_read_cost,
+        cost.cache_creation_cost,
+        cost.total_cost,
+    ]
+    .map(|amount| amount.to_string())
 }
 
 fn codex_costs(

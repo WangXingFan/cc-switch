@@ -29,6 +29,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { cn } from "@/lib/utils";
 import { TEMPLATE_TYPES, PROVIDER_TYPES } from "@/config/constants";
 import {
+  API88_URL,
   CODING_PLAN_PROVIDERS,
   detectCodingPlanProvider,
 } from "@/config/codingPlanProviders";
@@ -152,7 +153,7 @@ const BALANCE_PROVIDERS = [
   },
   { id: "openrouter", label: "OpenRouter", pattern: /openrouter\.ai/i },
   { id: "novita", label: "Novita AI", pattern: /api\.novita\.ai/i },
-  { id: "88api", label: "88API", pattern: /^https:\/\/(?:[a-z0-9-]+\.)*88api\.(ai|net)\.?(?::\d+)?(?:\/|$)/i },
+  { id: "88api", label: "88API", pattern: API88_URL },
 ] as const;
 
 /** 根据 Base URL 自动检测余额查询供应商 */

@@ -22,7 +22,14 @@ pub struct McpDiscoveryResult {
     pub failed_apps: Vec<String>,
 }
 
-const MCP_IMPORT_APPS: [AppType; 6] = [AppType::Claude, AppType::Codex, AppType::Gemini, AppType::GrokBuild, AppType::OpenCode, AppType::Hermes];
+const MCP_IMPORT_APPS: [AppType; 6] = [
+    AppType::Claude,
+    AppType::Codex,
+    AppType::Gemini,
+    AppType::GrokBuild,
+    AppType::OpenCode,
+    AppType::Hermes,
+];
 
 /// MCP 相关业务逻辑（v3.7.0 统一结构）
 pub struct McpService;
@@ -68,7 +75,7 @@ impl McpService {
             AppType::GrokBuild => mcp::import_from_grokbuild,
             AppType::OpenCode => mcp::import_from_opencode,
             AppType::Hermes => mcp::import_from_hermes,
-            _ => return Ok(IndexMap::new()),
+            _ => return Ok(HashMap::new()),
         };
         // 这几个读取器只填内存里的临时结构，不碰原生文件和数据库
         let mut config = MultiAppConfig::default();
@@ -359,7 +366,11 @@ impl McpService {
         Ok(())
     }
 
-    fn import_from_app(state: &AppState, app: &AppType, selection: Option<&HashSet<String>>) -> Result<usize, AppError> {
+    fn import_from_app(
+        state: &AppState,
+        app: &AppType,
+        selection: Option<&HashSet<String>>,
+    ) -> Result<usize, AppError> {
         let servers = Self::read_from_app(app)?;
         let existing = state.db.get_all_mcp_servers()?;
         let mut added = 0;
@@ -402,7 +413,6 @@ impl McpService {
     pub fn import_from_hermes(state: &AppState) -> Result<usize, AppError> {
         Self::import_from_app(state, &AppType::Hermes, None)
     }
-
 
     /// 从所有支持 MCP 的应用导入服务器，返回新导入的数量。
     ///

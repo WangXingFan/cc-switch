@@ -1362,7 +1362,6 @@ impl RequestForwarder {
         adapter: &dyn ProviderAdapter,
         override_key: Option<&str>,
     ) -> Result<(ProxyResponse, Option<String>, Option<String>), ProxyError> {
-
         // 卡片选了上游流式模式（#10139、#8884）：在任何协议转换之前改 `stream`
         // （Gemini CLI 改端点），成功响应在下方还原成客户端要的形态。
         let stream_mode = UpstreamStreamMode::for_provider(provider)
@@ -1372,8 +1371,12 @@ impl RequestForwarder {
         let stream_mode_endpoint;
         let endpoint: &str = match stream_mode {
             Some(mode) => {
-                stream_mode_endpoint =
-                    upstream_stream_mode::rewrite_request(mode, app_type, endpoint, rewritten.insert(body.clone()));
+                stream_mode_endpoint = upstream_stream_mode::rewrite_request(
+                    mode,
+                    app_type,
+                    endpoint,
+                    rewritten.insert(body.clone()),
+                );
                 &stream_mode_endpoint
             }
             None => endpoint,
@@ -1456,7 +1459,12 @@ impl RequestForwarder {
                         "Codex official route requires a bearer token".to_string(),
                     )
                 })?;
-                super::codex_quota_protection::admit(token, headers, body.get("model").and_then(Value::as_str)).await?;
+                super::codex_quota_protection::admit(
+                    token,
+                    headers,
+                    body.get("model").and_then(Value::as_str),
+                )
+                .await?;
                 quota_token = Some(token);
             }
         }
@@ -1970,7 +1978,8 @@ impl RequestForwarder {
             stream_mode_wire(
                 app_type,
                 resolved_claude_api_format.as_deref(),
-                codex_responses_to_chat, codex_responses_to_anthropic,
+                codex_responses_to_chat,
+                codex_responses_to_anthropic,
                 &effective_endpoint,
             )
         });
@@ -2670,7 +2679,12 @@ impl RequestForwarder {
         // Official responses (errors included) carry the account's usage headers;
         // they feed the next request's quota check without an extra lookup.
         if let Some(token) = quota_token {
-            super::codex_quota_protection::observe_response(token, headers, body.get("model").and_then(Value::as_str), response.headers());
+            super::codex_quota_protection::observe_response(
+                token,
+                headers,
+                body.get("model").and_then(Value::as_str),
+                response.headers(),
+            );
         }
 
         // 检查响应状态
@@ -2705,7 +2719,13 @@ impl RequestForwarder {
                 }
             }
             if let Some(wire) = stream_mode_wire {
-                response = upstream_stream_mode::restore_client_shape(response, client_streaming, wire, Some(self.non_streaming_timeout)).await?;
+                response = upstream_stream_mode::restore_client_shape(
+                    response,
+                    client_streaming,
+                    wire,
+                    Some(self.non_streaming_timeout),
+                )
+                .await?;
             }
             Ok((response, resolved_claude_api_format, outbound_model))
         } else {
@@ -3125,14 +3145,19 @@ fn extract_error_message(error: &ProxyError) -> Option<String> {
 fn stream_mode_wire(
     app_type: &AppType,
     resolved_claude_api_format: Option<&str>,
-    to_chat: bool, to_anthropic: bool,
+    to_chat: bool,
+    to_anthropic: bool,
     effective_endpoint: &str,
 ) -> Option<UpstreamWire> {
     if let Some(api_format) = resolved_claude_api_format {
         return UpstreamWire::from_claude_api_format(api_format);
     }
-    if to_chat { return Some(UpstreamWire::OpenAiChat); }
-    if to_anthropic { return Some(UpstreamWire::AnthropicMessages); }
+    if to_chat {
+        return Some(UpstreamWire::OpenAiChat);
+    }
+    if to_anthropic {
+        return Some(UpstreamWire::AnthropicMessages);
+    }
     match app_type {
         AppType::Gemini => Some(UpstreamWire::GeminiNative),
         AppType::Codex | AppType::GrokBuild

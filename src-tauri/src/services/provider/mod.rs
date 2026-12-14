@@ -5618,7 +5618,9 @@ impl ProviderService {
         let app_type = AppType::OpenCode;
         state.db.save_provider(app_type.as_str(), provider)?;
         // 记下本次写入后的行：回滚前再读一次，两行不一致就是有并发更新落在我们的写入之后。
-        let written = state.db.get_provider_by_id(&provider.id, app_type.as_str())?;
+        let written = state
+            .db
+            .get_provider_by_id(&provider.id, app_type.as_str())?;
         if !live_config_managed {
             return Ok(true);
         }

@@ -260,24 +260,24 @@ pub fn set_mcp_server(id: &str, config: Value) -> Result<(), AppError> {
     let path = get_opencode_config_path();
     let mut full_config = read_opencode_config_from_path(&path)?;
 
-        if native_mcp_servers(&full_config).is_some() {
-            let mcp = &mut full_config["mcp"];
-            // A flat entry of the same name would be shadowed and flagged as a conflict.
-            if !mcp.get(id).is_some_and(|v| is_mcp_reserved_key(id, v)) {
-                if let Some(mcp) = mcp.as_object_mut() {
-                    mcp.remove(id);
-                }
+    if native_mcp_servers(&full_config).is_some() {
+        let mcp = &mut full_config["mcp"];
+        // A flat entry of the same name would be shadowed and flagged as a conflict.
+        if !mcp.get(id).is_some_and(|v| is_mcp_reserved_key(id, v)) {
+            if let Some(mcp) = mcp.as_object_mut() {
+                mcp.remove(id);
             }
-            let mut config = config;
-            // v2 has `disabled` instead of v1's `enabled`; an enabled server needs neither.
-            if let Some(obj) = config.as_object_mut() {
-                if obj.get("enabled") == Some(&Value::Bool(true)) {
-                    obj.remove("enabled");
-                }
-            }
-            mcp["servers"][id] = config;
-            return write_opencode_config_to_path_with_contents(&path, &full_config).map(|_| ());
         }
+        let mut config = config;
+        // v2 has `disabled` instead of v1's `enabled`; an enabled server needs neither.
+        if let Some(obj) = config.as_object_mut() {
+            if obj.get("enabled") == Some(&Value::Bool(true)) {
+                obj.remove("enabled");
+            }
+        }
+        mcp["servers"][id] = config;
+        return write_opencode_config_to_path_with_contents(&path, &full_config).map(|_| ());
+    }
     if !full_config.get("mcp").is_some_and(Value::is_object) {
         if full_config.get("mcp").is_some() {
             log::warn!("opencode.json 的 mcp 不是对象，已重置为空对象");

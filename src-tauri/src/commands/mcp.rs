@@ -204,7 +204,10 @@ pub async fn toggle_mcp_app(
 /// 从所有应用导入 MCP 服务器（复用已有的导入逻辑）。
 /// 传 `ids` 时只导入这些名字（MCP 页勾选导入），不传时导入全部。
 #[tauri::command]
-pub async fn import_mcp_from_apps(state: State<'_, AppState>, ids: Option<std::collections::HashSet<String>>) -> Result<usize, String> {
+pub async fn import_mcp_from_apps(
+    state: State<'_, AppState>,
+    ids: Option<std::collections::HashSet<String>>,
+) -> Result<usize, String> {
     McpService::import_selected(&state, ids.as_ref()).map_err(|e| e.to_string())
 }
 
