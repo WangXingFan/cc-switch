@@ -500,6 +500,7 @@ export function CodexFormFields({
     catalogModels.length > 0 ||
     apiFormat === "openai_responses" ||
     isAnthropicFormat ||
+    isGeminiNativeFormat ||
     supportsThinking ||
     supportsEffort ||
     promptCacheRouting !== "auto" ||
@@ -649,6 +650,7 @@ export function CodexFormFields({
     codexBaseUrl,
     modelFetchApiKey,
     isFullUrl,
+    isGeminiNativeFormat,
     customUserAgent,
     isXaiOauthPreset,
     isXaiOauthAuthenticated,
@@ -976,6 +978,7 @@ export function CodexFormFields({
                           defaultValue: "Responses（原生）",
                         })}
                       </SelectItem>
+                      <SelectItem value="gemini_native">Gemini Native (generateContent)</SelectItem>
                       <SelectItem value="anthropic">
                         {t("codexConfig.upstreamFormatAnthropic", {
                           defaultValue: "Anthropic Messages（需开启路由）",

@@ -80,6 +80,13 @@ export const CODING_PLAN_PROVIDERS: readonly CodingPlanProviderEntry[] = [
     label: "OpenCode Go",
     pattern: /opencode\.ai\/zen\/go/i,
   },
+  {
+    // OpenKodo（GET https://api.openkodo.ai/api/plugin/usage，Bearer 推理 Key）。
+    // 旧域名 api.openkodo.dev 仍在服务，同一套账号。
+    id: "openkodo",
+    label: "OpenKodo",
+    pattern: urlHostPattern(String.raw`api\.openkodo\.(?:ai|dev)`),
+  },
 ] as const;
 
 /** 根据 Base URL 自动检测 Coding Plan 供应商；未命中返回 null */

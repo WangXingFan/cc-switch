@@ -1407,6 +1407,8 @@ impl RequestForwarder {
         // catalog matching and to the transform's own strip+beta detection).
         let codex_responses_to_chat = matches!(app_type, AppType::Codex | AppType::GrokBuild)
             && super::providers::should_convert_codex_responses_to_chat(provider, endpoint);
+        let codex_responses_to_gemini_native = matches!(app_type, AppType::Codex | AppType::GrokBuild)
+            && super::providers::should_convert_codex_responses_to_gemini_native(provider, endpoint);
         let codex_responses_to_anthropic = matches!(app_type, AppType::Codex | AppType::GrokBuild)
             && super::providers::should_convert_codex_responses_to_anthropic(provider, endpoint);
         let codex_official_auth_passthrough = matches!(app_type, AppType::Codex)
@@ -1487,7 +1489,7 @@ impl RequestForwarder {
         // Grok Build exposes a stable client-side model profile in config.toml.
         // Route requests to the provider's real upstream model before applying
         // the optional Responses -> Chat/Anthropic bridge.
-        if matches!(app_type, AppType::GrokBuild) {
+        if codex_responses_to_gemini_native || matches!(app_type, AppType::GrokBuild) {
             super::providers::apply_codex_upstream_model(provider, &mut mapped_body);
         }
 
@@ -1675,6 +1677,9 @@ impl RequestForwarder {
         // anthropic-beta / x-app / system prompt first line). Defaulting to off
         // avoids leaking the Claude Code fingerprint and identity prompt to
         // general-purpose gateways.
+        if codex_responses_to_gemini_native && split_endpoint_and_query(endpoint).0.ends_with("/compact") {
+            super::providers::transform_codex_gemini::prepare_standalone_compaction(&mut mapped_body)?;
+        }
         let codex_impersonate_claude_code = codex_responses_to_anthropic
             && provider
                 .meta
@@ -1685,6 +1690,8 @@ impl RequestForwarder {
             rewrite_codex_responses_endpoint_to_chat(endpoint)
         } else if codex_responses_to_anthropic {
             rewrite_codex_responses_endpoint_to_anthropic(endpoint)
+        } else if codex_responses_to_gemini_native {
+            rewrite_codex_responses_endpoint_to_gemini_native(endpoint, &mapped_body)
         } else if needs_transform && adapter.name() == "Claude" {
             let api_format = resolved_claude_api_format
                 .as_deref()
@@ -1714,7 +1721,9 @@ impl RequestForwarder {
             .then(|| CodexStandaloneEndpoint::from_effective_endpoint(&effective_endpoint))
             .flatten();
 
-        let url = if matches!(resolved_claude_api_format.as_deref(), Some("gemini_native")) {
+        let url = if matches!(resolved_claude_api_format.as_deref(), Some("gemini_native"))
+            || codex_responses_to_gemini_native
+        {
             super::gemini_url::resolve_gemini_native_url(
                 &base_url,
                 &effective_endpoint,
@@ -1852,6 +1861,14 @@ impl RequestForwarder {
                 &codex_anthropic_cache_config(&self.optimizer_config),
             );
             anthropic_body
+        } else if codex_responses_to_gemini_native {
+            super::providers::transform_codex_gemini::responses_request_to_gemini_with_shadow(
+                mapped_body,
+                Some(self.gemini_shadow.as_ref()),
+                Some(&provider.id),
+                self.session_client_provided
+                    .then_some(self.session_id.as_str()),
+            )?
         } else if needs_transform {
             if adapter.name() == "Claude" {
                 let api_format = resolved_claude_api_format
@@ -1888,7 +1905,7 @@ impl RequestForwarder {
         // xAI request rewrites (schema, agent_message, unknown models).
         if matches!(app_type, AppType::Codex | AppType::GrokBuild)
             && !codex_responses_to_chat
-            && !codex_responses_to_anthropic
+            && !codex_responses_to_anthropic && !codex_responses_to_gemini_native
             && super::providers::provider_needs_responses_namespace_flatten(provider)
         {
             if super::providers::transform_codex_responses_namespace::flatten_request_namespaces(
@@ -1972,9 +1989,11 @@ impl RequestForwarder {
         let force_identity_encoding = needs_transform
             || codex_responses_to_chat
             || codex_responses_to_anthropic
+            || codex_responses_to_gemini_native
             || request_is_streaming
             || stream_mode.is_some();
         let stream_mode_wire = stream_mode.and_then(|_| {
+            if codex_responses_to_gemini_native { return Some(UpstreamWire::GeminiNative); }
             stream_mode_wire(
                 app_type,
                 resolved_claude_api_format.as_deref(),
@@ -2390,7 +2409,7 @@ impl RequestForwarder {
             // can defeat strict gateway fingerprint checks.
             // The full set lives in `is_codex_client_fingerprint_header` so it stays in one
             // place. (HeaderName is lowercased by the http crate, so a direct match is safe.)
-            if codex_responses_to_anthropic && is_codex_client_fingerprint_header(key_str) {
+            if (codex_responses_to_anthropic || codex_responses_to_gemini_native) && is_codex_client_fingerprint_header(key_str) {
                 continue;
             }
 
@@ -2734,7 +2753,10 @@ impl RequestForwarder {
             // 自动解压 feature，这里拿到的是原始字节；不解压的话，压缩过的错误体会
             // 在 from_utf8 处变成非 UTF-8 而被丢弃，隐藏掉上游的限流/鉴权等详情。
             let encoding = get_content_encoding(response.headers());
-            let raw = response.bytes_with_limit(MAX_RESPONSE_BODY_BYTES).await?;
+            let raw = match tokio::time::timeout(std::time::Duration::from_secs(10), response.bytes_with_limit(MAX_RESPONSE_BODY_BYTES)).await {
+                Ok(body) => body?,
+                Err(_) => return Err(ProxyError::UpstreamError { status: status_code, body: None }),
+            };
             let decoded = match encoding {
                 Some(encoding) => {
                     match decompress_body_with_limit(&encoding, &raw, MAX_RESPONSE_BODY_BYTES) {
@@ -2812,9 +2834,7 @@ impl RequestForwarder {
         };
 
         if let Some(message) = codex_anthropic_error_envelope_message(&decoded) {
-            return Err(ProxyError::TransformError(format!(
-                "Anthropic upstream returned a 2xx error envelope: {message}"
-            )));
+            return Err(semantic_upstream_error(&message));
         }
 
         Ok(ProxyResponse::buffered(status, headers, raw))
@@ -2839,9 +2859,7 @@ impl RequestForwarder {
         };
 
         if let Some(message) = responses_error_envelope_message(&decoded) {
-            return Err(ProxyError::TransformError(format!(
-                "Responses upstream returned a 2xx failure: {message}"
-            )));
+            return Err(semantic_upstream_error(&message));
         }
 
         Ok(ProxyResponse::buffered(status, headers, raw))
@@ -3313,6 +3331,36 @@ fn is_claude_messages_path(path: &str) -> bool {
     matches!(path, "/v1/messages" | "/claude/v1/messages")
 }
 
+/// Rewrite Codex's `/responses` (and variants) to Gemini Native's
+/// `/v1beta/models/{model}:generateContent` or `:streamGenerateContent?alt=sse`.
+fn rewrite_codex_responses_endpoint_to_gemini_native(
+    endpoint: &str,
+    body: &Value,
+) -> (String, Option<String>) {
+    let (_path, query) = split_endpoint_and_query(endpoint);
+    let passthrough_query = query.map(ToString::to_string);
+    let model =
+        crate::proxy::providers::transform_gemini::extract_gemini_model(body).unwrap_or("unknown");
+    let model = crate::proxy::gemini_url::normalize_gemini_model_id(model);
+    let is_stream = body
+        .get("stream")
+        .and_then(|value| value.as_bool())
+        .unwrap_or(false);
+    let target_path = if is_stream {
+        format!("/v1beta/models/{model}:streamGenerateContent")
+    } else {
+        format!("/v1beta/models/{model}:generateContent")
+    };
+    let rewritten_query =
+        merge_query_params(passthrough_query.as_deref(), is_stream.then_some("alt=sse"));
+    let rewritten = match rewritten_query.as_deref() {
+        Some(query) if !query.is_empty() => format!("{target_path}?{query}"),
+        _ => target_path,
+    };
+
+    (rewritten, rewritten_query)
+}
+
 fn rewrite_codex_responses_endpoint_to_chat(endpoint: &str) -> (String, Option<String>) {
     let (_path, query) = split_endpoint_and_query(endpoint);
     let passthrough_query = query.map(ToString::to_string);
@@ -3401,6 +3449,33 @@ fn is_codex_client_fingerprint_header(key_str: &str) -> bool {
         || key_str.starts_with("x-codex-")
 }
 
+struct UpstreamFailureEnvelope {
+    error_type: String,
+    message: String,
+}
+
+/// An upstream failure envelope on a 2xx success path is an upstream failure,
+/// not a local conversion defect: the response transformer never produced a
+/// wrong payload — the upstream itself reported the failure. Carry the original
+/// `type` and message in a 502 so clients see a retryable upstream error with
+/// the upstream's own wording, instead of a 422 "格式转换错误" that hides the
+/// real cause (#7581). 502 stays in the retryable status bucket of
+/// `categorize_proxy_error`, so ordinary failover is unchanged.
+///
+/// Check `opaque_rejection_before_output` first: a rejection of the request's
+/// own encrypted state has to stay a 400 so it is rectified and retried (#9424).
+fn upstream_failure_on_success_path(envelope: &UpstreamFailureEnvelope) -> ProxyError {
+    ProxyError::UpstreamError {
+        status: http::StatusCode::BAD_GATEWAY.as_u16(),
+        body: Some(
+            serde_json::json!({
+                "error": { "type": envelope.error_type, "message": envelope.message }
+            })
+            .to_string(),
+        ),
+    }
+}
+
 fn codex_anthropic_error_envelope_message(body: &[u8]) -> Option<String> {
     let value: Value = serde_json::from_slice(body).ok()?;
     if value.get("type").and_then(Value::as_str) != Some("error") && value.get("error").is_none() {
@@ -3417,6 +3492,10 @@ fn codex_anthropic_error_envelope_message(body: &[u8]) -> Option<String> {
     Some(format!("{error_type}: {message}"))
 }
 
+fn semantic_upstream_error(text: &str) -> ProxyError {
+ let (kind, msg) = text.split_once(": ").unwrap_or(("upstream_error", text));
+ upstream_failure_on_success_path(&UpstreamFailureEnvelope {error_type:kind.to_string(),message:msg.to_string()})
+}
 fn responses_error_envelope_message(body: &[u8]) -> Option<String> {
     let value: Value = serde_json::from_slice(body).ok()?;
     let status = value.get("status").and_then(Value::as_str);
@@ -3430,7 +3509,8 @@ fn responses_error_envelope_message(body: &[u8]) -> Option<String> {
         .get("type")
         .and_then(Value::as_str)
         .or_else(|| error.get("code").and_then(Value::as_str))
-        .unwrap_or_else(|| status.unwrap_or("error"));
+        .unwrap_or(status.unwrap_or("error"))
+        .to_string();
     let message = error
         .get("message")
         .and_then(Value::as_str)
@@ -3439,7 +3519,8 @@ fn responses_error_envelope_message(body: &[u8]) -> Option<String> {
         .unwrap_or(match status {
             Some("cancelled") => "response generation was cancelled",
             _ => "response generation failed",
-        });
+        })
+        .to_string();
     Some(format!("{error_type}: {message}"))
 }
 
@@ -3466,9 +3547,7 @@ fn inspect_responses_json_document(buffer: &str) -> Option<Result<(), ProxyError
     }
     let _: Value = serde_json::from_str(trimmed).ok()?;
     if let Some(message) = responses_error_envelope_message(trimmed.as_bytes()) {
-        return Some(Err(ProxyError::TransformError(format!(
-            "Responses upstream returned a 2xx failure: {message}"
-        ))));
+        return Some(Err(semantic_upstream_error(&message)));
     }
     Some(Ok(()))
 }
@@ -3510,16 +3589,21 @@ fn inspect_responses_start_event(block: &str) -> Option<Result<(), ProxyError>> 
             .get("message")
             .and_then(Value::as_str)
             .or_else(|| error.as_str())
-            .unwrap_or("Responses upstream failed before output");
+            .unwrap_or("Responses upstream failed before output")
+            .to_string();
         let error_type = error
             .get("type")
             .and_then(Value::as_str)
             .or_else(|| error.get("code").and_then(Value::as_str))
             .or_else(|| response.get("status").and_then(Value::as_str))
-            .unwrap_or("upstream_error");
-        return Some(Err(ProxyError::TransformError(format!(
-            "Responses upstream {error_type}: {message}"
-        ))));
+            .unwrap_or("upstream_error")
+            .to_string();
+        return Some(Err(upstream_failure_on_success_path(
+            &UpstreamFailureEnvelope {
+                error_type,
+                message,
+            },
+        )));
     }
 
     match event {
@@ -3529,15 +3613,20 @@ fn inspect_responses_start_event(block: &str) -> Option<Result<(), ProxyError>> 
                 .get("message")
                 .and_then(Value::as_str)
                 .or_else(|| error.as_str())
-                .unwrap_or("Responses upstream emitted an error before output");
+                .unwrap_or("Responses upstream emitted an error before output")
+                .to_string();
             let error_type = error
                 .get("type")
                 .and_then(Value::as_str)
                 .or_else(|| error.get("code").and_then(Value::as_str))
-                .unwrap_or("upstream_error");
-            Some(Err(ProxyError::TransformError(format!(
-                "Responses upstream {error_type}: {message}"
-            ))))
+                .unwrap_or("upstream_error")
+                .to_string();
+            Some(Err(upstream_failure_on_success_path(
+                &UpstreamFailureEnvelope {
+                    error_type,
+                    message,
+                },
+            )))
         }
         "response.created" | "response.in_progress" | "response.queued" => None,
         "" => None,
@@ -4963,7 +5052,7 @@ mod tests {
         );
         assert!(matches!(
             inspect_responses_start_event(failed),
-            Some(Err(ProxyError::TransformError(message))) if message.contains("boom")
+            Some(Err(ProxyError::UpstreamError { status: 502, body: Some(message) })) if message.contains("boom")
         ));
 
         let delta = concat!(

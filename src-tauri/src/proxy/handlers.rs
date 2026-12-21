@@ -182,7 +182,7 @@ async fn handle_messages_for_app(
         .map_err(|e| ProxyError::Internal(format!("Failed to read request body: {e}")))?
         .to_bytes();
     let body: Value = serde_json::from_slice(&body_bytes)
-        .map_err(|e| ProxyError::Internal(format!("Failed to parse request body: {e}")))?;
+        .map_err(|e| ProxyError::InvalidRequest(format!("Failed to parse request body: {e}")))?;
 
     let mut ctx =
         RequestContext::new(&state, &body, &headers, app_type.clone(), tag, app_type_str).await?;
@@ -318,6 +318,7 @@ struct ClaudeUsageLog {
     model: String,
     request_model: String,
     outbound_model: String,
+    reasoning_effort: Option<String>,
     app_type: &'static str,
     provider_id: String,
     session_id: String,
@@ -347,6 +348,7 @@ fn prepare_claude_usage_log(
     Some(ClaudeUsageLog {
         model,
         request_model: ctx.request_model.clone(),
+        reasoning_effort: ctx.reasoning_effort.clone(),
         outbound_model: ctx
             .outbound_model
             .clone()
@@ -370,6 +372,7 @@ async fn write_claude_usage_log(state: &ProxyState, log: ClaudeUsageLog) {
         &log.model,
         &log.request_model,
         &log.outbound_model,
+        log.reasoning_effort.as_deref(),
         log.usage,
         log.latency_ms,
         None,
@@ -473,6 +476,7 @@ async fn handle_claude_transform(
             let state = state.clone();
             let provider_id = ctx.provider.id.clone();
             let request_model = ctx.request_model.clone();
+            let reasoning_effort = ctx.reasoning_effort.clone();
             // 上游/转换层未回显模型时，优先用映射后的出站模型兜底（路由接管真值），
             // 其次才是客户端请求别名。空字符串视为缺失（转换器对无回显上游会合成 ""）。
             let fallback_model = ctx
@@ -501,6 +505,7 @@ async fn handle_claude_transform(
                         let provider_id = provider_id.clone();
                         let session_id = session_id.clone();
                         let request_model = request_model.clone();
+                        let reasoning_effort = reasoning_effort.clone();
                         let outbound_model = fallback_model.clone();
 
                         tokio::spawn(async move {
@@ -512,6 +517,7 @@ async fn handle_claude_transform(
                                 &model,
                                 &request_model,
                                 &outbound_model,
+                                reasoning_effort.as_deref(),
                                 usage,
                                 latency_ms,
                                 first_token_ms,
@@ -819,7 +825,7 @@ pub async fn handle_chat_completions(
         .to_bytes();
     let body_bytes = decode_codex_request_body(&mut headers, body_bytes)?;
     let body: Value = serde_json::from_slice(&body_bytes)
-        .map_err(|e| ProxyError::Internal(format!("Failed to parse request body: {e}")))?;
+        .map_err(|e| ProxyError::InvalidRequest(format!("Failed to parse request body: {e}")))?;
 
     let mut ctx =
         RequestContext::new(&state, &body, &headers, AppType::Codex, "Codex", "codex").await?;
@@ -909,7 +915,7 @@ async fn handle_responses_for_app(
         .to_bytes();
     let body_bytes = decode_codex_request_body(&mut headers, body_bytes)?;
     let body: Value = serde_json::from_slice(&body_bytes)
-        .map_err(|e| ProxyError::Internal(format!("Failed to parse request body: {e}")))?;
+        .map_err(|e| ProxyError::InvalidRequest(format!("Failed to parse request body: {e}")))?;
 
     let mut ctx =
         RequestContext::new(&state, &body, &headers, app_type.clone(), tag, app_type_str).await?;
@@ -953,9 +959,14 @@ async fn handle_responses_for_app(
     ctx.provider = result.provider;
     let response = result.response;
 
-    if super::providers::should_convert_codex_responses_to_anthropic(&ctx.provider, &endpoint) {
-        return handle_codex_anthropic_to_responses_transform(
-            response,
+    let gemini = super::providers::should_convert_codex_responses_to_gemini_native(&ctx.provider, &endpoint);
+    if gemini || super::providers::should_convert_codex_responses_to_anthropic(&ctx.provider, &endpoint) {
+        let mut codex_tool_context = codex_tool_context;
+        if gemini && endpoint.split('?').next().is_some_and(|path| path.ends_with("/compact")) {
+            codex_tool_context.mark_compaction_request();
+        }
+        return handle_codex_converted_response(
+            gemini, response,
             &ctx,
             &state,
             is_stream,
@@ -1136,7 +1147,7 @@ async fn handle_responses_compact_for_app(
         .to_bytes();
     let body_bytes = decode_codex_request_body(&mut headers, body_bytes)?;
     let body: Value = serde_json::from_slice(&body_bytes)
-        .map_err(|e| ProxyError::Internal(format!("Failed to parse request body: {e}")))?;
+        .map_err(|e| ProxyError::InvalidRequest(format!("Failed to parse request body: {e}")))?;
 
     let mut ctx =
         RequestContext::new(&state, &body, &headers, app_type.clone(), tag, app_type_str).await?;
@@ -1177,9 +1188,14 @@ async fn handle_responses_compact_for_app(
     ctx.provider = result.provider;
     let response = result.response;
 
-    if super::providers::should_convert_codex_responses_to_anthropic(&ctx.provider, &endpoint) {
-        return handle_codex_anthropic_to_responses_transform(
-            response,
+    let gemini = super::providers::should_convert_codex_responses_to_gemini_native(&ctx.provider, &endpoint);
+    if gemini || super::providers::should_convert_codex_responses_to_anthropic(&ctx.provider, &endpoint) {
+        let mut codex_tool_context = codex_tool_context;
+        if gemini && endpoint.split('?').next().is_some_and(|path| path.ends_with("/compact")) {
+            codex_tool_context.mark_compaction_request();
+        }
+        return handle_codex_converted_response(
+            gemini, response,
             &ctx,
             &state,
             is_stream,
@@ -1313,6 +1329,7 @@ async fn handle_codex_xai_native_responses_rewrite(
                     .or_else(|| ctx.outbound_model.clone())
                     .unwrap_or_else(|| ctx.request_model.clone());
                 let request_model = ctx.request_model.clone();
+                let reasoning_effort = ctx.reasoning_effort.clone();
                 let outbound_model = ctx
                     .outbound_model
                     .clone()
@@ -1334,6 +1351,7 @@ async fn handle_codex_xai_native_responses_rewrite(
                             &model,
                             &request_model,
                             &outbound_model,
+                            reasoning_effort.as_deref(),
                             usage,
                             latency_ms,
                             None,
@@ -1402,6 +1420,7 @@ async fn handle_codex_chat_to_responses_transform(
             let requested_fast = ctx.requested_fast;
             let provider_id = ctx.provider.id.clone();
             let request_model = ctx.request_model.clone();
+            let reasoning_effort = ctx.reasoning_effort.clone();
             // 接管/模型覆写场景的归因兜底：出站真值优先于客户端请求别名
             let fallback_model = ctx
                 .outbound_model
@@ -1437,6 +1456,7 @@ async fn handle_codex_chat_to_responses_transform(
                     let state = state.clone();
                     let provider_id = provider_id.clone();
                     let request_model = request_model.clone();
+                    let reasoning_effort = reasoning_effort.clone();
                     let outbound_model = fallback_model.clone();
                     let session_id = session_id.clone();
 
@@ -1449,6 +1469,7 @@ async fn handle_codex_chat_to_responses_transform(
                             &model,
                             &request_model,
                             &outbound_model,
+                            reasoning_effort.as_deref(),
                             usage,
                             latency_ms,
                             first_token_ms,
@@ -1554,6 +1575,7 @@ async fn handle_codex_chat_to_responses_transform(
             .or_else(|| ctx.outbound_model.clone())
             .unwrap_or_else(|| ctx.request_model.clone());
         let request_model = ctx.request_model.clone();
+        let reasoning_effort = ctx.reasoning_effort.clone();
         let outbound_model = ctx
             .outbound_model
             .clone()
@@ -1573,6 +1595,7 @@ async fn handle_codex_chat_to_responses_transform(
                     &model,
                     &request_model,
                     &outbound_model,
+                    reasoning_effort.as_deref(),
                     usage,
                     latency_ms,
                     None,
@@ -1620,7 +1643,8 @@ async fn handle_codex_chat_to_responses_transform(
 /// `handle_codex_chat_error_response` (whose extraction logic also works for
 /// Anthropic's `{"error":{type,message}}`). It does not involve codex_chat_history
 /// (tool ids round-trip natively through Anthropic).
-async fn handle_codex_anthropic_to_responses_transform(
+async fn handle_codex_converted_response(
+    gemini: bool,
     response: super::hyper_client::ProxyResponse,
     ctx: &RequestContext,
     state: &ProxyState,
@@ -1628,7 +1652,11 @@ async fn handle_codex_anthropic_to_responses_transform(
     connection_guard: Option<ActiveConnectionGuard>,
     codex_tool_context: transform_codex_chat::CodexToolContext,
 ) -> Result<axum::response::Response, ProxyError> {
+    use super::providers::{streaming_codex_gemini, transform_codex_gemini};
     let status = response.status();
+    let session = ctx.session_client_provided.then_some(ctx.session_id.as_str());
+    let provider = Some(ctx.provider.id.as_str());
+    let fallback = ctx.outbound_model.as_deref().or(Some(ctx.request_model.as_str()));
 
     if !status.is_success() {
         return handle_codex_chat_error_response(response, ctx, status).await;
@@ -1637,11 +1665,16 @@ async fn handle_codex_anthropic_to_responses_transform(
     // Preserve live streaming when the gateway marks SSE correctly or omits an
     // explicit JSON media type. Explicit JSON is buffered below so 2xx error
     // envelopes and gateways that ignore stream:true can be converted faithfully.
-    if response.is_sse() || (is_stream && !response.is_json()) {
+    if (response.is_sse() && !gemini) || (is_stream && !response.is_json()) {
+        if gemini {
+            let stream = streaming_codex_gemini::create_responses_sse_stream_from_gemini(
+                response.bytes_stream(), codex_tool_context, Some(state.gemini_shadow.clone()), provider.map(str::to_owned), session.map(str::to_owned), fallback.map(str::to_owned));
+            return build_codex_converted_sse_response(stream,ctx,state,status,connection_guard);
+        }
         let stream = response.bytes_stream();
         let sse_stream =
             create_responses_sse_stream_from_anthropic_with_context(stream, codex_tool_context);
-        return build_codex_anthropic_sse_response(
+        return build_codex_converted_sse_response(
             sse_stream,
             ctx,
             state,
@@ -1661,6 +1694,7 @@ async fn handle_codex_anthropic_to_responses_transform(
     let body_str = String::from_utf8_lossy(&body_bytes);
     let anthropic_response: Value = match serde_json::from_slice(&body_bytes) {
         Ok(value) => value,
+        Err(_) if gemini && body_looks_like_sse(&body_str) => transform_codex_gemini::gemini_sse_to_response_value(&body_str)?,
         // Fallback sniffing symmetric to the chat / claude side (#2234): when the
         // upstream returns an Anthropic SSE body with an unmarked Content-Type,
         // aggregate it back into a message before continuing the conversion.
@@ -1686,10 +1720,11 @@ async fn handle_codex_anthropic_to_responses_transform(
     };
 
     if is_stream {
-        let events =
-            responses_sse_events_from_anthropic_message(&anthropic_response, codex_tool_context);
+        let events = if gemini {
+            streaming_codex_gemini::responses_sse_events_from_gemini_response(anthropic_response, &codex_tool_context, Some(state.gemini_shadow.as_ref()),provider,session,fallback)?
+        } else { responses_sse_events_from_anthropic_message(&anthropic_response, codex_tool_context) };
         let sse_stream = futures::stream::iter(events.into_iter().map(Ok::<Bytes, std::io::Error>));
-        return build_codex_anthropic_sse_response(
+        return build_codex_converted_sse_response(
             sse_stream,
             ctx,
             state,
@@ -1699,15 +1734,16 @@ async fn handle_codex_anthropic_to_responses_transform(
     }
 
     let _connection_guard = connection_guard;
-    let responses_response =
-        transform_codex_anthropic::anthropic_response_to_responses_with_context(
+    let responses_response = if gemini {
+        transform_codex_gemini::gemini_response_to_responses_with_shadow(anthropic_response, &codex_tool_context, Some(state.gemini_shadow.as_ref()),provider,session,fallback)?
+    } else { transform_codex_anthropic::anthropic_response_to_responses_with_context(
             anthropic_response,
             &codex_tool_context,
         )
         .map_err(|e| {
             log::error!("[Codex] Failed to convert Anthropic response to Responses: {e}");
             e
-        })?;
+        })? };
 
     if let Some(usage) = TokenUsage::from_codex_response_auto(&responses_response)
         .filter(TokenUsage::has_billable_tokens)
@@ -1720,6 +1756,7 @@ async fn handle_codex_anthropic_to_responses_transform(
             .or_else(|| ctx.outbound_model.clone())
             .unwrap_or_else(|| ctx.request_model.clone());
         let request_model = ctx.request_model.clone();
+        let reasoning_effort = ctx.reasoning_effort.clone();
         let outbound_model = ctx
             .outbound_model
             .clone()
@@ -1740,6 +1777,7 @@ async fn handle_codex_anthropic_to_responses_transform(
                     &model,
                     &request_model,
                     &outbound_model,
+                    reasoning_effort.as_deref(),
                     usage,
                     latency_ms,
                     None,
@@ -1778,7 +1816,7 @@ async fn handle_codex_anthropic_to_responses_transform(
         })
 }
 
-fn build_codex_anthropic_sse_response(
+fn build_codex_converted_sse_response(
     sse_stream: impl futures::Stream<Item = Result<Bytes, std::io::Error>> + Send + 'static,
     ctx: &RequestContext,
     state: &ProxyState,
@@ -1790,6 +1828,7 @@ fn build_codex_anthropic_sse_response(
         let fast = ctx.requested_fast;
         let provider_id = ctx.provider.id.clone();
         let request_model = ctx.request_model.clone();
+        let reasoning_effort = ctx.reasoning_effort.clone();
         let fallback_model = ctx
             .outbound_model
             .clone()
@@ -1802,9 +1841,10 @@ fn build_codex_anthropic_sse_response(
             start_time,
             Some(codex_stream_usage_event_filter),
             move |events, first_token_ms| {
+                
                 let usage = TokenUsage::from_codex_stream_events_auto(&events).unwrap_or_default();
                 if !usage.has_billable_tokens() {
-                    log::debug!("[Codex] Anthropic streaming response usage is all-zero or missing, skipping usage recording");
+                    log::debug!("[Codex] Converted streaming response usage is all-zero or missing, skipping usage recording");
                     return;
                 }
                 let model = usage
@@ -1817,6 +1857,7 @@ fn build_codex_anthropic_sse_response(
                 let state = state.clone();
                 let provider_id = provider_id.clone();
                 let request_model = request_model.clone();
+                let reasoning_effort = reasoning_effort.clone();
                 let outbound_model = fallback_model.clone();
                 let session_id = session_id.clone();
 
@@ -1829,6 +1870,7 @@ fn build_codex_anthropic_sse_response(
                         &model,
                         &request_model,
                         &outbound_model,
+                        reasoning_effort.as_deref(),
                         usage,
                         latency_ms,
                         first_token_ms,
@@ -2153,7 +2195,7 @@ pub async fn handle_gemini(
         Value::Null
     } else {
         serde_json::from_slice(&body_bytes)
-            .map_err(|e| ProxyError::Internal(format!("Failed to parse request body: {e}")))?
+            .map_err(|e| ProxyError::InvalidRequest(format!("Failed to parse request body: {e}")))?
     };
 
     // Gemini 的模型名称在 URI 中
@@ -2867,6 +2909,7 @@ async fn log_usage(
     model: &str,
     request_model: &str,
     outbound_model: &str,
+    reasoning_effort: Option<&str>,
     usage: TokenUsage,
     latency_ms: u64,
     first_token_ms: Option<u64>,
@@ -2893,8 +2936,7 @@ async fn log_usage(
     let dedup_scope = super::usage::parser::dedup_scope_for_app(app_type, provider_id);
     let request_id = usage.dedup_request_id(dedup_scope);
 
-    let multiplier =
-        super::usage::codex_pricing::proxy_multiplier(app_type, pricing_model, fast, multiplier);
+    let logger = logger.with_reasoning_effort(reasoning_effort).with_fast(fast);
     if let Err(e) = logger.log_with_calculation(
         request_id,
         provider_id.to_string(),

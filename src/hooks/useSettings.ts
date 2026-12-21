@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -10,7 +10,11 @@ import {
   useSaveSettingsMutation,
 } from "@/lib/query";
 import type { Settings } from "@/types";
-import { useSettingsForm, type SettingsFormState } from "./useSettingsForm";
+import {
+  normalizeSettings,
+  useSettingsForm,
+  type SettingsFormState,
+} from "./useSettingsForm";
 import {
   useDirectorySettings,
   type DirectoryAppId,
@@ -81,10 +85,15 @@ export function useSettings(options?: UseSettingsOptions): UseSettingsResult {
     settings,
     isLoading: isFormLoading,
     initialLanguage,
+    readPersistedLanguage,
     updateSettings,
     resetSettings: resetForm,
     syncLanguage,
   } = useSettingsForm();
+  const normalizedServerSettings = useMemo(
+    () => (data ? normalizeSettings(data, readPersistedLanguage) : null),
+    [data, readPersistedLanguage],
+  );
 
   // 2️⃣ 目录管理
   const {
@@ -114,8 +123,37 @@ export function useSettings(options?: UseSettingsOptions): UseSettingsResult {
     setRequiresRestart,
   } = useSettingsMetadata({ enabled: loadMetadata });
 
+  // 队列从最近确认持久化的快照累加更新，副作用也基于最新持久化状态比较。
+  // 表单状态可能包含乐观更新，不能让未确认的值进入后续全量保存。
+  const settingsRef = useRef(settings);
+  const dataRef = useRef(data);
+  const lastSettingsPropRef = useRef(settings);
+  const lastDataPropRef = useRef(data);
+  const latestAutoSaveRef = useRef<Settings | null>(null);
+  const lastPersistedRef = useRef<Settings | null>(normalizedServerSettings);
+  const inFlightAutoSavesRef = useRef(0);
+  const autoSaveQueueRef = useRef<Promise<void>>(Promise.resolve());
+
+  settingsRef.current = settings;
+  dataRef.current = data;
+  if (settings !== lastSettingsPropRef.current) {
+    lastSettingsPropRef.current = settings;
+    if (inFlightAutoSavesRef.current === 0) {
+      latestAutoSaveRef.current = null;
+    }
+  }
+  if (data !== lastDataPropRef.current) {
+    lastDataPropRef.current = data;
+    if (inFlightAutoSavesRef.current === 0) {
+      latestAutoSaveRef.current = null;
+      lastPersistedRef.current = normalizedServerSettings;
+    }
+  }
+
   // 重置设置
   const resetSettings = useCallback(() => {
+    latestAutoSaveRef.current = null;
+    lastPersistedRef.current = normalizedServerSettings;
     resetForm(data ?? null);
     syncLanguage(initialLanguage);
     resetAllDirectories({
@@ -132,6 +170,7 @@ export function useSettings(options?: UseSettingsOptions): UseSettingsResult {
   }, [
     data,
     initialLanguage,
+    normalizedServerSettings,
     resetForm,
     syncLanguage,
     resetAllDirectories,
@@ -193,7 +232,11 @@ export function useSettings(options?: UseSettingsOptions): UseSettingsResult {
   // 即时保存设置（用于 General 标签页的实时更新）
   // 保存基础配置 + 独立的系统 API 调用（开机自启）
   const autoSaveSettings = useCallback(
-    async (updates: Partial<SettingsFormState>): Promise<SaveResult | null> => {
+    (updates: Partial<SettingsFormState>): Promise<SaveResult | null> => {
+      inFlightAutoSavesRef.current++;
+      const run = async () => {
+      const settings = latestAutoSaveRef.current ?? lastPersistedRef.current ?? settingsRef.current;
+      const data = lastPersistedRef.current ?? dataRef.current;
       const mergedSettings = settings ? { ...settings, ...updates } : null;
       if (!mergedSettings) return null;
 
@@ -235,6 +278,8 @@ export function useSettings(options?: UseSettingsOptions): UseSettingsResult {
 
         // 保存到配置文件
         await saveMutation.mutateAsync(payload);
+        latestAutoSaveRef.current = mergedSettings;
+        lastPersistedRef.current = payload;
 
         // 如果开机自启状态改变，调用系统 API
         if (
@@ -318,8 +363,12 @@ export function useSettings(options?: UseSettingsOptions): UseSettingsResult {
         );
         throw error;
       }
+    };
+    const result = autoSaveQueueRef.current.then(run).finally(() => {inFlightAutoSavesRef.current--;});
+    autoSaveQueueRef.current = result.then(() => undefined, () => undefined);
+    return result;
     },
-    [data, queryClient, saveMutation, settings, syncClaudePluginIfChanged, t],
+    [queryClient, saveMutation, syncClaudePluginIfChanged, t],
   );
 
   // 完整保存设置（用于 Advanced 标签页的手动保存）

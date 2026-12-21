@@ -425,6 +425,8 @@ pub struct AppSettings {
     /// Official account quotas are queried only by an explicit refresh.
     #[serde(default)]
     pub official_quota_manual_only: bool,
+    #[serde(default, skip_serializing_if="Option::is_none")]
+    pub quota_pace_display: Option<String>,
     // ===== 设备级 UI 设置 =====
     #[serde(default = "default_show_in_tray")]
     pub show_in_tray: bool,
@@ -641,6 +643,7 @@ impl Default for AppSettings {
             common_config_confirmed: None,
             language: None,
             official_quota_manual_only: false,
+            quota_pace_display: None,
             visible_apps: None,
             claude_config_dir: None,
             codex_config_dir: None,
@@ -673,6 +676,11 @@ impl Default for AppSettings {
 }
 
 impl AppSettings {
+    /// 托盘面板是否显示额度消耗节奏（`"all"` 或 `"tray"`；默认显示）
+    pub fn tray_shows_quota_pace(&self) -> bool {
+        !matches!(self.quota_pace_display.as_deref(), Some("main" | "off"))
+    }
+
     fn settings_path() -> Option<PathBuf> {
         // settings.json 保留用于旧版本迁移和无数据库场景
         Some(
@@ -744,6 +752,13 @@ impl AppSettings {
             .as_ref()
             .map(|s| s.trim())
             .filter(|s| matches!(*s, "en" | "zh" | "zh-TW" | "ja"))
+            .map(|s| s.to_string());
+
+        self.quota_pace_display = self
+            .quota_pace_display
+            .as_ref()
+            .map(|s| s.trim())
+            .filter(|s| matches!(*s, "all" | "tray" | "main" | "off"))
             .map(|s| s.to_string());
 
         if let Some(sync) = &mut self.webdav_sync {
@@ -1584,5 +1599,28 @@ mod tests {
         );
         let entries = fs::read_dir(dir.path()).expect("read dir").count();
         assert_eq!(entries, 1, "no temp or backup files left behind");
+    }
+
+    #[test]
+    fn quota_pace_display_controls_tray_and_normalizes_invalid_values() {
+        let mut settings = AppSettings::default();
+        assert!(settings.tray_shows_quota_pace());
+
+        for (mode, expected_tray) in [
+            ("all", true),
+            ("tray", true),
+            ("main", false),
+            ("off", false),
+        ] {
+            settings.quota_pace_display = Some(format!(" {mode} "));
+            settings.normalize_paths();
+            assert_eq!(settings.quota_pace_display.as_deref(), Some(mode));
+            assert_eq!(settings.tray_shows_quota_pace(), expected_tray);
+        }
+
+        settings.quota_pace_display = Some("invalid".to_string());
+        settings.normalize_paths();
+        assert!(settings.quota_pace_display.is_none());
+        assert!(settings.tray_shows_quota_pace());
     }
 }

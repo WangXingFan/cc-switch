@@ -766,10 +766,12 @@ export const isCodexAnthropicWireApi = (
     "claude",
   ].includes((wireApi ?? "").trim().toLowerCase());
 
+export const isCodexGeminiNativeWireApi = (value?: string | null) => ["gemini_native","gemini-native","gemini","google_generative_ai","google-generative-ai"].includes(value?.trim().toLowerCase() ?? "");
 export const codexApiFormatFromWireApi = (
   wireApi: string | undefined | null,
 ): CodexApiFormat | undefined => {
   if (isCodexChatWireApi(wireApi)) return "openai_chat";
+  if (isCodexGeminiNativeWireApi(wireApi)) return "gemini_native";
   if (isCodexAnthropicWireApi(wireApi)) return "anthropic";
   switch ((wireApi ?? "").trim().toLowerCase()) {
     case "responses":

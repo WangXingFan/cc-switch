@@ -198,6 +198,8 @@ impl Database {
             request_id TEXT PRIMARY KEY, provider_id TEXT NOT NULL, app_type TEXT NOT NULL, model TEXT NOT NULL,
             request_model TEXT,
             pricing_model TEXT,
+            reasoning_effort TEXT,
+            pricing_tier TEXT,
             input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0,
             cache_read_tokens INTEGER NOT NULL DEFAULT 0, cache_creation_tokens INTEGER NOT NULL DEFAULT 0,
             input_token_semantics INTEGER NOT NULL DEFAULT 0,
@@ -316,6 +318,18 @@ impl Database {
         )
         .map_err(|e| AppError::Database(e.to_string()))?;
         Self::add_column_if_missing(conn, "session_log_sync", "parser_state", "TEXT")?;
+
+        // 思考强度的两列不 bump 版本：每次打开库时幂等补列，已发布的库也走这里。
+        // 新增列都可空或有默认值，旧版应用打开补过列的库不受影响。
+        Self::add_column_if_missing(conn, "proxy_request_logs", "reasoning_effort", "TEXT")?;
+        // Codex 的 Fast / 长上下文加价标签，同样只补可空列
+        Self::add_column_if_missing(conn, "proxy_request_logs", "pricing_tier", "TEXT")?;
+        Self::add_column_if_missing(
+            conn,
+            "session_log_sync",
+            "reasoning_effort_synced",
+            "INTEGER NOT NULL DEFAULT 0",
+        )?;
 
         // Session detail rows are pruned after rollup, so request IDs needed
         // for fork/rewrite deduplication live in a compact durable ledger.
@@ -1605,37 +1619,25 @@ impl Database {
     /// 注意: model_id 使用短横线格式（如 claude-haiku-4-5），与 API 返回的模型名称标准化后一致
     fn seed_model_pricing(conn: &Connection) -> Result<(), AppError> {
         let pricing_data = [
-            // Defaults carried with the upstream statistics model normalization.
-            // INSERT OR IGNORE preserves existing user-defined prices.
-            ("gpt-6.2-sol", "GPT-6.2 Sol", "2", "10", "0.10", "2.50"),
-            ("gpt-6.2-astra", "GPT-6.2 Astra", "8", "40", "0.40", "10"),
-            ("gpt-6.3-astra", "GPT-6.3 Astra", "8", "40", "0.40", "10"),
-            ("gpt-6.1-terra", "GPT-6.1 Terra", "1", "5", "0.05", "1.25"),
-            ("gpt-6.1-sol", "GPT-6.1 Sol", "2", "10", "0.10", "2.50"),
-            ("qwen4-max", "Qwen4 Max", "1.50", "4.50", "0.075", "1.875"),
+            // Claude Fable 5.2（2026-11-11 核对官方标准价；缓存写入为 5 分钟 TTL）
+            // 来源：https://www.anthropic.com/pricing#api；fast mode 为 2x 标准价，不入表。
             (
-                "gemini-4-hydrogen",
-                "Gemini 4 Hydrogen",
-                "1.50",
-                "7.50",
-                "0.075",
-                "0",
+                "claude-fable-5-2",
+                "Claude Fable 5.2",
+                "8",
+                "40",
+                "0.20",
+                "10",
             ),
+            // Claude Mythos 5.2（2026-11-09 发布，仅限验证机构；与 Fable 5.2 同规格同价）
+            // 来源：https://platform.claude.com/docs/en/about-claude/pricing
             (
-                "gemini-4-argon",
-                "Gemini 4 Argon",
-                "2.00",
-                "10.00",
-                "0.10",
-                "0",
-            ),
-            (
-                "gemini-4-neon",
-                "Gemini 4 Neon",
-                "3.00",
-                "15.00",
-                "0.15",
-                "0",
+                "claude-mythos-5-2",
+                "Claude Mythos 5.2",
+                "8",
+                "40",
+                "0.20",
+                "10",
             ),
             // Claude Fable 5.1 / Mythos 5.1（2026-09-01 发布；同 Fable 5 价，
             // 但缓存读为 0.025x = $0.25，非 Fable 5 的 $1）
@@ -1685,6 +1687,26 @@ impl Database {
                 "25",
                 "0.50",
                 "6.25",
+            ),
+            // Claude Sonnet 5.5（2026-09-28 发布；同 Sonnet 5 价，但缓存读为
+            // 0.05x = $0.10，非 Sonnet 5 的 $0.20）
+            (
+                "claude-sonnet-5-5",
+                "Claude Sonnet 5.5",
+                "2",
+                "10",
+                "0.10",
+                "2.50",
+            ),
+            // Claude Haiku 5.5（2026-10-07 发布；按提示词长度分档，表内只存
+            // 10 万 token 以内的标准档，超过时 $0.50/$2.50 的高档不入表）
+            (
+                "claude-haiku-5-5",
+                "Claude Haiku 5.5",
+                "0.10",
+                "0.50",
+                "0.01",
+                "0.125",
             ),
             // Claude Sonnet 5（官方定价页 2026-09 确认：$2/$10 介绍价转为正式价，
             // 原定 09-01 涨至 $3/$15 取消）
@@ -1812,13 +1834,30 @@ impl Database {
             // effort 档 low/medium/high/xhigh 由查价剥后缀回落到本行；max 不在剥离列表
             //（会与 *-max 真 id 撞名），不另加后缀行。
             ("gpt-6-astra", "GPT-6 Astra", "10", "50", "1", "12.5"),
+            // GPT-6.2 Sol / Astra（2026-11-17 发布）：2026-11-17 核对官方模型页 + 价页 + models.dev，
+            // 取 Standard ≤272K 短上下文价，cache write 取 30 分钟档（12 小时档为 2 倍）。
+            // 长上下文档、Batch/Fast/Ultrafast 与 astra-law 配置本表无法表达，同 GPT-6 一样忽略。
+            // https://developers.openai.com/api/docs/models/gpt-6.2-sol
+            // https://developers.openai.com/api/docs/models/gpt-6.2-astra
+            ("gpt-6.2-sol", "GPT-6.2 Sol", "2", "10", "0.10", "2.50"),
+            ("gpt-6.2-astra", "GPT-6.2 Astra", "8", "40", "0.40", "10"),
+            // Standard 短上下文价，缓存写入按 30 分钟计。
+            // https://developers.openai.com/api/docs/models/gpt-6.3-astra
+            ("gpt-6.3-astra", "GPT-6.3 Astra", "8", "40", "0.40", "10"),
+            // GPT-6.1 Sol: Standard short-context pricing; cached input is 0.05× input.
+            // https://developers.openai.com/api/docs/models/gpt-6.1-sol
+            ("gpt-6.1-sol", "GPT-6.1 Sol", "2", "10", "0.10", "2.50"),
+            // GPT-6.1 Terra（2026-10-26 发布）：2026-11-02 核对官方模型页 + 价页，取 Standard 短上下文价，
+            // cache write 取 30 分钟档（12 小时档为 2 倍）。
+            // https://developers.openai.com/api/docs/models/gpt-6.1-terra
+            ("gpt-6.1-terra", "GPT-6.1 Terra", "1", "5", "0.05", "1.25"),
             ("gpt-6-sol", "GPT-6 Sol", "2", "10", "0.20", "2.50"),
             ("gpt-6-luna", "GPT-6 Luna", "0.10", "0.50", "0.01", "0.125"),
             // GPT-5.6 系列（Sol / Terra / Luna，2026-06 发布）
             // 5.6 家族起 cache write 收 1.25× 输入价（此前 GPT 模型写缓存免费，勿回填旧系列）
-            // 2026-09-06 审计：Sol 改促销价 4/20/0.40/5（OpenAI 价页原文"至少持续到 2026-11-21"），
-            // 挂牌价 5/30/0.50/6.25。录促销价、不进豁免表：促销结束 models.dev 更新后审计会自动报出。
-            ("gpt-5.6-sol", "GPT-5.6 Sol", "4", "20", "0.40", "5"),
+            // 2026-09-06 审计：Sol 改促销价 4/20/0.40/5（OpenAI 价页原文"至少持续到 2026-11-21"）。
+            // 2026-12-02 审计：官方模型页已撤促销，恢复挂牌价 5/30/0.50/6.25（repair 把促销价行改回）。
+            ("gpt-5.6-sol", "GPT-5.6 Sol", "5", "30", "0.50", "6.25"),
             // 2026-07-30 OpenAI 降价：luna -80%、terra -20%，sol 不变（Fast mode 2× 价不入表）
             ("gpt-5.6-terra", "GPT-5.6 Terra", "2", "12", "0.20", "2.50"),
             (
@@ -1842,12 +1881,12 @@ impl Database {
             ),
             // 裸名 gpt-5.6 是 sol 的官方别名；effort 后缀对齐 gpt-5.5 系列的记账形态。
             // 查价先精确匹配 id 再剥 effort 后缀，这些行必须与 sol 同步改价，否则旧价会压过基础行。
-            ("gpt-5.6", "GPT-5.6 Sol", "4", "20", "0.40", "5"),
-            ("gpt-5.6-low", "GPT-5.6 Sol", "4", "20", "0.40", "5"),
-            ("gpt-5.6-medium", "GPT-5.6 Sol", "4", "20", "0.40", "5"),
-            ("gpt-5.6-high", "GPT-5.6 Sol", "4", "20", "0.40", "5"),
-            ("gpt-5.6-xhigh", "GPT-5.6 Sol", "4", "20", "0.40", "5"),
-            ("gpt-5.6-minimal", "GPT-5.6 Sol", "4", "20", "0.40", "5"),
+            ("gpt-5.6", "GPT-5.6 Sol", "5", "30", "0.50", "6.25"),
+            ("gpt-5.6-low", "GPT-5.6 Sol", "5", "30", "0.50", "6.25"),
+            ("gpt-5.6-medium", "GPT-5.6 Sol", "5", "30", "0.50", "6.25"),
+            ("gpt-5.6-high", "GPT-5.6 Sol", "5", "30", "0.50", "6.25"),
+            ("gpt-5.6-xhigh", "GPT-5.6 Sol", "5", "30", "0.50", "6.25"),
+            ("gpt-5.6-minimal", "GPT-5.6 Sol", "5", "30", "0.50", "6.25"),
             // GPT-5.5 系列
             ("gpt-5.5", "GPT-5.5", "5", "30", "0.50", "0"),
             ("gpt-5.5-low", "GPT-5.5", "5", "30", "0.50", "0"),
@@ -2045,6 +2084,65 @@ impl Database {
             ("gpt-5.2-pro", "GPT-5.2 Pro", "21", "168", "0", "0"),
             ("gpt-4o", "GPT-4o", "2.50", "10", "1.25", "0"),
             ("gpt-4o-mini", "GPT-4o Mini", "0.15", "0.60", "0.075", "0"),
+            // Gemini 4 系列
+            // 来源：https://ai.google.dev/gemini-api/docs/pricing#gemini-4-neon
+            // 标准档（Global）：输入 3.00 / 输出 15.00（含思考）/ 缓存读 0.15（仅隐式缓存，写入记 0），
+            // 与 models.dev google/gemini-4-neon 一致。
+            (
+                "gemini-4-neon",
+                "Gemini 4 Neon",
+                "3.00",
+                "15.00",
+                "0.15",
+                "0",
+            ),
+            // 来源：https://ai.google.dev/gemini-api/docs/pricing#gemini-4-argon
+            // 原录标准档介绍价 2.00/10.00/0.10（2026-10-15 抓取），2026-11-30 到期。
+            // 2026-12-02 审计：官方价页标准档已恢复挂牌价 4.00/20.00/0.20、无延期，seed + repair 双写改回。
+            // 缓存仅支持隐式，不支持显式写入，cache_creation 记 0，与其他 Gemini 条目口径一致。
+            // 免费层级不可用；批量档与 Flex 档（现为 2.00/10.00/0.10）不入表，仓库现有口径仅录标准档。
+            (
+                "gemini-4-argon",
+                "Gemini 4 Argon",
+                "4.00",
+                "20.00",
+                "0.20",
+                "0",
+            ),
+            // Gemini 4 Carbon：与 Argon 同口径，介绍价 2.00/10.00/0.10 已于 2026-11-30 到期，
+            // 2026-12-02 核对官方价页标准档为挂牌价 4.00/20.00/0.20（仅支持隐式缓存）。
+            // 来源：https://aistudio.google.com/docs/pricing
+            (
+                "gemini-4-carbon",
+                "Gemini 4 Carbon",
+                "4.00",
+                "20.00",
+                "0.20",
+                "0",
+            ),
+            // Hydrogen executes Orchestrator steps; standard API-equivalent estimate, not plan quota.
+            // https://aistudio.google.com/docs/pricing#gemini-4-hydrogen (2026-11-13)
+            // Output includes thinking; implicit cache only, so no cache-write charge.
+            (
+                "gemini-4-hydrogen",
+                "Gemini 4 Hydrogen",
+                "1.50",
+                "7.50",
+                "0.075",
+                "0",
+            ),
+            // Gemini Helium (released 2026-12-18; successor to Gemini 4 Hydrogen, generation number dropped)
+            // Standard paid tier: 1.50/7.50/0.075/0 (output includes thinking; implicit cache only, 95% off).
+            // Source: https://ai.google.dev/gemini-api/docs/pricing#gemini-helium
+            // Note: Gemini 4 cache-write surcharge (1.25x input) takes effect 2027-01-12; revisit then.
+            (
+                "gemini-helium",
+                "Gemini Helium",
+                "1.50",
+                "7.50",
+                "0.075",
+                "0",
+            ),
             // Gemini 3.8 系列（2026-09-02 发布，1M 窗口）
             // 介绍价 0.75/3.75/0.075 至 2026-12-31，2027-01-01 起挂牌价 1.50/7.50/0.15；口径同 3.7 Flash，勿加豁免。
             (
@@ -2140,12 +2238,15 @@ impl Database {
                 "0",
             ),
             // Gemini 2.5 系列
+            // gemini-2.5-pro 已于 2026-12-01 停用，端点自动转给 gemini-3.8-flash 并按 3.8 Flash 计费
+            // （官方弃用页）。故跟随 3.8 Flash 现行介绍价 0.75/3.75/0.075；⚠️ 2027-01-01 3.8 Flash
+            // 恢复 1.50/7.50/0.15 时须与 gemini-3.8-flash 一起走 seed + repair 改价。
             (
                 "gemini-2.5-pro",
                 "Gemini 2.5 Pro",
-                "1.25",
-                "10",
-                "0.125",
+                "0.75",
+                "3.75",
+                "0.075",
                 "0",
             ),
             (
@@ -2173,21 +2274,22 @@ impl Database {
                 "0.025",
                 "0",
             ),
-            // StepFun 系列：CNY 按 1 USD ≈ 7.14 CNY 折算，保留两位小数。
-            // Step 5 Preview 官方输入 / 输出 / 缓存读取：7 / 20 / 0.35 元。
+            // StepFun 系列：2026-12-15 核对国际站美元价页（platform.stepfun.ai/docs/en/guides/pricing/details），
+            // 不再按人民币折算。step-5（2026-12-01 发布）与 step-5-preview 同价，输入价已含缓存写入。
+            ("step-5", "Step 5", "1.00", "2.70", "0.10", "0"),
             (
                 "step-5-preview",
                 "Step 5 Preview",
-                "0.98",
-                "2.80",
-                "0.05",
+                "1.00",
+                "2.70",
+                "0.10",
                 "0",
             ),
             (
                 "step-3.7-flash",
                 "Step 3.7 Flash",
-                "0.19",
-                "1.13",
+                "0.20",
+                "1.15",
                 "0.04",
                 "0",
             ),
@@ -2342,6 +2444,17 @@ impl Database {
                 "0.006",
                 "0",
             ),
+            // 第三方上游（OpenCode Go、OpenRouter 的 deepseek/ 命名空间、Hermes 预设等）用带版本号的
+            // deepseek-v4.1-flash。点号版本既剥不成 deepseek-flash，前缀兜底也只命中更长的行，
+            // 不单列会显示「未定价」并按 0 计费
+            (
+                "deepseek-v4.1-flash",
+                "DeepSeek V4.1 Flash",
+                "0.3",
+                "1.2",
+                "0.006",
+                "0",
+            ),
             (
                 "deepseek-v4-flash",
                 "DeepSeek V4 Flash",
@@ -2356,6 +2469,25 @@ impl Database {
             (
                 "deepseek-v4-flash-0731",
                 "DeepSeek V4 Flash",
+                "0.3",
+                "1.2",
+                "0.006",
+                "0",
+            ),
+            // DeepSeek Harness 会话日志、DigitalOcean 等上游用带 4 位 MMDD 快照号的
+            // deepseek-v4.1-flash-1017（同一个 V4.1 Flash），理由同上一条
+            (
+                "deepseek-v4.1-flash-1017",
+                "DeepSeek V4.1 Flash",
+                "0.3",
+                "1.2",
+                "0.006",
+                "0",
+            ),
+            // 2026-12-14 起官方 deepseek-flash 由 V4.1-Flash-1214 承接，价格不变
+            (
+                "deepseek-v4.1-flash-1214",
+                "DeepSeek V4.1 Flash",
                 "0.3",
                 "1.2",
                 "0.006",
@@ -2421,9 +2553,38 @@ impl Database {
                 "0.38",
                 "0",
             ),
-            ("kimi-k3", "Kimi K3", "3.00", "15.00", "0.30", "0"),
+            // 2026-10-19 官方价页：K3 缓存写入按 TTL 计费，默认 5 分钟档 $3（1 小时档 $6，取默认档）
+            ("kimi-k3", "Kimi K3", "3.00", "15.00", "0.30", "3.00"),
             // Kimi For Coding 套餐里 K3 的裸名（无 kimi- 前缀），同标准 list 价
-            ("k3", "Kimi K3", "3.00", "15.00", "0.30", "0"),
+            ("k3", "Kimi K3", "3.00", "15.00", "0.30", "3.00"),
+            // 2026-10-24 官方价页：K3.1 Pro 缓存写入取默认 5 分钟档（1 小时档为 2 倍）。
+            // HighSpeed 只有输入/输出/缓存写翻倍，缓存读仍是 $0.20，别按 K2.7 的 2 倍规律改
+            (
+                "kimi-k3.1-pro",
+                "Kimi K3.1 Pro",
+                "2.00",
+                "10.00",
+                "0.20",
+                "2.00",
+            ),
+            (
+                "kimi-k3.1-pro-highspeed",
+                "Kimi K3.1 Pro HighSpeed",
+                "4.00",
+                "20.00",
+                "0.20",
+                "4.00",
+            ),
+            // Kimi Code 套餐里的裸名（无 kimi- 前缀），同标准 list 价
+            ("k3.1-pro", "Kimi K3.1 Pro", "2.00", "10.00", "0.20", "2.00"),
+            (
+                "k3.1-pro-highspeed",
+                "Kimi K3.1 Pro HighSpeed",
+                "4.00",
+                "20.00",
+                "0.20",
+                "4.00",
+            ),
             // 腾讯混元 (Tencent Hunyuan)（官方 CNY 1/4/0.25 按 1 USD ≈ 7.14 折算；Hy3 阶梯计价取最低档）
             ("hunyuan-hy3", "Hunyuan Hy3", "0.14", "0.56", "0.035", "0"),
             ("hy3", "Hunyuan Hy3", "0.14", "0.56", "0.035", "0"),
@@ -2489,6 +2650,24 @@ impl Database {
                 "0.375",
             ),
             ("minimax-m3", "MiniMax M3", "0.30", "1.20", "0.06", "0"),
+            (
+                "minimax-m3.1-flash",
+                "MiniMax M3.1 Flash",
+                "0.15",
+                "0.60",
+                "0.015",
+                "0",
+            ),
+            ("minimax-m4", "MiniMax M4", "0.80", "3.10", "0.05", "0"),
+            // 2026-12-15 核对 MiniMax 官方按量价页：极速版为标准版两倍
+            (
+                "minimax-m4-highspeed",
+                "MiniMax M4 Highspeed",
+                "1.60",
+                "6.20",
+                "0.10",
+                "0",
+            ),
             // GLM (智谱)
             ("glm-4.7", "GLM-4.7", "0.6", "2.2", "0.11", "0"),
             ("glm-4.6", "GLM-4.6", "0.6", "2.2", "0.11", "0"),
@@ -2496,6 +2675,8 @@ impl Database {
             ("glm-5.1", "GLM-5.1", "1.4", "4.4", "0.26", "0"),
             ("glm-5.2", "GLM-5.2", "1.4", "4.4", "0.26", "0"),
             ("glm-5.3", "GLM-5.3", "1.4", "4.4", "0.26", "0"),
+            // GLM-5.4（2026-11-23 发布，1M 上下文）：2026-12-02 核对 Z.ai 官方价页，与 5.3 同价
+            ("glm-5.4", "GLM-5.4", "1.4", "4.4", "0.26", "0"),
             (
                 "glm-5.3-flash",
                 "GLM-5.3-Flash",
@@ -2514,6 +2695,11 @@ impl Database {
             ),
             ("glm-5-turbo", "GLM-5-Turbo", "1.2", "4", "0.24", "0"),
             ("glm-5v-turbo", "GLM-5V-Turbo", "1.2", "4", "0.24", "0"),
+            // LongCat (美团)：2026-12-18 核对官方价页（longcat.chat/platform/docs/pricing/longcat-2.5），
+            // 标注为上线限时折扣价、未给原价和截止日；无缓存写入项。官网已不再列 LongCat-2.0，
+            // 但预设仍默认用它，暂按同价（models.dev 同为 0.30/1.20/0.006）
+            ("longcat-2.5", "LongCat-2.5", "0.30", "1.20", "0.006", "0"),
+            ("longcat-2.0", "LongCat-2.0", "0.30", "1.20", "0.006", "0"),
             // MiMo (小米)
             (
                 "mimo-v2-flash",
@@ -2534,6 +2720,19 @@ impl Database {
                 "0",
             ),
             // Qwen 系列 (阿里巴巴)
+            // 2026-11-16：https://www.qwencloud.com/models/qwen4-max（新加坡，USD/百万 token）；
+            // 无阶梯，思考/非思考同价；缓存写入取默认 5 分钟档（1 小时档 $3）。
+            ("qwen4-max", "Qwen4 Max", "1.50", "4.50", "0.075", "1.875"),
+            // 2026-12-11：https://www.qwencloud.com/models/qwen4-35b-a3b（开放权重，2026-12 发布，
+            // 新加坡 USD）；无阶梯，思考/非思考同价；缓存写入取 5 分钟档（1 小时档 $0.12）。
+            (
+                "qwen4-35b-a3b",
+                "Qwen4 35B A3B",
+                "0.06",
+                "0.36",
+                "0.003",
+                "0.075",
+            ),
             ("qwen3.8-max", "Qwen3.8 Max", "2", "6", "0.25", "2.50"),
             // 2026-09-06：阿里国际站价页 0.15/0.47 全区间（0<Token≤1M）平价、无阶梯；
             // 缓存两列官方只注明"非常规比例"未给数字，取 models.dev（与 qwen3.8-max 同口径）
@@ -2556,25 +2755,63 @@ impl Database {
                 "2.50",
             ),
             ("qwen3.8-27b", "Qwen3.8 27B", "0.50", "3", "0.10", "0.625"),
-            ("qwen3.7-max", "Qwen3.7 Max", "2.50", "7.50", "0.25", "0"),
-            ("qwen3.7-plus", "Qwen3.7 Plus", "0.40", "1.60", "0.08", "0"),
+            // 2026-12-15 核对阿里国际站（新加坡）价页与 qwencloud.com 模型页：qwen3.7-max / 3.7-plus /
+            // 3.6-plus / 3.6-flash / 3.5-plus / 3-coder-flash 取挂牌价，有阶梯的取最低档（3.7-plus 的
+            // 八折促销不录）。缓存读优先取隐式命中价，价页未列的取显式命中价；缓存写为 5 分钟显式创建价。
+            // 早先几行录的是 OpenRouter 折扣价，比官方低 25%～35%
             (
-                "qwen3.6-plus",
-                "Qwen3.6 Plus",
-                "0.325",
-                "1.95",
-                "0.065",
+                "qwen3.7-max",
+                "Qwen3.7 Max",
+                "2.50",
+                "7.50",
+                "0.50",
+                "3.125",
+            ),
+            (
+                "qwen3.7-plus",
+                "Qwen3.7 Plus",
+                "0.40",
+                "1.60",
+                "0.08",
+                "0.50",
+            ),
+            // 2026-10-19：阿里国际站（新加坡）价页。qwen3.7-flash 阶梯计价取最低档（≤32K），
+            // 缓存两列按 qwen3.8 同口径（隐式命中 20%、显式创建 125%）；qwen3.6-27b 无阶梯、
+            // 价页未列缓存价；qwen3.8-omni-flash 取文本价，价页只列缓存命中价
+            (
+                "qwen3.7-flash",
+                "Qwen3.7 Flash",
+                "0.03",
+                "0.13",
+                "0.006",
+                "0.0375",
+            ),
+            ("qwen3.6-27b", "Qwen3.6 27B", "0.60", "3.60", "0", "0"),
+            (
+                "qwen3.8-omni-flash",
+                "Qwen3.8 Omni Flash",
+                "0.15",
+                "0.47",
+                "0.016",
                 "0",
             ),
+            ("qwen3.6-plus", "Qwen3.6 Plus", "0.50", "3", "0.05", "0.625"),
             (
                 "qwen3.6-flash",
                 "Qwen3.6 Flash",
-                "0.1875",
-                "1.125",
-                "0.0375",
-                "0",
+                "0.25",
+                "1.50",
+                "0.025",
+                "0.3125",
             ),
-            ("qwen3.5-plus", "Qwen3.5 Plus", "0.26", "1.56", "0.052", "0"),
+            (
+                "qwen3.5-plus",
+                "Qwen3.5 Plus",
+                "0.40",
+                "2.40",
+                "0.04",
+                "0.50",
+            ),
             ("qwen3-max", "Qwen3 Max", "0.78", "3.90", "0", "0"),
             (
                 "qwen3-235b-a22b",
@@ -2611,10 +2848,10 @@ impl Database {
             (
                 "qwen3-coder-flash",
                 "Qwen3 Coder Flash",
-                "0.195",
-                "0.975",
-                "0.039",
-                "0",
+                "0.30",
+                "1.50",
+                "0.06",
+                "0.375",
             ),
             (
                 "qwen3-coder-next",
@@ -2637,6 +2874,19 @@ impl Database {
             // costUsdTicks（1 tick = 1e-10 USD）双轮实测反推：input/output 与
             // grok-4.5 同为 2/6，cache read 同为 0.30
             ("grok-4.5-build", "Grok 4.5 Build", "2", "6", "0.30", "0"),
+            // grok-4.6-build 同理：查价层不剥 -build，且 grok- 不走前缀匹配，
+            // 必须单独 seed，否则会话导入只能用 CLI 自报 total、分项成本为 0
+            ("grok-4.6-build", "Grok 4.6 Build", "2", "6", "0.50", "0"),
+            ("grok-4.7-build", "Grok 4.7 Build", "2", "6", "0.50", "0"),
+            // docs.x.ai：Grok 4.7 Fast（仅 Cursor / Grok Build）<200k 档 $4 / $12，cached $1
+            (
+                "grok-4.7-build-fast",
+                "Grok 4.7 Build Fast",
+                "4",
+                "12",
+                "1",
+                "0",
+            ),
             ("grok-4.3", "Grok 4.3", "1.25", "2.50", "0.20", "0"),
             (
                 "grok-4.20-0309-reasoning",
@@ -2691,12 +2941,23 @@ impl Database {
                 "0",
                 "0",
             ),
+            // 2026-12-18 核对官方价页（docs.mistral.ai/inference/pricing）：Small 4 为 0.15/0.60；
+            // 缓存命中价页未单列，按其 prompt caching 文档的默认规则（输入价 10%）取 0.015。
+            // 预设和 API 实际发的是 mistral-small-2603（4 位尾巴不会被剥成日期），须单独一行
             (
                 "mistral-small-4",
                 "Mistral Small 4",
-                "0.10",
-                "0.30",
-                "0.01",
+                "0.15",
+                "0.60",
+                "0.015",
+                "0",
+            ),
+            (
+                "mistral-small-2603",
+                "Mistral Small 4",
+                "0.15",
+                "0.60",
+                "0.015",
                 "0",
             ),
             (
@@ -2731,6 +2992,15 @@ impl Database {
                 "0.40",
                 "2",
                 "0.04",
+                "0",
+            ),
+            // 2026-12-15 核对官方模型页（docs.mistral.ai/models/mistral-large-4-0）
+            (
+                "mistral-large-4",
+                "Mistral Large 4",
+                "0.70",
+                "2.10",
+                "0.07",
                 "0",
             ),
             (
@@ -2830,6 +3100,39 @@ impl Database {
 
     fn repair_current_model_pricing(conn: &Connection) -> Result<(), AppError> {
         let pricing_fixes = [
+            // 2026-12-18 官方价页核价：Mistral Small 4 早先按 0.10/0.30 录入
+            (
+                "mistral-small-4",
+                "Mistral Small 4",
+                "0.15",
+                "0.60",
+                "0.015",
+                "0",
+                "0.10",
+                "0.30",
+                "0.01",
+                "0",
+            ),
+            // 2026-10-19 models.dev 审计核价：Kimi K3 官方价页列有缓存写入（默认 5 分钟档 $3），
+            // 早先按 0 录入；Step 5 Preview 缓存读取 2026-10-14 起由 0.35 元上调至 0.70 元
+            (
+                "kimi-k3", "Kimi K3", "3.00", "15.00", "0.30", "3.00", "3.00", "15.00", "0.30", "0",
+            ),
+            (
+                "k3", "Kimi K3", "3.00", "15.00", "0.30", "3.00", "3.00", "15.00", "0.30", "0",
+            ),
+            (
+                "step-5-preview",
+                "Step 5 Preview",
+                "0.98",
+                "2.80",
+                "0.10",
+                "0",
+                "0.98",
+                "2.80",
+                "0.05",
+                "0",
+            ),
             // 2026-09-02 官方定价页确认 Sonnet 5 $2/$10 介绍价转为正式价、原定 09-01 涨至
             // $3/$15 取消：早先按 list 价 seed 的行改回正式价（用户手改过的行不匹配旧值，不动）
             (
@@ -3323,90 +3626,132 @@ impl Database {
                 "0.15",
                 "0",
             ),
-            // OpenAI GPT-5.6 Sol 促销价 4/20/0.40/5（至少到 2026-11-21）；裸名与 effort 后缀行同步
+            // 2026-12-02 审计：OpenAI 官方模型页已撤 GPT-5.6 Sol 促销价 4/20/0.40/5，恢复挂牌价
+            // 5/30/0.50/6.25。原「挂牌→促销」的修复条目已删除，否则每次启动两条互相改来改去；
+            // 裸名与 effort 后缀行同步
             (
                 "gpt-5.6-sol",
                 "GPT-5.6 Sol",
-                "4",
-                "20",
-                "0.40",
-                "5",
                 "5",
                 "30",
                 "0.50",
                 "6.25",
+                "4",
+                "20",
+                "0.40",
+                "5",
             ),
             (
                 "gpt-5.6",
                 "GPT-5.6 Sol",
-                "4",
-                "20",
-                "0.40",
-                "5",
                 "5",
                 "30",
                 "0.50",
                 "6.25",
+                "4",
+                "20",
+                "0.40",
+                "5",
             ),
             (
                 "gpt-5.6-low",
                 "GPT-5.6 Sol",
-                "4",
-                "20",
-                "0.40",
-                "5",
                 "5",
                 "30",
                 "0.50",
                 "6.25",
+                "4",
+                "20",
+                "0.40",
+                "5",
             ),
             (
                 "gpt-5.6-medium",
                 "GPT-5.6 Sol",
-                "4",
-                "20",
-                "0.40",
-                "5",
                 "5",
                 "30",
                 "0.50",
                 "6.25",
+                "4",
+                "20",
+                "0.40",
+                "5",
             ),
             (
                 "gpt-5.6-high",
                 "GPT-5.6 Sol",
-                "4",
-                "20",
-                "0.40",
-                "5",
                 "5",
                 "30",
                 "0.50",
                 "6.25",
+                "4",
+                "20",
+                "0.40",
+                "5",
             ),
             (
                 "gpt-5.6-xhigh",
                 "GPT-5.6 Sol",
-                "4",
-                "20",
-                "0.40",
-                "5",
                 "5",
                 "30",
                 "0.50",
                 "6.25",
+                "4",
+                "20",
+                "0.40",
+                "5",
             ),
             (
                 "gpt-5.6-minimal",
                 "GPT-5.6 Sol",
-                "4",
-                "20",
-                "0.40",
-                "5",
                 "5",
                 "30",
                 "0.50",
                 "6.25",
+                "4",
+                "20",
+                "0.40",
+                "5",
+            ),
+            // 2026-12-02 审计：Gemini 4 Argon / Carbon 介绍价 2.00/10.00/0.10 已于 2026-11-30 到期，
+            // 官方价页标准档恢复挂牌价 4.00/20.00/0.20
+            (
+                "gemini-4-argon",
+                "Gemini 4 Argon",
+                "4.00",
+                "20.00",
+                "0.20",
+                "0",
+                "2.00",
+                "10.00",
+                "0.10",
+                "0",
+            ),
+            (
+                "gemini-4-carbon",
+                "Gemini 4 Carbon",
+                "4.00",
+                "20.00",
+                "0.20",
+                "0",
+                "2.00",
+                "10.00",
+                "0.10",
+                "0",
+            ),
+            // 2026-12-02 审计：gemini-2.5-pro 于 2026-12-01 停用，请求转给 gemini-3.8-flash 并按其计费，
+            // 跟随 3.8 Flash 现行价；2027-01-01 须随 3.8 Flash 一起再改
+            (
+                "gemini-2.5-pro",
+                "Gemini 2.5 Pro",
+                "0.75",
+                "3.75",
+                "0.075",
+                "0",
+                "1.25",
+                "10",
+                "0.125",
+                "0",
             ),
             // MiniMax 官方按量价：M2 / M2.1 / M2.5 = 0.3/1.2/0.03/0.375
             (
@@ -3515,6 +3860,105 @@ impl Database {
                 "0.55",
                 "2.20",
                 "0.55",
+                "0",
+            ),
+            // 2026-12-15 审计：Qwen 几行原录 OpenRouter 折扣价或漏了缓存价，改回阿里国际站挂牌价；
+            // StepFun 改用国际站美元价。必须排在上方补缓存价的 Qwen 条目和 Step 5 Preview
+            // 缓存上调条目之后，老库才能逐级走到位
+            (
+                "qwen3.6-plus",
+                "Qwen3.6 Plus",
+                "0.50",
+                "3",
+                "0.05",
+                "0.625",
+                "0.325",
+                "1.95",
+                "0.065",
+                "0",
+            ),
+            (
+                "qwen3.5-plus",
+                "Qwen3.5 Plus",
+                "0.40",
+                "2.40",
+                "0.04",
+                "0.50",
+                "0.26",
+                "1.56",
+                "0.052",
+                "0",
+            ),
+            (
+                "qwen3.6-flash",
+                "Qwen3.6 Flash",
+                "0.25",
+                "1.50",
+                "0.025",
+                "0.3125",
+                "0.1875",
+                "1.125",
+                "0.0375",
+                "0",
+            ),
+            (
+                "qwen3-coder-flash",
+                "Qwen3 Coder Flash",
+                "0.30",
+                "1.50",
+                "0.06",
+                "0.375",
+                "0.195",
+                "0.975",
+                "0.039",
+                "0",
+            ),
+            (
+                "qwen3.7-max",
+                "Qwen3.7 Max",
+                "2.50",
+                "7.50",
+                "0.50",
+                "3.125",
+                "2.50",
+                "7.50",
+                "0.25",
+                "0",
+            ),
+            (
+                "qwen3.7-plus",
+                "Qwen3.7 Plus",
+                "0.40",
+                "1.60",
+                "0.08",
+                "0.50",
+                "0.40",
+                "1.60",
+                "0.08",
+                "0",
+            ),
+            (
+                "step-5-preview",
+                "Step 5 Preview",
+                "1.00",
+                "2.70",
+                "0.10",
+                "0",
+                "0.98",
+                "2.80",
+                "0.10",
+                "0",
+            ),
+            (
+                "step-3.7-flash",
+                "Step 3.7 Flash",
+                "0.20",
+                "1.15",
+                "0.04",
+                "0",
+                "0.19",
+                "1.13",
+                "0.04",
                 "0",
             ),
         ];

@@ -65,6 +65,7 @@ pub(crate) struct CodexToolSpec {
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct CodexToolContext {
+    compaction_request: bool,
     chat_tools: Vec<Value>,
     seen_chat_names: HashSet<String>,
     chat_name_to_spec: HashMap<String, CodexToolSpec>,
@@ -72,8 +73,13 @@ pub(crate) struct CodexToolContext {
 }
 
 impl CodexToolContext {
+    pub(crate) fn is_compaction_request(&self) -> bool { self.compaction_request }
     pub(crate) fn chat_tools(&self) -> &[Value] {
         &self.chat_tools
+    }
+
+    pub(crate) fn mark_compaction_request(&mut self) {
+        self.compaction_request = true;
     }
 
     pub(crate) fn lookup_chat_name(&self, chat_name: &str) -> Option<&CodexToolSpec> {
@@ -240,6 +246,7 @@ impl CodexToolContext {
 
 pub(crate) fn build_codex_tool_context_from_request(body: &Value) -> CodexToolContext {
     let mut context = CodexToolContext::default();
+    if super::codex_compaction::is_compaction_request(body) { context.mark_compaction_request(); }
 
     if let Some(tools) = body.get("tools").and_then(|v| v.as_array()) {
         for tool in tools {
@@ -638,7 +645,7 @@ fn append_responses_input_as_chat_messages(
             }));
         }
         Value::Array(items) => {
-            for item in items {
+            for item in defer_user_messages_inside_tool_calls(items) {
                 // 非工具结果条目即回合边界：先输出暂存的孤儿结果，让 Chat 序列
                 // 里 role=tool 消息保持连续；夹在并行工具结果中间直接输出会形成
                 // `tool, user, tool`。
@@ -1096,6 +1103,82 @@ fn is_tool_result_item(item: &Value) -> bool {
         item.get("type").and_then(Value::as_str),
         Some("function_call_output" | "custom_tool_call_output" | "tool_search_output")
     )
+}
+
+/// 转成 Chat 后是普通 user 消息的条目。压缩条目也会变成 user，但它是历史边界，不算在内。
+fn is_user_message_item(item: &Value) -> bool {
+    let is_message = match item.get("type").and_then(Value::as_str) {
+        Some("message") | None => item.get("role").is_some() || item.get("content").is_some(),
+        Some("input_text" | "input_image" | "input_file" | "input_audio") => true,
+        _ => false,
+    };
+    let role = item.get("role").and_then(Value::as_str).unwrap_or("user");
+    is_message && responses_role_to_chat_role(role) == "user"
+}
+
+/// 把夹在工具调用和它的结果之间的 user 消息挪到这批结果后面，返回条目的处理顺序。
+///
+/// Codex 会在工具还没返回时插入 user 消息（如清空 goal 时的 `<codex_internal_context>`），
+/// 历史里它就记在 function_call 和 function_call_output 之间。原样转成 Chat 是
+/// `assistant(tool_calls), user, tool`，严格上游（DeepSeek 等）此后每轮都 400（#10599）。
+///
+/// 只等历史里真有结果的调用：没等到结果的不算，免得把后面回合的消息一起往后拖。结果没
+/// 回来之前模型不会开始新的回合，所以中间若有 assistant 条目，也属于发出调用的那次回复。
+/// 没有这种夹法时顺序不变，转换结果逐字节不变；改写只看历史本身，每轮结果相同，不影响
+/// 前缀缓存。
+fn defer_user_messages_inside_tool_calls(items: &[Value]) -> Vec<&Value> {
+    // 取值与各 `responses_*_to_chat_tool_call` 一致：调用缺 call_id 时回退 id。
+    fn call_id(item: &Value) -> Option<&str> {
+        let id = match item.get("type").and_then(Value::as_str)? {
+            "function_call" | "custom_tool_call" | "tool_search_call" => {
+                item.get("call_id").or_else(|| item.get("id"))
+            }
+            _ if is_tool_result_item(item) => item.get("call_id"),
+            _ => None,
+        };
+        id.and_then(Value::as_str).filter(|id| !id.is_empty())
+    }
+
+    // 从后往前配对：id 被重复使用时，结果只归离它最近的那次调用。
+    let mut later_results = HashSet::new();
+    let mut answered_later = vec![false; items.len()];
+    for (answered, item) in answered_later.iter_mut().zip(items).rev() {
+        let Some(id) = call_id(item) else { continue };
+        if is_tool_result_item(item) {
+            later_results.insert(id);
+        } else {
+            *answered = later_results.remove(id);
+        }
+    }
+
+    let mut ordered = Vec::with_capacity(items.len());
+    let mut deferred = Vec::new();
+    let mut unanswered = HashSet::new();
+    for (item, answered) in items.iter().zip(answered_later) {
+        if is_tool_result_item(item) {
+            if let Some(id) = call_id(item) {
+                unanswered.remove(id);
+            }
+        } else {
+            // 等到第一个非结果条目再放回，紧跟着的孤儿结果仍和这批结果连在一起。
+            if unanswered.is_empty() {
+                ordered.append(&mut deferred);
+            } else if is_user_message_item(item)
+                || (!deferred.is_empty() && hoisted_system_message(item).is_some())
+            {
+                // user 后面的 developer 通知跟着它一起挪：单独留下会紧贴调用，命令状态
+                // 快照就会被并进首条 system，前缀缓存从头断开（#10394）。
+                deferred.push(item);
+                continue;
+            }
+            if answered {
+                unanswered.extend(call_id(item));
+            }
+        }
+        ordered.push(item);
+    }
+    ordered.append(&mut deferred);
+    ordered
 }
 
 fn is_hoistable_system_message(msg: &Value) -> bool {
@@ -1587,10 +1670,10 @@ fn responses_content_to_chat_content(_role: &str, content: &Value) -> Value {
                 }
             }
             "input_audio" => {
-                if let Some(input_audio) = part.get("input_audio") {
+                if let Some(input_audio) = chat_input_audio_from_part(part) {
                     chat_parts.push(json!({
                         "type": "input_audio",
-                        "input_audio": input_audio.clone()
+                        "input_audio": input_audio
                     }));
                     has_non_text_part = true;
                 }
@@ -1948,6 +2031,10 @@ pub(crate) fn chat_completion_to_response_with_context(
 /// 自己签发的去回查，查不到报 404，直连模式下线程就此续不上（#9054）。末尾带上 `_<序号>`
 /// 就不会被回查（11-26 实测）。id 不能干脆去掉：Codex 会另配一个，和进行中事件的 item_id
 /// 对不上，官方供应商下思考文字不再实时显示；Grok Build 缺 id 直接解析失败。
+pub(crate) fn response_message_item_id_indexed(id: &str, index: impl std::fmt::Display) -> String {
+ let suffix = id.strip_prefix("resp_").unwrap_or(id);
+ format!("msg_{suffix}_{index}")
+}
 pub(crate) fn chat_reasoning_item_id(response_id: &str, output_index: u32) -> String {
     format!("rs_{response_id}_{output_index}")
 }
@@ -2431,7 +2518,11 @@ pub fn chat_error_to_response_error(body: Option<&Value>) -> Value {
         });
     }
 
-    let source = value.get("error").unwrap_or(value);
+    let unwrapped = value
+        .as_array()
+        .and_then(|arr| arr.first())
+        .unwrap_or(value);
+    let source = unwrapped.get("error").unwrap_or(unwrapped);
 
     let message = source
         .get("message")
@@ -2448,6 +2539,7 @@ pub fn chat_error_to_response_error(body: Option<&Value>) -> Value {
 
     let error_type = source
         .get("type")
+        .or_else(|| source.get("status"))
         .and_then(|v| v.as_str())
         .map(ToString::to_string)
         .unwrap_or_else(|| "upstream_error".to_string());

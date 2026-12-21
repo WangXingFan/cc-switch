@@ -26,7 +26,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useModelPricing, useDeleteModelPricing } from "@/lib/query/usage";
+import {normalizeModelCatalogSource} from "@/types/usage";
+import { usePricingSyncConfig, useModelPricing, useDeleteModelPricing } from "@/lib/query/usage";
 import { PricingEditModal } from "./PricingEditModal";
 import { isNonNegativeDecimalString, type ModelPricing } from "@/types/usage";
 import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
@@ -48,6 +49,12 @@ type AppConfigState = Record<PricingApp, AppConfig>;
 export function PricingConfigPanel() {
   const { t } = useTranslation();
   const { data: pricing, isLoading, error } = useModelPricing();
+  const { data: syncState } = usePricingSyncConfig();
+  const [isSwitchingSource, setIsSwitchingSource] = useState(false);
+  const catalogSource =
+    syncState && !isSwitchingSource
+      ? normalizeModelCatalogSource(syncState.config.source)
+      : undefined;
   const deleteMutation = useDeleteModelPricing();
   const [editingModel, setEditingModel] = useState<ModelPricing | null>(null);
   const [isAddingNew, setIsAddingNew] = useState(false);
@@ -342,7 +349,7 @@ export function PricingConfigPanel() {
 
       {/* 模型定价配置 */}
       <div className="space-y-4">
-        <ModelsDevAutoSyncPanel />
+        <ModelsDevAutoSyncPanel onSourceSavingChange={setIsSwitchingSource} />
 
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-medium text-muted-foreground">
@@ -446,6 +453,7 @@ export function PricingConfigPanel() {
           open={!!editingModel}
           model={editingModel}
           isNew={isAddingNew}
+          source={catalogSource}
           onClose={() => {
             setEditingModel(null);
             setIsAddingNew(false);

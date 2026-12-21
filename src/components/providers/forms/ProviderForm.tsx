@@ -670,7 +670,7 @@ function ProviderFormFull({
   const initialCodexApiFormat: CodexApiFormat =
     initialData?.meta?.apiFormat === "openai_chat"
       ? "openai_chat"
-      : initialData?.meta?.apiFormat === "anthropic"
+      : initialData?.meta?.apiFormat === "gemini_native" ? "gemini_native" : initialData?.meta?.apiFormat === "anthropic"
         ? "anthropic"
         : initialData?.meta?.apiFormat === "openai_responses"
           ? "openai_responses"

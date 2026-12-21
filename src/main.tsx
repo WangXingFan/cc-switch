@@ -20,6 +20,7 @@ import {
   reportFrontendError,
 } from "./lib/frontendLogger";
 import {
+  getLastPricingSyncSource,
   MODELS_DEV_SYNC_CONFIG_QUERY_KEY,
   syncModelsDevPricingOnStartup,
 } from "./lib/modelsDevAutoSync";

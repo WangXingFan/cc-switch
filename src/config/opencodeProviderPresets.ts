@@ -37,6 +37,16 @@ export interface PresetModelVariant {
   variants?: Record<string, Record<string, unknown>>;
 }
 
+// DeepSeek-Flash accepts reasoning_effort none (unlike M4 / M3.1-Flash).
+const MINIMAX_DEEPSEEK_FLASH_VARIANTS = {
+  none: { reasoningEffort: "none" },
+  low: { reasoningEffort: "low" },
+  medium: { reasoningEffort: "medium" },
+  high: { reasoningEffort: "high" },
+  xhigh: { reasoningEffort: "xhigh" },
+  max: { reasoningEffort: "max" },
+};
+
 export const OPENCODE_PRESET_MODEL_VARIANTS: Record<
   string,
   PresetModelVariant[]
@@ -284,6 +294,17 @@ export function getPresetModelDefaults(
   if (!models) return undefined;
   return models.find((m) => m.id === modelId);
 }
+
+const miniMaxPlanModels = (): OpenCodeProviderConfig["models"] => ({
+  ...miniMaxPaygModels(),
+  "DeepSeek-Flash": {
+    name: "DeepSeek Flash",
+    reasoning: true,
+    limit: { context: 1000000, output: 393216 },
+    modalities: { input: ["text", "image"], output: ["text"] },
+    variants: MINIMAX_DEEPSEEK_FLASH_VARIANTS,
+  },
+});
 
 export const opencodeProviderPresets: OpenCodeProviderPreset[] = [
   // ===== 赞助商预设：文件顺序 = 应用内展示顺序，与 README 赞助商表对齐 =====
@@ -2110,8 +2131,8 @@ export const opencodeProviderPresets: OpenCodeProviderPreset[] = [
         setCacheKey: true,
       },
       models: {
-        "LongCat-2.0": {
-          name: "LongCat 2.0",
+        "LongCat-2.5": {
+          name: "LongCat 2.5",
           options: { thinking: { type: "disabled" } },
         },
       },

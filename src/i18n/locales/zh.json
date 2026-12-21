@@ -171,7 +171,10 @@
         "oauthHint": "Google 官方使用 OAuth 个人认证，无需填写 API Key。首次使用时会自动打开浏览器进行登录。",
         "apiKeyPlaceholder": "请输入 Gemini API Key"
       },
-      "agy": {},
+      "agy": {
+        "limitsHelp": "agy 只认得 Gemini、GPT、Claude 系列的上下文，其他模型（如 DeepSeek、Kimi、Qwen）必须填上下文窗口，否则一对话就报错；只填上下文时输出只给 4096 tokens。填输出上限要同时填上下文窗口，上下文至少是输出的 2 倍。从列表选模型时会自动补上已知的值。",
+        "imageInputHelp": "agy 只让模型 ID 里含 gemini、claude、gpt 的模型读图片，其余模型读图会报「当前模型不支持」。上游模型能看图就打开它；从列表选模型时，已知能看图的会自动打开。"
+      },
       "managedAccount": {},
       "claudeAccount": {
         "plan": {}
@@ -336,7 +339,8 @@
     "officialBlockedByProxy": "本地路由模式下不能切换到官方供应商，使用路由访问官方 API 可能导致账号被封禁",
     "proxyOfficialWarning": "当前供应商 {{name}} 是官方供应商，建议切换到第三方供应商后再使用本地路由",
     "proxyReasonClaudeDesktop": "使用 Claude Desktop 本地路由模式",
-    "codexHistorySplit": {}
+    "codexHistorySplit": {},
+    "proxyReasonGeminiNative": "使用 Gemini Native 接口格式"
   },
   "confirm": {
     "deleteProvider": "删除供应商",
@@ -379,7 +383,38 @@
   },
   "settings": {
     "title": "设置",
-    "general": "通用",
+    "general": {
+      "appearance": "外观",
+      "quotaDisplay": "额度显示",
+      "quotaDisplayLeft": "剩余",
+      "quotaDisplayUsed": "已用",
+      "density": "界面密度",
+      "densityHelp": "舒适的字号更大、控件更高；紧凑保持原来的尺寸。",
+      "densityComfortable": "舒适",
+      "densityCompact": "紧凑",
+      "zoom": "界面缩放",
+      "zoomHelp": "也可以按 {{shortcut}} + / {{shortcut}} − 调，{{shortcut}} 0 复原。",
+      "quotaDisplayHelp": "供应商卡片、授权中心和托盘里，各档额度写还剩多少还是已经用了多少。余额和 Credits 始终写剩下的。",
+      "quotaPaceDisplay": "额度消耗节奏",
+      "quotaPaceDisplayAll": "全部显示",
+      "quotaPaceDisplayTray": "仅托盘",
+      "quotaPaceDisplayMain": "仅主界面",
+      "quotaPaceDisplayOff": "关闭",
+      "quotaPaceDisplayHelp": "控制按周期时间推算的消耗快慢标签（宽裕/正常/偏快/极快）和进度条时间基准线显示在哪些地方。",
+      "sidebarAndHeader": "侧栏与页头",
+      "visibleApps": "在侧栏显示哪些应用",
+      "goToApps": "前往「应用」",
+      "updates": "各应用的新版本",
+      "checkToolUpdates": "启动时检查各应用的新版本",
+      "checkToolUpdatesHelp": "打开后，每次启动 CC Switch 会查一次已安装的命令行应用有没有新版本，查到了就在侧栏「应用」上显示一个圆点。不会自动升级。",
+      "windowAndTerminal": "窗口与终端",
+      "trayStyle": "托盘样式",
+      "trayStylePanel": "面板",
+      "trayStyleMenu": "菜单",
+      "trayStyleHelp": "点托盘图标时弹出什么（Windows 上左键始终打开主界面，右键弹出所选样式）。面板：各应用在用的供应商、额度和用量，可以搜索、切换。菜单：系统原生菜单。切换后立即生效。",
+      "minimizeToTrayHelp": "打开时，点关闭按钮只隐藏窗口，CC Switch 留在系统托盘里继续运行（轻量模式在托盘菜单里）；关闭时点关闭按钮直接退出。",
+      "terminalHelp": "点供应商卡片上的「打开终端」时用哪个终端。选的终端不可用时，改用系统默认终端。"
+    },
     "tabGeneral": "通用",
     "tabAuth": "认证",
     "tabAdvanced": "高级",
@@ -1615,7 +1650,8 @@
       "xycai": "XycAi 企业级 Token 工厂：200+ 全球模型一键接入，SLA 自动赔付，异常缓存 100% 退还！",
       "9527code": "9527 CODE 是企业级满血 AI 中转平台，为 Claude Code、Codex 等主流模型提供高速稳定的中转服务。持续运营一年，服务稳定性达 99.9%，提供 7×24 小时人工技术支持。新人福利联系客服赠送体验额度，拉新返现无上限！",
       "soleapi": "SoleAPI 是面向开发者与企业的 AI 模型网关，一个 API Key 直达 Claude、GPT、Gemini 等 30+ 主流模型，原生兼容 OpenAI 与 Anthropic 协议，智能选路毫秒级故障切换，可用性 99.99%，7×24 技术支持。通过专属链接注册即送体验额度，邀请好友充值持续返现！",
-      "fluxa": "FluxA 与百度智能云联合推出 AgenticPlan，让 AI Agent 能自主购买、管理和使用模型、API 与工具。内含百度千帆 TokenPlan，低至 6 折，可使用 DeepSeek V4、GLM 5.2、Kimi 等旗舰模型，并获赠 FluxA AgentMarket API 调用额度，解锁搜索、数据抓取、社交媒体、金融、加密、生图、视频等 1000+ 付费 API。"
+      "fluxa": "FluxA 与百度智能云联合推出 AgenticPlan，让 AI Agent 能自主购买、管理和使用模型、API 与工具。内含百度千帆 TokenPlan，低至 6 折，可使用 DeepSeek V4、GLM 5.2、Kimi 等旗舰模型，并获赠 FluxA AgentMarket API 调用额度，解锁搜索、数据抓取、社交媒体、金融、加密、生图、视频等 1000+ 付费 API。",
+      "modelgo": "ModelGo 是一站式 AI 模型聚合平台，一个 API Key 即可调用 Claude、GPT、Gemini、DeepSeek 等热门模型，兼容 OpenAI 和 Anthropic 协议，调用费用逐笔可查。通过此链接注册即享 5 折 DeepSeek V4.1 Flash 1214 最新版，首次充值最高还可享 25 美元奖励！"
     },
     "presets": {
       "ucloud": "优云智算",
@@ -1740,7 +1776,8 @@
     "upstreamStreamModeAuto": "不改（默认）",
     "upstreamStreamModeStream": "改成流式（上游只接受流式时用）",
     "upstreamStreamModeNonStream": "改成非流式（上游流式出错时用）",
-    "upstreamStreamModeHelp": "只改 CC Switch 发给这家供应商的请求，客户端收到的格式不变。改成非流式后，要等整段回答生成完才开始显示，回答很长时可能超时。"
+    "upstreamStreamModeHelp": "只改 CC Switch 发给这家供应商的请求，客户端收到的格式不变。改成非流式后，要等整段回答生成完才开始显示，回答很长时可能超时。",
+    "modelMetadataSourceBoth": "预设和 {{source}}"
   },
   "copilot": {
     "authSection": "GitHub Copilot 认证",
@@ -2014,7 +2051,8 @@
     "catalogToolModeHint": "Codex 怎么把工具交给这个模型。默认：GPT 模型跟随 Codex 自带的设置，其他模型直接调用。直接调用：每个工具单独发给上游；上游不认 Code Mode 的 exec 工具时选它。Code Mode：只发 exec 等少数几个工具，其余工具由模型写代码调用；MCP 工具太多、超过上游的数量上限时选它。Code Mode 要求上游支持自定义（custom）工具，DeepSeek、xAI 的官方接口不支持。聚合模式下也生效。改完需要重启 Codex，并新开对话。",
     "toolModeDefault": "默认",
     "toolModeDirect": "直接调用",
-    "toolModeCode": "Code Mode"
+    "toolModeCode": "Code Mode",
+    "upstreamFormatGeminiNative": "Gemini Native（需转换）"
   },
   "geminiConfig": {
     "envFile": "环境变量 (.env)",
@@ -2264,13 +2302,13 @@
     "editPricing": "编辑定价",
     "pricingAdded": "定价已添加",
     "pricingUpdated": "定价已更新",
-    "importFromModelsDev": "从 models.dev 导入",
-    "modelsDevHint": "无需手动填写，可从 models.dev 选择模型定价",
-    "modelsDevPickerTitle": "从 models.dev 导入定价",
+    "importFromModelsDev": "从 {{source}} 导入",
+    "modelsDevHint": "无需手动填写，可从 {{source}} 选择模型定价",
+    "modelsDevPickerTitle": "从 {{source}} 导入定价",
     "modelsDevPickerDesc": "选择要导入的模型（价格单位：USD / 百万 tokens），每次导入一个",
     "modelsDevSearchPlaceholder": "搜索模型或供应商（全量搜索）...",
     "modelsDevAllProviders": "全部供应商",
-    "modelsDevLoadError": "加载 models.dev 数据失败",
+    "modelsDevLoadError": "加载 {{source}} 数据失败",
     "modelsDevRetry": "重试",
     "modelsDevImportButton": "导入",
     "modelsDevImporting": "导入中...",
@@ -2279,12 +2317,12 @@
     "modelsDevTruncated": "仅显示前 {{shown}} 条，共 {{total}} 条结果，请缩小搜索范围",
     "modelsDevDefaultHint": "默认展示最新发布的 {{shown}} 个模型（共 {{total}} 个），输入关键字可全量搜索",
     "modelsDevAutoSync": {
-      "title": "自动同步 models.dev 定价",
+      "title": "自动同步 {{source}} 定价",
       "description": "开启后，CC Switch 会在启动时定期拉取所选模型的最新价格，并保存到本地定价文件。",
       "enabled": "已开启",
       "disabled": "已关闭",
       "enableConfirmTitle": "开启自动同步定价？",
-      "enableConfirmMessage": "开启后，CC Switch 会在启动时定期从 models.dev 更新所选模型的价格（最多每 6 小时一次）。同一模型 ID 的软件内置价格和手动设置价格都会被覆盖。",
+      "enableConfirmMessage": "开启后，CC Switch 会在启动时定期从 {{source}} 更新所选模型的价格（最多每 6 小时一次）。同一模型 ID 的软件内置价格和手动设置价格都会被覆盖。",
       "enableConfirmAction": "开启自动同步",
       "configure": "选择模型",
       "configureTitle": "选择自动同步定价的模型",
@@ -2495,8 +2533,8 @@
       "configurePricing": "配置模型定价"
     },
     "pricing": {
-      "modelsDevTitle": "models.dev 同步 · {{status}}",
-      "modelsDevHelpTitle": "models.dev 同步怎么工作",
+      "modelsDevTitle": "{{source}} 同步 · {{status}}",
+      "modelsDevHelpTitle": "{{source}} 同步怎么工作",
       "modelsDevHelp": "启动时拉取所选模型的最新价格，最多每 6 小时一次；可以自动包含常用模型。",
       "lastSync": "上次同步 {{time}}",
       "commonIncluded": "含常用模型",
@@ -2515,15 +2553,22 @@
       "unit": "USD / 每百万 Tokens",
       "editAria": "编辑 {{name}} 的定价",
       "deleteAria": "删除 {{name}} 的定价",
-      "cacheWrite": "缓存写入"
+      "cacheWrite": "缓存写入",
+      "sourceLabel": "定价数据源",
+      "modelInfoAttribution": "数据来自 ModelInfo（modelinfo.dev），以 CC BY 4.0 许可发布。"
     },
     "prevMonth": "上个月",
     "nextMonth": "下个月",
     "settings": {
       "title": "用量设置",
-      "pricingSummary": "按模型设置每百万 Tokens 的价格，可从 models.dev 同步",
+      "pricingSummary": "按模型设置每百万 Tokens 的价格，可从 models.dev / modelinfo.dev 同步",
       "managePricing": "管理定价…"
-    }
+    },
+    "reasoningEffort": "思考强度",
+    "fastMode": "Fast 模式",
+    "longContext": "长上下文",
+    "longContextRate": "输入、缓存 ×2，输出 ×1.5",
+    "longContextHint": "这次请求的输入（含缓存）超过 272K token，按长上下文价计费"
   },
   "usageScript": {
     "title": "配置用量查询",
@@ -4079,7 +4124,9 @@
   },
   "backgroundTask": {
     "updateCheckFailed": {},
-    "modelsDevSyncFailed": {}
+    "modelsDevSyncFailed": {
+      "description": "CC Switch 会定期从 {{source}} 拉取模型价格，用来计算用量费用，这次没有成功：{{detail}}。不影响其他功能。"
+    }
   },
   "appsPage": {
     "installHint": {}
@@ -4120,7 +4167,9 @@
       "targetRoomy": "宽裕 · {{target}}%",
       "targetNormal": "正常 · {{target}}%",
       "targetAhead": "偏快 · {{target}}%",
-      "targetFast": "极快 · {{target}}%"
+      "targetFast": "极快 · {{target}}%",
+      "notStarted": "周期还没开始，额度未使用",
+      "runsOutIn": "约 {{time}} 用完"
     }
   },
   "appMatrix": {

@@ -171,7 +171,10 @@
         "oauthHint": "Google 公式は OAuth 個人認証を使用するため API Key は不要です。初回利用時にブラウザが開きます。",
         "apiKeyPlaceholder": "Gemini API Key を入力"
       },
-      "agy": {},
+      "agy": {
+        "limitsHelp": "agy がコンテキストを把握しているのは Gemini・GPT・Claude 系のモデルだけです。それ以外のモデル（DeepSeek、Kimi、Qwen など）はコンテキストウィンドウを設定しないと、会話のたびにエラーになります。コンテキストだけを設定した場合、出力は 4096 トークンです。出力上限はコンテキストウィンドウと一緒に設定し、コンテキストは出力の 2 倍以上にしてください。一覧からモデルを選ぶと、判明している値が自動入力されます。",
+        "imageInputHelp": "agy はモデル ID に gemini・claude・gpt を含むモデルにしか画像を読ませず、それ以外は「not supported by the current model」で失敗します。上流モデルが画像を扱えるならオンにしてください。一覧から画像対応と判明しているモデルを選ぶと、自動でオンになります。"
+      },
       "managedAccount": {},
       "claudeAccount": {
         "plan": {}
@@ -336,7 +339,8 @@
     "officialBlockedByProxy": "ローカルルーティングモード中は公式プロバイダーに切り替えできません。ルーティング経由で公式 API にアクセスするとアカウントが停止される可能性があります。",
     "proxyOfficialWarning": "現在のプロバイダー {{name}} は公式です。ローカルルーティングを使用する前にサードパーティプロバイダーに切り替えてください。",
     "proxyReasonClaudeDesktop": "Claude Desktop ローカルルーティングモードを使用中",
-    "codexHistorySplit": {}
+    "codexHistorySplit": {},
+    "proxyReasonGeminiNative": "Gemini Native API フォーマットを使用しており"
   },
   "confirm": {
     "deleteProvider": "プロバイダーを削除",
@@ -379,7 +383,38 @@
   },
   "settings": {
     "title": "設定",
-    "general": "一般",
+    "general": {
+      "appearance": "外観",
+      "quotaDisplay": "残量の表示",
+      "quotaDisplayLeft": "残り",
+      "quotaDisplayUsed": "使用済み",
+      "density": "表示密度",
+      "densityHelp": "標準は文字が大きく、操作部品も高くなります。コンパクトは従来のサイズのままです。",
+      "densityComfortable": "標準",
+      "densityCompact": "コンパクト",
+      "zoom": "表示倍率",
+      "zoomHelp": "{{shortcut}} + / {{shortcut}} − でも変更でき、{{shortcut}} 0 で元に戻ります。",
+      "quotaDisplayHelp": "プロバイダーカード、アカウント、トレイで、各枠の残量を「残り」と「使用済み」のどちらで表示するかを選びます。残高と Credits は常に残りを表示します。",
+      "quotaPaceDisplay": "消費ペースの表示",
+      "quotaPaceDisplayAll": "すべて表示",
+      "quotaPaceDisplayTray": "トレイのみ",
+      "quotaPaceDisplayMain": "メイン画面のみ",
+      "quotaPaceDisplayOff": "オフ",
+      "quotaPaceDisplayHelp": "周期に対する消費ペースのバッジ（余裕・標準・やや速い・急消費）とバー上の時間目安ラインを表示する場所を選びます。",
+      "sidebarAndHeader": "サイドバーとヘッダー",
+      "visibleApps": "サイドバーに表示するアプリ",
+      "goToApps": "「アプリ」を開く",
+      "updates": "各アプリの新しいバージョン",
+      "checkToolUpdates": "起動時に各アプリの新しいバージョンを確認",
+      "checkToolUpdatesHelp": "オンにすると、CC Switch の起動時にインストール済みのコマンドラインアプリの新しいバージョンを確認し、見つかればサイドバーの「アプリ」に点を表示します。自動でアップグレードはしません。",
+      "windowAndTerminal": "ウィンドウとターミナル",
+      "trayStyle": "トレイの表示",
+      "trayStylePanel": "パネル",
+      "trayStyleMenu": "メニュー",
+      "trayStyleHelp": "トレイアイコンをクリックしたときに開くものです（Windows では左クリックで常にメイン画面を開き、右クリックで選択した表示を開きます）。パネル：各アプリの使用中のプロバイダー、クォータ、使用量を表示し、検索して切り替えられます。メニュー：システム標準のメニュー。すぐに反映されます。",
+      "minimizeToTrayHelp": "オンのときは閉じるボタンでウィンドウを隠すだけで、CC Switch はシステムトレイで動き続けます（軽量モードはトレイメニューにあります）。オフのときは閉じるボタンで終了します。",
+      "terminalHelp": "プロバイダーカードの「ターミナルを開く」で使うターミナルです。使えない場合はシステムの既定のターミナルを使います。"
+    },
     "tabGeneral": "一般",
     "tabAuth": "認証",
     "tabAdvanced": "詳細",
@@ -1615,7 +1650,8 @@
       "xycai": "XycAi はエンタープライズグレードのトークンファクトリー：200+ のグローバルモデルにワンクリック接続、SLA 自動補償、異常キャッシュは 100% 返金！",
       "9527code": "9527 CODE はエンタープライズ級のフルスペック AI 中継プラットフォームで、Claude Code や Codex などの主要モデルに高速・安定した中継サービスを提供します。1 年間の継続運営、サービス安定性 99.9%、7×24 時間の有人技術サポート。新規ユーザーはサポートへのご連絡で体験クレジットを進呈、紹介キャッシュバックは上限なし！",
       "soleapi": "SoleAPI は開発者と企業向けの AI モデルゲートウェイ。API キー 1 つで Claude・GPT・Gemini など 30 以上の主要モデルを利用でき、OpenAI / Anthropic プロトコルにネイティブ対応。リアルタイムのスマートルーティングとミリ秒単位の自動切替で可用性 99.99%、24 時間 365 日サポート。専用リンクから登録すると無料のお試しクレジット、友人招待で継続的なキャッシュバック！",
-      "fluxa": "FluxA と Baidu AI Cloud が共同で提供する AgenticPlan は、AI エージェントがモデル・API・ツールを自ら購入し、管理し、利用できるようにします。百度千帆 TokenPlan を最大 40% オフで含み、DeepSeek V4・GLM 5.2・Kimi などの主力モデルを利用可能。さらに FluxA AgentMarket の API クレジットが付き、検索・データ取得・ソーシャルメディア・金融・暗号資産・画像生成・動画など 1,000 以上の有料 API を利用できます。"
+      "fluxa": "FluxA と Baidu AI Cloud が共同で提供する AgenticPlan は、AI エージェントがモデル・API・ツールを自ら購入し、管理し、利用できるようにします。百度千帆 TokenPlan を最大 40% オフで含み、DeepSeek V4・GLM 5.2・Kimi などの主力モデルを利用可能。さらに FluxA AgentMarket の API クレジットが付き、検索・データ取得・ソーシャルメディア・金融・暗号資産・画像生成・動画など 1,000 以上の有料 API を利用できます。",
+      "modelgo": "ModelGo はワンストップの AI モデル統合プラットフォームです。1 つの API キーで Claude、GPT、Gemini、DeepSeek などの人気モデルを利用でき、OpenAI・Anthropic プロトコルに対応し、料金は呼び出しごとに確認できます。このリンクから登録すると、最新の DeepSeek V4.1 Flash（1214 版）が 50% オフになり、初回チャージで最大 25 ドルのボーナスももらえます！"
     },
     "presets": {
       "ucloud": "Compshare",
@@ -1740,7 +1776,8 @@
     "upstreamStreamModeAuto": "変更しない（既定）",
     "upstreamStreamModeStream": "ストリーミングにする（ストリーミングしか受け付けない上流向け）",
     "upstreamStreamModeNonStream": "非ストリーミングにする（ストリーミングに不具合がある上流向け）",
-    "upstreamStreamModeHelp": "CC Switch がこのプロバイダーに送るリクエストだけを変えます。クライアントが受け取る形式は変わりません。非ストリーミングにすると、回答全体ができるまで何も表示されず、とても長い回答はタイムアウトすることがあります。"
+    "upstreamStreamModeHelp": "CC Switch がこのプロバイダーに送るリクエストだけを変えます。クライアントが受け取る形式は変わりません。非ストリーミングにすると、回答全体ができるまで何も表示されず、とても長い回答はタイムアウトすることがあります。",
+    "modelMetadataSourceBoth": "プリセットと {{source}}"
   },
   "copilot": {
     "authSection": "GitHub Copilot 認証",
@@ -2014,7 +2051,8 @@
     "catalogToolModeHint": "Codex がこのモデルにツールを渡す方法です。既定：GPT モデルは Codex 内蔵の設定に従い、それ以外のモデルは直接呼び出します。直接呼び出し：すべてのツールを個別に上流へ送ります。上流が Code Mode の exec ツールを受け付けない場合に選びます。Code Mode：exec など少数のツールだけを送り、残りはモデルがコードを書いて呼び出します。MCP ツールが多すぎて上流の上限を超える場合に選びます。Code Mode にはカスタム（custom）ツールに対応した上流が必要で、DeepSeek と xAI の公式エンドポイントは対応していません。集約モードでも有効です。変更後は Codex を再起動し、新しい会話を始めてください。",
     "toolModeDefault": "既定",
     "toolModeDirect": "直接呼び出し",
-    "toolModeCode": "Code Mode"
+    "toolModeCode": "Code Mode",
+    "upstreamFormatGeminiNative": "Gemini Native（変換が必要）"
   },
   "geminiConfig": {
     "envFile": "環境変数 (.env)",
@@ -2264,13 +2302,13 @@
     "editPricing": "価格設定を編集",
     "pricingAdded": "価格設定が追加されました",
     "pricingUpdated": "価格設定が更新されました",
-    "importFromModelsDev": "models.dev からインポート",
-    "modelsDevHint": "手動入力の代わりに、models.dev からモデル価格を選択できます",
-    "modelsDevPickerTitle": "models.dev から価格をインポート",
+    "importFromModelsDev": "{{source}} からインポート",
+    "modelsDevHint": "手動入力の代わりに、{{source}} からモデル価格を選択できます",
+    "modelsDevPickerTitle": "{{source}} から価格をインポート",
     "modelsDevPickerDesc": "インポートするモデルを選択してください（価格単位：USD / 100万トークン）。1回につき1モデルです。",
     "modelsDevSearchPlaceholder": "モデルまたはプロバイダーを検索（全件検索）...",
     "modelsDevAllProviders": "すべてのプロバイダー",
-    "modelsDevLoadError": "models.dev データの読み込みに失敗しました",
+    "modelsDevLoadError": "{{source}} データの読み込みに失敗しました",
     "modelsDevRetry": "再試行",
     "modelsDevImportButton": "インポート",
     "modelsDevImporting": "インポート中...",
@@ -2279,12 +2317,12 @@
     "modelsDevTruncated": "{{total}} 件中、先頭 {{shown}} 件のみ表示しています。検索条件を絞り込んでください",
     "modelsDevDefaultHint": "最新リリース順に {{shown}} 件を表示しています（全 {{total}} 件）。キーワード入力で全件検索できます",
     "modelsDevAutoSync": {
-      "title": "models.dev 料金の自動同期",
+      "title": "{{source}} 料金の自動同期",
       "description": "有効にすると、CC Switch の起動時に選択したモデルの最新料金を定期的に取得し、ローカル料金ファイルに保存します。",
       "enabled": "有効",
       "disabled": "無効",
       "enableConfirmTitle": "料金の自動同期を有効にしますか？",
-      "enableConfirmMessage": "有効にすると、CC Switch の起動時に models.dev から選択したモデルの料金を定期的に更新します（最大 6 時間に 1 回）。同じモデル ID の内蔵料金と手動設定した料金は上書きされます。",
+      "enableConfirmMessage": "有効にすると、CC Switch の起動時に {{source}} から選択したモデルの料金を定期的に更新します（最大 6 時間に 1 回）。同じモデル ID の内蔵料金と手動設定した料金は上書きされます。",
       "enableConfirmAction": "自動同期を有効にする",
       "configure": "モデルを選択",
       "configureTitle": "料金を自動同期するモデルを選択",
@@ -2495,8 +2533,8 @@
       "configurePricing": "モデル料金を設定"
     },
     "pricing": {
-      "modelsDevTitle": "models.dev 同期 · {{status}}",
-      "modelsDevHelpTitle": "models.dev 同期の仕組み",
+      "modelsDevTitle": "{{source}} 同期 · {{status}}",
+      "modelsDevHelpTitle": "{{source}} 同期の仕組み",
       "modelsDevHelp": "起動時に選択したモデルの最新価格を取得します（最大 6 時間ごと）。よく使うモデルを自動で含めることもできます。",
       "lastSync": "前回の同期 {{time}}",
       "commonIncluded": "よく使うモデルを含む",
@@ -2515,15 +2553,22 @@
       "unit": "USD / 100 万トークン",
       "editAria": "{{name}} の料金を編集",
       "deleteAria": "{{name}} の料金を削除",
-      "cacheWrite": "キャッシュ書き込み"
+      "cacheWrite": "キャッシュ書き込み",
+      "sourceLabel": "価格データソース",
+      "modelInfoAttribution": "データ提供：ModelInfo（modelinfo.dev）、CC BY 4.0 ライセンス。"
     },
     "prevMonth": "前月",
     "nextMonth": "翌月",
     "settings": {
       "title": "使用量の設定",
-      "pricingSummary": "モデルごとに 100 万トークンあたりの料金を設定します。models.dev から同期することもできます",
+      "pricingSummary": "モデルごとに 100 万トークンあたりの料金を設定します。models.dev / modelinfo.dev から同期することもできます",
       "managePricing": "料金を管理…"
-    }
+    },
+    "reasoningEffort": "思考レベル",
+    "fastMode": "Fast モード",
+    "longContext": "ロングコンテキスト",
+    "longContextRate": "入力・キャッシュ ×2、出力 ×1.5",
+    "longContextHint": "このリクエストの入力（キャッシュを含む）が 272K トークンを超えたため、ロングコンテキスト料金で計算されています"
   },
   "usageScript": {
     "title": "利用状況を設定",
@@ -4079,7 +4124,9 @@
   },
   "backgroundTask": {
     "updateCheckFailed": {},
-    "modelsDevSyncFailed": {}
+    "modelsDevSyncFailed": {
+      "description": "CC Switch は利用料金の計算のため、定期的に {{source}} からモデル料金を取得しますが、今回は失敗しました：{{detail}}。ほかの機能には影響しません。"
+    }
   },
   "appsPage": {
     "installHint": {}
@@ -4120,7 +4167,9 @@
       "targetRoomy": "余裕 · {{target}}%",
       "targetNormal": "適正 · {{target}}%",
       "targetAhead": "速め · {{target}}%",
-      "targetFast": "速すぎ · {{target}}%"
+      "targetFast": "速すぎ · {{target}}%",
+      "notStarted": "期間はまだ始まっていません（未使用）",
+      "runsOutIn": "約{{time}}で枯渇"
     }
   },
   "appMatrix": {

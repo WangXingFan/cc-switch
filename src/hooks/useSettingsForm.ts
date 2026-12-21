@@ -51,7 +51,7 @@ const sanitizeDir = (value?: string | null): string | undefined => {
   return trimmed.length > 0 ? trimmed : undefined;
 };
 
-const normalizeSettings = (
+export const normalizeSettings = (
   data: Settings,
   readPersistedLanguage: () => Language,
 ): SettingsFormState => {

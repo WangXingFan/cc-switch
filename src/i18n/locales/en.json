@@ -171,7 +171,10 @@
         "oauthHint": "Google official uses OAuth personal authentication, no need to fill in API Key. The browser will automatically open for login on first use.",
         "apiKeyPlaceholder": "Enter Gemini API Key"
       },
-      "agy": {},
+      "agy": {
+        "limitsHelp": "agy only knows the context window of Gemini, GPT and Claude models. Other models (such as DeepSeek, Kimi or Qwen) need a context window, or every agy turn fails; with a context window alone they get 4096 output tokens. Set the context window together with the output limit, at least twice as large. Picking a model from the list fills in the known values.",
+        "imageInputHelp": "agy only lets models whose ID contains gemini, claude or gpt read images; other models fail with \"not supported by the current model\". Turn this on if the upstream model can see images. It turns on automatically when you pick a model from the list that is known to see images."
+      },
       "managedAccount": {},
       "claudeAccount": {
         "plan": {}
@@ -336,7 +339,8 @@
     "officialBlockedByProxy": "Cannot switch to official provider while local routing is active. Using routing with official APIs may cause account bans.",
     "proxyOfficialWarning": "Current provider {{name}} is official. Consider switching to a third-party provider before using local routing.",
     "proxyReasonClaudeDesktop": "Using Claude Desktop local routing mode",
-    "codexHistorySplit": {}
+    "codexHistorySplit": {},
+    "proxyReasonGeminiNative": "uses Gemini Native API format"
   },
   "confirm": {
     "deleteProvider": "Delete Provider",
@@ -379,7 +383,38 @@
   },
   "settings": {
     "title": "Settings",
-    "general": "General",
+    "general": {
+      "appearance": "Appearance",
+      "quotaDisplay": "Quota display",
+      "quotaDisplayLeft": "Left",
+      "quotaDisplayUsed": "Used",
+      "density": "Density",
+      "densityHelp": "Comfortable uses larger text and taller controls. Compact keeps the original sizes.",
+      "densityComfortable": "Comfortable",
+      "densityCompact": "Compact",
+      "zoom": "Zoom",
+      "zoomHelp": "You can also press {{shortcut}} + / {{shortcut}} −, and {{shortcut}} 0 to reset.",
+      "quotaDisplayHelp": "Whether each quota window on provider cards, in Accounts and in the tray shows how much is left or how much is used. Balances and Credits always show what is left.",
+      "quotaPaceDisplay": "Quota pace",
+      "quotaPaceDisplayAll": "Everywhere",
+      "quotaPaceDisplayTray": "Tray only",
+      "quotaPaceDisplayMain": "App only",
+      "quotaPaceDisplayOff": "Off",
+      "quotaPaceDisplayHelp": "Choose where to show pace badges (Roomy, On pace, Fast, Very fast) and time markers on quota bars.",
+      "sidebarAndHeader": "Sidebar and header",
+      "visibleApps": "Apps shown in the sidebar",
+      "goToApps": "Open Apps",
+      "updates": "New versions of your apps",
+      "checkToolUpdates": "Check for new versions of your apps at launch",
+      "checkToolUpdatesHelp": "When on, CC Switch checks your installed command-line apps for new versions each time it starts, and shows a dot on Apps in the sidebar if it finds one. Nothing is upgraded automatically.",
+      "windowAndTerminal": "Window and terminal",
+      "trayStyle": "Tray style",
+      "trayStylePanel": "Panel",
+      "trayStyleMenu": "Menu",
+      "trayStyleHelp": "What opens when you click the tray icon (on Windows, left-click always opens the main window and right-click opens the selected style). Panel: each app's in-use provider, quota and usage, with search and switching. Menu: the system's native menu. Takes effect right away.",
+      "minimizeToTrayHelp": "When on, the close button only hides the window and CC Switch keeps running in the system tray (lightweight mode is in the tray menu). When off, the close button quits.",
+      "terminalHelp": "The terminal used by “Open terminal” on provider cards. If it isn't available, the system default terminal is used."
+    },
     "tabGeneral": "General",
     "tabAuth": "Auth",
     "tabAdvanced": "Advanced",
@@ -1615,7 +1650,8 @@
       "xycai": "XycAi is an enterprise-grade token factory: one-click access to 200+ global models, automatic SLA compensation, and 100% refunds for abnormal cache charges!",
       "9527code": "9527 CODE is an enterprise-grade, full-capability AI relay platform delivering fast, stable relay for Claude Code, Codex and other mainstream models. One year of continuous operation, 99.9% service stability, and 7×24 human technical support. New users can contact support for trial credit, with unlimited referral cashback!",
       "soleapi": "SoleAPI is an AI model gateway for developers and enterprises: one API key reaches 30+ leading models including Claude, GPT and Gemini, natively compatible with the OpenAI and Anthropic protocols, with real-time smart routing, millisecond failover, 99.99% availability and 24/7 support. Sign up via the referral link for free trial credits and ongoing cashback for inviting friends who top up!",
-      "fluxa": "FluxA and Baidu AI Cloud jointly launched AgenticPlan, letting AI agents buy, manage and use models, APIs and tools on their own. It includes Baidu Qianfan TokenPlan at up to 40% off with flagship models such as DeepSeek V4, GLM 5.2 and Kimi, plus bonus FluxA AgentMarket API credits that unlock 1,000+ paid APIs for search, data scraping, social media, finance, crypto, image generation and video."
+      "fluxa": "FluxA and Baidu AI Cloud jointly launched AgenticPlan, letting AI agents buy, manage and use models, APIs and tools on their own. It includes Baidu Qianfan TokenPlan at up to 40% off with flagship models such as DeepSeek V4, GLM 5.2 and Kimi, plus bonus FluxA AgentMarket API credits that unlock 1,000+ paid APIs for search, data scraping, social media, finance, crypto, image generation and video.",
+      "modelgo": "ModelGo is a one-stop AI model aggregation platform: one API key reaches Claude, GPT, Gemini, DeepSeek, and other popular models, compatible with the OpenAI and Anthropic protocols, with every call's cost itemized. Register via this link to get 50% off the latest DeepSeek V4.1 Flash (1214 release), plus a bonus of up to $25 on your first top-up!"
     },
     "presets": {
       "ucloud": "Compshare",
@@ -1740,7 +1776,8 @@
     "upstreamStreamModeAuto": "Don't change (default)",
     "upstreamStreamModeStream": "Force streaming (for upstreams that only accept streaming)",
     "upstreamStreamModeNonStream": "Force non-streaming (for upstreams whose streaming breaks)",
-    "upstreamStreamModeHelp": "Only changes the request CC Switch sends to this provider; the client still gets the format it asked for. With non-streaming, nothing appears until the whole answer is ready, and very long answers may time out."
+    "upstreamStreamModeHelp": "Only changes the request CC Switch sends to this provider; the client still gets the format it asked for. With non-streaming, nothing appears until the whole answer is ready, and very long answers may time out.",
+    "modelMetadataSourceBoth": "preset and {{source}}"
   },
   "copilot": {
     "authSection": "GitHub Copilot Authentication",
@@ -2014,7 +2051,8 @@
     "catalogToolModeHint": "How Codex gives tools to this model. Default: GPT models follow Codex's built-in setting, other models use direct calls. Direct: every tool is sent to the upstream separately; pick it when the upstream doesn't accept Code Mode's exec tool. Code Mode: only exec and a few other tools are sent, and the model calls the rest by writing code; pick it when you have so many MCP tools that the upstream's limit is exceeded. Code Mode needs an upstream that supports custom tools; DeepSeek's and xAI's own endpoints don't. Also applies in aggregation mode. After changing it, restart Codex and start a new conversation.",
     "toolModeDefault": "Default",
     "toolModeDirect": "Direct",
-    "toolModeCode": "Code Mode"
+    "toolModeCode": "Code Mode",
+    "upstreamFormatGeminiNative": "Gemini Native (conversion required)"
   },
   "geminiConfig": {
     "envFile": "Environment Variables (.env)",
@@ -2264,13 +2302,13 @@
     "editPricing": "Edit Pricing",
     "pricingAdded": "Pricing added",
     "pricingUpdated": "Pricing updated",
-    "importFromModelsDev": "Import from models.dev",
-    "modelsDevHint": "Skip manual entry — pick model pricing from models.dev",
-    "modelsDevPickerTitle": "Import Pricing from models.dev",
+    "importFromModelsDev": "Import from {{source}}",
+    "modelsDevHint": "Skip manual entry — pick model pricing from {{source}}",
+    "modelsDevPickerTitle": "Import Pricing from {{source}}",
     "modelsDevPickerDesc": "Select a model to import (prices in USD per million tokens). One model per import.",
     "modelsDevSearchPlaceholder": "Search models or providers (full search)...",
     "modelsDevAllProviders": "All providers",
-    "modelsDevLoadError": "Failed to load models.dev data",
+    "modelsDevLoadError": "Failed to load {{source}} data",
     "modelsDevRetry": "Retry",
     "modelsDevImportButton": "Import",
     "modelsDevImporting": "Importing...",
@@ -2279,12 +2317,12 @@
     "modelsDevTruncated": "Showing first {{shown}} of {{total}} results — refine your search",
     "modelsDevDefaultHint": "Showing the {{shown}} most recently released models (of {{total}}) — type to search all",
     "modelsDevAutoSync": {
-      "title": "Automatic models.dev pricing sync",
+      "title": "Automatic {{source}} pricing sync",
       "description": "When enabled, periodically fetch selected prices when CC Switch launches and keep them in your local pricing file.",
       "enabled": "Enabled",
       "disabled": "Disabled",
       "enableConfirmTitle": "Enable automatic pricing sync?",
-      "enableConfirmMessage": "After enabling, CC Switch will periodically update prices for the selected models from models.dev when it launches (at most once every 6 hours). Built-in and manually configured prices with the same model ID will be overwritten.",
+      "enableConfirmMessage": "After enabling, CC Switch will periodically update prices for the selected models from {{source}} when it launches (at most once every 6 hours). Built-in and manually configured prices with the same model ID will be overwritten.",
       "enableConfirmAction": "Enable automatic sync",
       "configure": "Choose models",
       "configureTitle": "Choose models for automatic pricing sync",
@@ -2495,8 +2533,8 @@
       "configurePricing": "Configure model pricing"
     },
     "pricing": {
-      "modelsDevTitle": "models.dev sync · {{status}}",
-      "modelsDevHelpTitle": "How models.dev sync works",
+      "modelsDevTitle": "{{source}} sync · {{status}}",
+      "modelsDevHelpTitle": "How {{source}} sync works",
       "modelsDevHelp": "Fetches the latest prices for the selected models at startup, at most every 6 hours; common models can be included automatically.",
       "lastSync": "Last synced {{time}}",
       "commonIncluded": "includes common models",
@@ -2515,15 +2553,22 @@
       "unit": "USD / 1M tokens",
       "editAria": "Edit pricing for {{name}}",
       "deleteAria": "Delete pricing for {{name}}",
-      "cacheWrite": "Cache write"
+      "cacheWrite": "Cache write",
+      "sourceLabel": "Pricing source",
+      "modelInfoAttribution": "Data from ModelInfo (modelinfo.dev), licensed under CC BY 4.0."
     },
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
     "settings": {
       "title": "Usage settings",
-      "pricingSummary": "Set per-model prices per million tokens, or sync them from models.dev",
+      "pricingSummary": "Set per-model prices per million tokens, or sync them from models.dev / modelinfo.dev",
       "managePricing": "Manage pricing…"
-    }
+    },
+    "reasoningEffort": "Reasoning Effort",
+    "fastMode": "Fast mode",
+    "longContext": "Long context",
+    "longContextRate": "Input and cache ×2, output ×1.5",
+    "longContextHint": "This request's input, including cache, exceeded 272K tokens and was billed at long-context rates"
   },
   "usageScript": {
     "title": "Configure Usage Query",
@@ -4079,7 +4124,9 @@
   },
   "backgroundTask": {
     "updateCheckFailed": {},
-    "modelsDevSyncFailed": {}
+    "modelsDevSyncFailed": {
+      "description": "CC Switch periodically fetches model prices from {{source}} to calculate usage costs, and this time it failed: {{detail}}. Nothing else is affected."
+    }
   },
   "appsPage": {
     "installHint": {}
@@ -4120,7 +4167,9 @@
       "targetRoomy": "Roomy · {{target}}%",
       "targetNormal": "OK · {{target}}%",
       "targetAhead": "Fast · {{target}}%",
-      "targetFast": "Rapid · {{target}}%"
+      "targetFast": "Rapid · {{target}}%",
+      "notStarted": "Window not started yet; nothing used",
+      "runsOutIn": "Out in ~{{time}}"
     }
   },
   "appMatrix": {

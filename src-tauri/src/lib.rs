@@ -38,6 +38,8 @@ mod session_manager;
 mod settings;
 mod store;
 mod sync_utils;
+#[cfg(test)]
+mod test_support;
 
 mod tray;
 mod usage_events;
@@ -1696,7 +1698,7 @@ pub fn run() {
             commands::get_request_detail,
             commands::get_model_pricing,
             commands::update_model_pricing,
-            commands::update_model_pricing_batch,
+            commands::fetch_models_dev, commands::fetch_modelinfo_dev,
             commands::delete_model_pricing,
             commands::get_models_dev_sync_config,
             commands::save_models_dev_sync_config,

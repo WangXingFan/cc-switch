@@ -6,6 +6,7 @@ pub mod calculator;
 pub(crate) mod codex_pricing;
 pub mod logger;
 pub mod parser;
+pub(crate) mod reasoning;
 
 // 仅导出内部使用的类型,避免未使用警告
 #[allow(unused_imports)]

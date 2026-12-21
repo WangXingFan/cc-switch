@@ -2,7 +2,7 @@ name: Upstream Maintenance
 
 on:
   push:
-    branches: [feat/upstream-maintenance-20261201]
+    branches: [feat/upstream-maintenance-20261201, feat/upstream-maintenance-20261219]
   workflow_dispatch:
 
 permissions:

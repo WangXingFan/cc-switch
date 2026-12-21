@@ -128,6 +128,11 @@ export interface HermesProviderSettingsConfig {
   [key: string]: unknown;
 }
 
+const miniMaxPlanModels = (): HermesModel[] => [
+  ...miniMaxPaygModels(),
+  { id: "DeepSeek-Flash", name: "DeepSeek Flash", supports_vision: true },
+];
+
 export const hermesProviderPresets: HermesProviderPreset[] = [
   // ===== 赞助商预设：文件顺序 = 应用内展示顺序，与 README 赞助商表对齐 =====
   {
@@ -1711,13 +1716,13 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
       base_url: "https://api.longcat.chat/openai/v1",
       api_key: "",
       api_mode: "chat_completions",
-      models: [{ id: "LongCat-2.0", name: "LongCat 2.0" }],
+      models: [{ id: "LongCat-2.5", name: "LongCat 2.5" }],
     },
     category: "cn_official",
     icon: "longcat",
     iconColor: "#29E154",
     suggestedDefaults: {
-      model: { default: "LongCat-2.0", provider: "longcat" },
+      model: { default: "LongCat-2.5", provider: "longcat" },
     },
   },
   {
@@ -1758,6 +1763,59 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     iconColor: "#FF6B6B",
     suggestedDefaults: {
       model: { default: "MiniMax-M2.7", provider: "minimax_en" },
+    },
+  },
+  {
+    name: "MiniMax Pay-as-you-go",
+    family: "minimax",
+    planKey: "payg",
+    regionKey: "cn",
+    websiteUrl: "https://platform.minimax.cn",
+    apiKeyUrl:
+      "https://platform.minimax.cn/user-center/basic-information/interface-key",
+    providerKey: "cc-switch-minimax-payg",
+    settingsConfig: {
+      name: "cc-switch-minimax-payg",
+      base_url: "https://api.minimax.cn/v1",
+      api_key: "",
+      api_mode: "chat_completions",
+      models: miniMaxPaygModels(),
+      title_generation_model: "MiniMax-M3.1-Flash",
+    },
+    category: "cn_official",
+    theme: { backgroundColor: "#f64551", textColor: "#FFFFFF" },
+    icon: "minimax",
+    iconColor: "#FF6B6B",
+    suggestedDefaults: {
+      model: { default: "MiniMax-M4", provider: "cc-switch-minimax-payg" },
+    },
+  },
+  {
+    name: "MiniMax Pay-as-you-go en",
+    family: "minimax",
+    planKey: "payg",
+    regionKey: "intl",
+    websiteUrl: "https://platform.minimax.io",
+    apiKeyUrl:
+      "https://platform.minimax.io/user-center/basic-information/interface-key",
+    providerKey: "cc-switch-minimax-en-payg",
+    settingsConfig: {
+      name: "cc-switch-minimax-en-payg",
+      base_url: "https://api.minimax.io/v1",
+      api_key: "",
+      api_mode: "chat_completions",
+      models: miniMaxPaygModels(),
+      title_generation_model: "MiniMax-M3.1-Flash",
+    },
+    category: "cn_official",
+    theme: { backgroundColor: "#f64551", textColor: "#FFFFFF" },
+    icon: "minimax",
+    iconColor: "#FF6B6B",
+    suggestedDefaults: {
+      model: {
+        default: "MiniMax-M4",
+        provider: "cc-switch-minimax-en-payg",
+      },
     },
   },
   {

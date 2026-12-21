@@ -875,7 +875,10 @@ pub fn create_responses_sse_stream_from_chat_with_context<E: std::error::Error +
                             Err(_) => continue,
                         };
 
-                        if event_name.as_deref() == Some("error") || chunk.get("error").is_some() {
+                        // one-api 系网关每个 chunk 都带 "error": null，不算上游报错
+                        if event_name.as_deref() == Some("error")
+                            || chunk.get("error").is_some_and(|error| !error.is_null())
+                        {
                             let (message, error_type) = extract_chat_sse_error(&chunk);
                             yield Ok(state.failed_event(message, error_type));
                             stream_failed = true;
@@ -972,6 +975,32 @@ mod tests {
                 serde_json::from_str(data).ok()
             })
             .collect()
+    }
+
+    #[tokio::test]
+    async fn null_error_field_is_not_an_upstream_error() {
+        let output = collect(vec![
+            "data: {\"id\":\"c1\",\"created\":1,\"model\":\"m\",\"error\":null,\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}\n\n",
+            "data: {\"id\":\"c1\",\"created\":1,\"model\":\"m\",\"error\":null,\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+            "data: [DONE]\n\n",
+        ])
+        .await;
+
+        assert!(!output.contains("response.failed"), "{output}");
+        assert!(output.contains("event: response.completed"), "{output}");
+        assert!(output.contains("\"delta\":\"Hi\""), "{output}");
+    }
+
+    #[tokio::test]
+    async fn error_object_without_a_message_still_fails_the_stream() {
+        let output = collect(vec![
+            "data: {\"id\":\"c1\",\"created\":1,\"model\":\"m\",\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}\n\n",
+            "data: {\"error\":{\"code\":\"overloaded\"}}\n\n",
+        ])
+        .await;
+
+        assert!(output.contains("event: response.failed"), "{output}");
+        assert!(!output.contains("response.completed"), "{output}");
     }
 
     #[tokio::test]
