@@ -1523,10 +1523,11 @@ export const providerPresets: ProviderPreset[] = [
         ANTHROPIC_BASE_URL: "https://api.minimax.cn/anthropic",
         ANTHROPIC_AUTH_TOKEN: "",
         CLAUDE_CODE_AUTO_COMPACT_WINDOW: "1000000",
-        ANTHROPIC_MODEL: "MiniMax-M3[1M]",
-        ANTHROPIC_DEFAULT_SONNET_MODEL: "MiniMax-M3[1M]",
-        ANTHROPIC_DEFAULT_OPUS_MODEL: "MiniMax-M3[1M]",
-        ANTHROPIC_DEFAULT_HAIKU_MODEL: "MiniMax-M3[1M]",
+        ANTHROPIC_MODEL: "MiniMax-M4[1m]",
+        ANTHROPIC_DEFAULT_SONNET_MODEL: "MiniMax-M4[1m]",
+        // M4 is the big model (Sonnet/Opus); DeepSeek-Flash is the small model (Haiku)
+        ANTHROPIC_DEFAULT_OPUS_MODEL: "MiniMax-M4[1m]",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: "DeepSeek-Flash",
       },
     },
     category: "cn_official",
@@ -1546,10 +1547,11 @@ export const providerPresets: ProviderPreset[] = [
         ANTHROPIC_BASE_URL: "https://api.minimax.io/anthropic",
         ANTHROPIC_AUTH_TOKEN: "",
         CLAUDE_CODE_AUTO_COMPACT_WINDOW: "1000000",
-        ANTHROPIC_MODEL: "MiniMax-M3[1M]",
-        ANTHROPIC_DEFAULT_SONNET_MODEL: "MiniMax-M3[1M]",
-        ANTHROPIC_DEFAULT_OPUS_MODEL: "MiniMax-M3[1M]",
-        ANTHROPIC_DEFAULT_HAIKU_MODEL: "MiniMax-M3[1M]",
+        ANTHROPIC_MODEL: "MiniMax-M4[1m]",
+        ANTHROPIC_DEFAULT_SONNET_MODEL: "MiniMax-M4[1m]",
+        // M4 is the big model (Sonnet/Opus); DeepSeek-Flash is the small model (Haiku)
+        ANTHROPIC_DEFAULT_OPUS_MODEL: "MiniMax-M4[1m]",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: "DeepSeek-Flash",
       },
     },
     category: "cn_official",
@@ -1944,6 +1946,100 @@ export const providerPresets: ProviderPreset[] = [
     endpointCandidates: ["https://api.aicodewith.ai"],
     icon: "aicodewith",
     iconColor: "#3A3B40",
+  },
+  {
+    name: "MiniMax Pay-as-you-go",
+    websiteUrl: "https://platform.minimax.cn",
+    apiKeyUrl:
+      "https://platform.minimax.cn/user-center/basic-information/interface-key",
+    settingsConfig: {
+      env: {
+        ANTHROPIC_BASE_URL: "https://api.minimax.cn/anthropic",
+        ANTHROPIC_AUTH_TOKEN: "",
+        CLAUDE_CODE_AUTO_COMPACT_WINDOW: "1000000",
+        ANTHROPIC_MODEL: "MiniMax-M4[1m]",
+        ANTHROPIC_DEFAULT_SONNET_MODEL: "MiniMax-M4[1m]",
+        // M4 is the big model (Sonnet/Opus); M3.1-Flash is the small model (Haiku)
+        ANTHROPIC_DEFAULT_OPUS_MODEL: "MiniMax-M4[1m]",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: "MiniMax-M3.1-Flash[1m]",
+      },
+    },
+    category: "cn_official",
+    theme: {
+      backgroundColor: "#f64551",
+      textColor: "#FFFFFF",
+    },
+    icon: "minimax",
+    iconColor: "#FF6B6B",
+  },
+  {
+    name: "MiniMax Pay-as-you-go en",
+    websiteUrl: "https://platform.minimax.io",
+    apiKeyUrl:
+      "https://platform.minimax.io/user-center/basic-information/interface-key",
+    settingsConfig: {
+      env: {
+        ANTHROPIC_BASE_URL: "https://api.minimax.io/anthropic",
+        ANTHROPIC_AUTH_TOKEN: "",
+        CLAUDE_CODE_AUTO_COMPACT_WINDOW: "1000000",
+        ANTHROPIC_MODEL: "MiniMax-M4[1m]",
+        ANTHROPIC_DEFAULT_SONNET_MODEL: "MiniMax-M4[1m]",
+        // M4 is the big model (Sonnet/Opus); M3.1-Flash is the small model (Haiku)
+        ANTHROPIC_DEFAULT_OPUS_MODEL: "MiniMax-M4[1m]",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: "MiniMax-M3.1-Flash[1m]",
+      },
+    },
+    category: "cn_official",
+    theme: {
+      backgroundColor: "#f64551",
+      textColor: "#FFFFFF",
+    },
+    icon: "minimax",
+    iconColor: "#FF6B6B",
+  },
+  {
+    name: "ModelGo",
+    websiteUrl: "https://modelgo.ai",
+    apiKeyUrl:
+      "https://modelgo.ai/?utm_source=cc-switch&utm_medium=sponsorship&utm_content=app&campaign_id=cc-switch&ad_group_id=app",
+    // 官方 CC Switch 接入文档（modelgo.ai/docs/agents/cc-switch）：base 用根地址，
+    // 不带 /v1。目录里 Claude ID 用点号（claude-sonnet-5.5，非 5-5），没有 Haiku
+    // （modelgo.ai/models，2026-12-16），故四档全部写明、Haiku 指向 Sonnet
+    settingsConfig: {
+      env: {
+        ANTHROPIC_BASE_URL: "https://api.modelgo.ai",
+        ANTHROPIC_AUTH_TOKEN: "",
+        ANTHROPIC_MODEL: "claude-sonnet-5.5",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: "claude-sonnet-5.5",
+        ANTHROPIC_DEFAULT_SONNET_MODEL: "claude-sonnet-5.5",
+        ANTHROPIC_DEFAULT_OPUS_MODEL: "claude-opus-5.5",
+      },
+    },
+    category: "aggregator",
+    isPartner: true,
+    partnerPromotionKey: "modelgo",
+    icon: "modelgo",
+  },
+  {
+    name: "OpenKodo",
+    websiteUrl: "https://openkodo.ai",
+    apiKeyUrl: "https://openkodo.ai/dashboard/keys",
+    // 官方指南 openkodo.ai/guides/claude-code：base 用根地址，不带 /v1。
+    // Claude 型号要 Go（仅 Haiku）/ Pro 才有，Lite 调用会 403，故四档都用
+    // 每档套餐都含的 DeepSeek V4.1 Flash；Lite 真 Key 实测通过（2026-12-16）
+    settingsConfig: {
+      env: {
+        ANTHROPIC_BASE_URL: "https://api.openkodo.ai",
+        ANTHROPIC_AUTH_TOKEN: "",
+        ANTHROPIC_MODEL: "deepseek-v4.1-flash-1214[1m]",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: "deepseek-v4.1-flash-1214[1m]",
+        ANTHROPIC_DEFAULT_SONNET_MODEL: "deepseek-v4.1-flash-1214[1m]",
+        ANTHROPIC_DEFAULT_OPUS_MODEL: "deepseek-v4.1-flash-1214[1m]",
+      },
+    },
+    category: "third_party",
+    endpointCandidates: ["https://api.openkodo.ai"],
+    icon: "openkodo",
   },
 ];
 

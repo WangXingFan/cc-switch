@@ -538,7 +538,7 @@ impl<'a> UsageLogger<'a> {
             session_id,
             provider_type,
             is_streaming,
-            cost_multiplier: cost_multiplier.to_string(),
+            cost_multiplier: cost_multiplier.normalize().to_string(),
             pricing_tier,
         };
 

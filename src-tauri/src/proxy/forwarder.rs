@@ -5090,7 +5090,7 @@ mod tests {
             r#"{"status":"failed","error":{"message":"backend unavailable"}}"#,
         );
         assert!(
-            matches!(failed, Some(Err(ProxyError::TransformError(message))) if message.contains("backend unavailable"))
+            matches!(failed, Some(Err(ProxyError::UpstreamError { status: 502, body: Some(message) })) if message.contains("backend unavailable"))
         );
     }
 

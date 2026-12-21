@@ -195,8 +195,8 @@ describe("OpenCodeFormFields", () => {
 
     expandFirstModel();
 
-    expect(screen.getByLabelText("Context")).toHaveValue(1048576);
-    expect(screen.getByLabelText("Output")).toHaveValue(131072);
+    expect(screen.getByLabelText("Context")).toHaveValue("1048576");
+    expect(screen.getByLabelText("Output")).toHaveValue("131072");
   });
 
   it("keeps model name composition local until the IME commits", () => {

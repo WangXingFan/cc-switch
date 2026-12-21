@@ -543,6 +543,25 @@ export const geminiProviderPresets: GeminiProviderPreset[] = [
     description: "自定义 Gemini API 端点",
     category: "custom",
   },
+  {
+    name: "ModelGo",
+    websiteUrl: "https://modelgo.ai",
+    apiKeyUrl:
+      "https://modelgo.ai/?utm_source=cc-switch&utm_medium=sponsorship&utm_content=app&campaign_id=cc-switch&ad_group_id=app",
+    // 未用真 Key 验证：多轮工具调用时 thought_signature 是否由上游补回未知
+    settingsConfig: {
+      env: {
+        GOOGLE_GEMINI_BASE_URL: "https://api.modelgo.ai",
+        GEMINI_API_KEY: "",
+      },
+    },
+    baseURL: "https://api.modelgo.ai",
+    description: "ModelGo",
+    category: "aggregator",
+    isPartner: true,
+    partnerPromotionKey: "modelgo",
+    icon: "modelgo",
+  },
 ];
 
 export function getGeminiPresetByName(

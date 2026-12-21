@@ -1783,7 +1783,15 @@
     "upstreamStreamModeStream": "Force streaming (for upstreams that only accept streaming)",
     "upstreamStreamModeNonStream": "Force non-streaming (for upstreams whose streaming breaks)",
     "upstreamStreamModeHelp": "Only changes the request CC Switch sends to this provider; the client still gets the format it asked for. With non-streaming, nothing appears until the whole answer is ready, and very long answers may time out.",
-    "modelMetadataSourceBoth": "preset and {{source}}"
+    "modelMetadataSourceBoth": "preset and {{source}}",
+    "tokenLimits": {
+      "contextWindow": "Context window",
+      "maxOutputTokens": "Max output tokens",
+      "contextPlaceholder": "e.g. 128000",
+      "outputPlaceholder": "e.g. 32000"
+    },
+    "uniqueModelId": "Enter a unique model ID",
+    "invalidToml": "Invalid config.toml. See the editor for details."
   },
   "copilot": {
     "authSection": "GitHub Copilot Authentication",
@@ -1823,7 +1831,9 @@
     "deploymentGitHubCom": "GitHub.com",
     "deploymentEnterprise": "GitHub Enterprise Server",
     "enterpriseDomainPlaceholder": "e.g. company.ghe.com",
-    "form": {},
+    "form": {
+      "tokenLimitTooLarge": "Must not exceed {{max}}"
+    },
     "quota": {}
   },
   "codexOauth": {

@@ -144,6 +144,11 @@ const miniMaxPlanModels = (): HermesModel[] => [
   { id: "DeepSeek-Flash", name: "DeepSeek Flash", supports_vision: true },
 ];
 
+const subRouterModels = (): HermesModel[] => [
+  { id: "gpt-6.2-sol", name: "GPT-6.2 Sol", context_length: 272000 },
+  { id: "gpt-6-astra", name: "GPT-6 Astra", context_length: 272000 },
+];
+
 export const hermesProviderPresets: HermesProviderPreset[] = [
   // ===== 赞助商预设：文件顺序 = 应用内展示顺序，与 README 赞助商表对齐 =====
   {
@@ -1738,42 +1743,50 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
   },
   {
     name: "MiniMax",
-    websiteUrl: "https://platform.minimaxi.com",
-    apiKeyUrl: "https://platform.minimaxi.com/subscribe/coding-plan",
+    websiteUrl: "https://platform.minimax.cn",
+    apiKeyUrl: "https://platform.minimax.cn/subscribe/token-plan",
+    // minimax / minimax-cn are Hermes built-ins that shadow custom_providers
+    providerKey: "cc-switch-minimax",
     settingsConfig: {
-      name: "minimax",
-      base_url: "https://api.minimaxi.com/v1",
+      name: "cc-switch-minimax",
+      base_url: "https://api.minimax.cn/v1",
       api_key: "",
       api_mode: "chat_completions",
       models: miniMaxPlanModels(),
+      // Title generation uses the small model; DeepSeek-Flash accepts reasoning_effort none
+      title_generation_model: "DeepSeek-Flash",
     },
     category: "cn_official",
-    partnerPromotionKey: "minimax_cn",
     theme: { backgroundColor: "#f64551", textColor: "#FFFFFF" },
     icon: "minimax",
     iconColor: "#FF6B6B",
     suggestedDefaults: {
-      model: { default: "MiniMax-M4", provider: "minimax" },
+      model: { default: "MiniMax-M4", provider: "cc-switch-minimax" },
     },
   },
   {
     name: "MiniMax en",
     websiteUrl: "https://platform.minimax.io",
     apiKeyUrl: "https://platform.minimax.io/subscribe/coding-plan",
+    providerKey: "cc-switch-minimax-en",
     settingsConfig: {
-      name: "minimax_en",
+      name: "cc-switch-minimax-en",
       base_url: "https://api.minimax.io/v1",
       api_key: "",
       api_mode: "chat_completions",
       models: miniMaxPlanModels(),
+      // Title generation uses the small model; DeepSeek-Flash accepts reasoning_effort none
+      title_generation_model: "DeepSeek-Flash",
     },
     category: "cn_official",
-    partnerPromotionKey: "minimax_en",
     theme: { backgroundColor: "#f64551", textColor: "#FFFFFF" },
     icon: "minimax",
     iconColor: "#FF6B6B",
     suggestedDefaults: {
-      model: { default: "MiniMax-M4", provider: "minimax_en" },
+      model: {
+        default: "MiniMax-M4",
+        provider: "cc-switch-minimax-en",
+      },
     },
   },
   {
@@ -2065,6 +2078,62 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     iconColor: "#3A3B40",
     suggestedDefaults: {
       model: { default: "gpt-5.6-sol", provider: "aicodewith" },
+    },
+  },
+  {
+    name: "ModelGo",
+    websiteUrl: "https://modelgo.ai",
+    apiKeyUrl:
+      "https://modelgo.ai/?utm_source=cc-switch&utm_medium=sponsorship&utm_content=app&campaign_id=cc-switch&ad_group_id=app",
+    // 文档 modelgo.ai/docs/agents：OpenAI 兼容入口 /v1，走 Chat Completions；型号见
+    // modelgo.ai/models（2026-12-16），未用真 Key 验证。窗口按中转口径封顶 272K
+    settingsConfig: {
+      name: "modelgo",
+      base_url: "https://api.modelgo.ai/v1",
+      api_key: "",
+      api_mode: "chat_completions",
+      models: [
+        ...subRouterModels(),
+        {
+          id: "deepseek-flash",
+          name: "DeepSeek V4.1 Flash",
+          context_length: 1000000,
+        },
+      ],
+    },
+    category: "aggregator",
+    isPartner: true,
+    partnerPromotionKey: "modelgo",
+    icon: "modelgo",
+    suggestedDefaults: {
+      model: { default: "gpt-6.2-sol", provider: "modelgo" },
+    },
+  },
+  {
+    name: "OpenKodo",
+    websiteUrl: "https://openkodo.ai",
+    apiKeyUrl: "https://openkodo.ai/dashboard/keys",
+    // 文档 openkodo.ai/docs/api：Chat Completions 走 /v1。只列 Lite 起每档套餐都含的
+    // 型号，窗口与最大输出取 api.openkodo.ai/api/public/models（2026-12-16），接口已用 Lite 真 Key 测过，客户端本身未测
+    settingsConfig: {
+      name: "openkodo",
+      base_url: "https://api.openkodo.ai/v1",
+      api_key: "",
+      api_mode: "chat_completions",
+      models: [
+        {
+          id: "deepseek-v4.1-flash-1214",
+          name: "DeepSeek V4.1 Flash",
+          context_length: 1000000,
+        },
+        { id: "glm-5.3", name: "GLM-5.3", context_length: 1000000 },
+        { id: "glm-5.3-flash", name: "GLM-5.3 Flash", context_length: 1000000 },
+      ],
+    },
+    category: "third_party",
+    icon: "openkodo",
+    suggestedDefaults: {
+      model: { default: "deepseek-v4.1-flash-1214", provider: "openkodo" },
     },
   },
 ];

@@ -71,6 +71,7 @@ export function generateThirdPartyConfig(
     // requires_openai_auth = true 会被后端 keyless 安全闸拒绝切换
     // （provider.codex.config.official_auth_fallback）。
     requiresOpenAiAuth?: boolean;
+    reasoningEffort?: string;
   },
 ): string {
   const tomlString = (value: string) => JSON.stringify(value);
@@ -78,7 +79,7 @@ export function generateThirdPartyConfig(
 
   return `model_provider = "custom"
 model = ${tomlString(modelName)}
-model_reasoning_effort = "high"
+model_reasoning_effort = ${tomlString(options?.reasoningEffort ?? "high")}
 disable_response_storage = true
 
 [model_providers.custom]
@@ -128,6 +129,49 @@ function modelCatalog(
         },
   );
 }
+
+const miniMaxPaygModelEntries = [
+  {
+    model: "MiniMax-M4",
+    displayName: "MiniMax-M4",
+    contextWindow: 1000000,
+    reasoningLevels: ["low", "medium", "high", "xhigh", "max"],
+    defaultReasoningLevel: "max",
+    supportsParallelToolCalls: true,
+    inputModalities: ["text", "image"],
+    baseInstructions:
+      "You are Codex, a coding agent based on MiniMax-M4. You and the user share the same workspace and collaborate to achieve the user's goals.",
+  },
+  {
+    model: "MiniMax-M3.1-Flash",
+    displayName: "MiniMax-M3.1-Flash",
+    contextWindow: 1000000,
+    reasoningLevels: ["low", "medium", "high", "xhigh", "max"],
+    supportsParallelToolCalls: true,
+    inputModalities: ["text", "image"],
+    baseInstructions:
+      "You are Codex, a coding agent based on MiniMax-M3.1-Flash. You and the user share the same workspace and collaborate to achieve the user's goals.",
+  },
+];
+
+const miniMaxPaygModels = (): CodexCatalogModel[] =>
+  modelCatalog(miniMaxPaygModelEntries);
+
+const miniMaxPlanModels = (): CodexCatalogModel[] =>
+  modelCatalog([
+    ...miniMaxPaygModelEntries,
+    {
+      model: "DeepSeek-Flash",
+      displayName: "DeepSeek-Flash",
+      contextWindow: 1000000,
+      reasoningLevels: ["none", "low", "medium", "high", "xhigh", "max"],
+      defaultReasoningLevel: "max",
+      supportsParallelToolCalls: true,
+      inputModalities: ["text", "image"],
+      baseInstructions:
+        "You are Codex, a coding agent based on DeepSeek-Flash. You and the user share the same workspace and collaborate to achieve the user's goals.",
+    },
+  ]);
 
 export const codexProviderPresets: CodexProviderPreset[] = [
   {
@@ -2814,28 +2858,13 @@ requires_openai_auth = true`,
     config: generateThirdPartyConfig(
       "minimax",
       "https://api.minimax.cn/v1",
-      "MiniMax-M3",
+      "MiniMax-M4",
+      { reasoningEffort: "max" },
     ),
     endpointCandidates: ["https://api.minimax.cn/v1"],
-    // MiniMax 官方 API 参考已列 /v1/responses 为正式端点（CN/intl 双区，POST /v1/responses），原生 Responses，无需路由接管转换
     apiFormat: "openai_responses",
-    // 官方 Codex catalog（platform.minimax.cn/docs/token-plan/codex）：
-    // shell_command 编辑、并行工具、文本+图像，不声明 freeform apply_patch。
-    // 档位照抄官方 catalog：none/high（M3 的 effort 是思考开关，minimal/low/medium
-    // 端点接受但与 high 行为完全等价，不给假差异档）。与模板默认一致故 Codex 侧
-    // 零行为变化，显式声明只为表单可见（"未设置"误导性更大，Jason 2026-08-15 拍板）
-    modelCatalog: modelCatalog([
-      {
-        model: "MiniMax-M3",
-        displayName: "MiniMax-M3",
-        contextWindow: 1000000,
-        reasoningLevels: ["none", "high"],
-        supportsParallelToolCalls: true,
-        inputModalities: ["text", "image"],
-        baseInstructions:
-          "You are Codex, a coding agent based on MiniMax-M3. You and the user share the same workspace and collaborate to achieve the user's goals.",
-      },
-    ]),
+    // Token Plan: M4 (default) + M3.1-Flash + DeepSeek-Flash (accepts none).
+    modelCatalog: miniMaxPlanModels(),
     category: "cn_official",
     theme: {
       backgroundColor: "#f64551",
@@ -2852,28 +2881,12 @@ requires_openai_auth = true`,
     config: generateThirdPartyConfig(
       "minimax_en",
       "https://api.minimax.io/v1",
-      "MiniMax-M3",
+      "MiniMax-M4",
+      { reasoningEffort: "max" },
     ),
     endpointCandidates: ["https://api.minimax.io/v1"],
-    // MiniMax 官方 API 参考已列 /v1/responses 为正式端点（CN/intl 双区，POST /v1/responses），原生 Responses，无需路由接管转换
     apiFormat: "openai_responses",
-    // 官方 Codex catalog（platform.minimax.io/docs/token-plan/codex）：
-    // shell_command 编辑、并行工具、文本+图像，不声明 freeform apply_patch。
-    // 档位照抄官方 catalog：none/high（M3 的 effort 是思考开关，minimal/low/medium
-    // 端点接受但与 high 行为完全等价，不给假差异档）。与模板默认一致故 Codex 侧
-    // 零行为变化，显式声明只为表单可见（"未设置"误导性更大，Jason 2026-08-15 拍板）
-    modelCatalog: modelCatalog([
-      {
-        model: "MiniMax-M3",
-        displayName: "MiniMax-M3",
-        contextWindow: 1000000,
-        reasoningLevels: ["none", "high"],
-        supportsParallelToolCalls: true,
-        inputModalities: ["text", "image"],
-        baseInstructions:
-          "You are Codex, a coding agent based on MiniMax-M3. You and the user share the same workspace and collaborate to achieve the user's goals.",
-      },
-    ]),
+    modelCatalog: miniMaxPlanModels(),
     category: "cn_official",
     theme: {
       backgroundColor: "#f64551",
@@ -3438,5 +3451,97 @@ base_url = "https://cc-api.pipellm.ai/v1"`,
     category: "aggregator",
     icon: "aicodewith",
     iconColor: "#3A3B40",
+  },
+  {
+    name: "MiniMax Pay-as-you-go",
+    websiteUrl: "https://platform.minimax.cn",
+    apiKeyUrl:
+      "https://platform.minimax.cn/user-center/basic-information/interface-key",
+    auth: generateThirdPartyAuth(""),
+    config: generateThirdPartyConfig(
+      "minimax_payg",
+      "https://api.minimax.cn/v1",
+      "MiniMax-M4",
+      { reasoningEffort: "max" },
+    ),
+    endpointCandidates: ["https://api.minimax.cn/v1"],
+    apiFormat: "openai_responses",
+    // Pay-as-you-go: M4 + M3.1-Flash only (DeepSeek-Flash is plan-only).
+    modelCatalog: miniMaxPaygModels(),
+    category: "cn_official",
+    theme: {
+      backgroundColor: "#f64551",
+      textColor: "#FFFFFF",
+    },
+    icon: "minimax",
+    iconColor: "#FF6B6B",
+  },
+  {
+    name: "MiniMax Pay-as-you-go en",
+    websiteUrl: "https://platform.minimax.io",
+    apiKeyUrl:
+      "https://platform.minimax.io/user-center/basic-information/interface-key",
+    auth: generateThirdPartyAuth(""),
+    config: generateThirdPartyConfig(
+      "minimax_en_payg",
+      "https://api.minimax.io/v1",
+      "MiniMax-M4",
+      { reasoningEffort: "max" },
+    ),
+    endpointCandidates: ["https://api.minimax.io/v1"],
+    apiFormat: "openai_responses",
+    modelCatalog: miniMaxPaygModels(),
+    category: "cn_official",
+    theme: {
+      backgroundColor: "#f64551",
+      textColor: "#FFFFFF",
+    },
+    icon: "minimax",
+    iconColor: "#FF6B6B",
+  },
+  {
+    name: "ModelGo",
+    websiteUrl: "https://modelgo.ai",
+    apiKeyUrl:
+      "https://modelgo.ai/?utm_source=cc-switch&utm_medium=sponsorship&utm_content=app&campaign_id=cc-switch&ad_group_id=app",
+    category: "aggregator",
+    auth: generateThirdPartyAuth(""),
+    // 文档 modelgo.ai/docs/agents/codex：base_url 带 /v1、wire_api=responses；
+    // gpt-6.2-sol 的模型页声明支持 Responses（2026-12-16），未用真 Key 验证
+    config: generateThirdPartyConfig(
+      "modelgo",
+      "https://api.modelgo.ai/v1",
+      "gpt-6.2-sol",
+    ),
+    isPartner: true,
+    partnerPromotionKey: "modelgo",
+    icon: "modelgo",
+  },
+  {
+    name: "OpenKodo",
+    websiteUrl: "https://openkodo.ai",
+    apiKeyUrl: "https://openkodo.ai/dashboard/keys",
+    category: "third_party",
+    auth: generateThirdPartyAuth(""),
+    config: generateThirdPartyConfig(
+      "openkodo",
+      "https://api.openkodo.ai/v1",
+      "deepseek-v4.1-flash-1214",
+    ),
+    endpointCandidates: ["https://api.openkodo.ai/v1"],
+    // 官方指南 openkodo.ai/guides/codex：原生 Responses，请求原样转给上游。
+    // 目录只列带 responses 能力标记、且每档套餐都含的型号（GLM / 混元没有该标记，
+    // GPT 仅 Pro）；档位同 DeepSeek 官方 catalog。Lite 真 Key 实测通过（2026-12-16）
+    apiFormat: "openai_responses",
+    modelCatalog: modelCatalog([
+      {
+        model: "deepseek-v4.1-flash-1214",
+        displayName: "DeepSeek V4.1 Flash",
+        inputModalities: ["text", "image"],
+        contextWindow: 1000000,
+        reasoningLevels: ["low", "high", "max"],
+      },
+    ]),
+    icon: "openkodo",
   },
 ];

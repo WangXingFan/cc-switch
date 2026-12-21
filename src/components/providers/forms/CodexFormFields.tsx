@@ -1,3 +1,4 @@
+import { TokenLimitInput } from "./shared/TokenLimitInput";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -1069,15 +1070,12 @@ export function CodexFormFields({
                         defaultValue: "最大输出 tokens",
                       })}
                     </FormLabel>
-                    <Input
+                    <TokenLimitInput kind="output"
                       id="codex-anthropic-max-output-tokens"
-                      type="number"
-                      min={1}
-                      inputMode="numeric"
                       value={maxOutputTokens}
-                      onChange={(event) =>
+                      onChange={(value) =>
                         onMaxOutputTokensChange(
-                          event.target.value.replace(/[^\d]/g, ""),
+                          value,
                         )
                       }
                       placeholder={t("codexConfig.maxOutputTokensPlaceholder", {
@@ -1293,7 +1291,7 @@ export function CodexFormFields({
                         })}
                       </span>
                       <span>
-                        {t("codexConfig.catalogColumnContext", {
+                        {t("providerForm.tokenLimits.contextWindow", {
                           defaultValue: "上下文窗口",
                         })}
                       </span>
@@ -1360,17 +1358,11 @@ export function CodexFormFields({
                             />
                           )}
                         </div>
-                        <Input
-                          type="number"
-                          min={1}
-                          inputMode="numeric"
+                        <TokenLimitInput kind="context"
                           value={row.contextWindow ?? ""}
-                          onChange={(event) =>
+                          onChange={(value) =>
                             handleUpdateCatalogRow(index, {
-                              contextWindow: event.target.value.replace(
-                                /[^\d]/g,
-                                "",
-                              ),
+                              contextWindow: value,
                             })
                           }
                           placeholder={t(
@@ -1379,7 +1371,7 @@ export function CodexFormFields({
                               defaultValue: "例如: 128000",
                             },
                           )}
-                          aria-label={t("codexConfig.catalogColumnContext", {
+                          ariaLabel={t("codexConfig.catalogColumnContext", {
                             defaultValue: "上下文窗口",
                           })}
                         />

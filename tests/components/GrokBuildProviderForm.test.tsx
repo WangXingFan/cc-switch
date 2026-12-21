@@ -94,7 +94,7 @@ describe("GrokBuildProviderForm", () => {
     expect(container.querySelector("#grokbuild-api-backend")).toBeNull();
     expect(screen.getByText("高级选项")).toBeInTheDocument();
     expect(container.querySelector("#grokbuild-context-window")).toHaveValue(
-      500000,
+      "500000",
     );
     expect(screen.getByText("上游格式")).toBeInTheDocument();
   });

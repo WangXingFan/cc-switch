@@ -3630,7 +3630,7 @@ impl Database {
             ),
             // 2026-09-06 审计。以下条目须排在上方所有旧条目之后（链式守卫，顺序由
             // tests.rs::model_pricing_seed_repairs_known_outdated_builtin_prices 锁住）：
-            // - gpt-5.6-sol：<v3.19 老库先经 07-12 条目把 cache_write 0 补成 6.25，再由本条降到促销价
+            // - gpt-5.6-sol：<v3.19 老库先经 07-12 条目把 cache_write 0 补成 6.25，12-02 促销结束后保留挂牌价
             // - minimax-m2.5：先经 0.12→0.15 条目，再由本条到 0.30
             // Google 3.6 Flash 改介绍价 0.75/3.75/0.075（至 2026-12-31，挂牌 1.50/7.50/0.15）
             (

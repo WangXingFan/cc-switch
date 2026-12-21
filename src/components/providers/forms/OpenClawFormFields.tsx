@@ -1,3 +1,4 @@
+import { TokenLimitInput } from "./shared/TokenLimitInput";
 import { useTranslation } from "react-i18next";
 import { useState, useRef, useCallback } from "react";
 import { FormLabel } from "@/components/ui/form";
@@ -348,6 +349,7 @@ export function OpenClawFormFields({
                     </Button>
                     <div className="flex min-w-0 flex-1 gap-1">
                       <ImeSafeInput
+                        data-model-index={index}
                         value={model.id}
                         onValueChange={(value) =>
                           handleModelChange(index, "id", value)
@@ -448,26 +450,21 @@ export function OpenClawFormFields({
                           htmlFor={`openclaw-model-context-${modelKey}`}
                           className="text-xs text-muted-foreground"
                         >
-                          {t("openclaw.contextWindow", {
-                            defaultValue: "上下文长度",
+                          {t("providerForm.tokenLimits.contextWindow", {
+                            defaultValue: "上下文窗口",
                           })}
                         </FormLabel>
-                        <Input
+                        <TokenLimitInput
+                          kind="context"
                           id={`openclaw-model-context-${modelKey}`}
-                          type="number"
-                          min={1}
-                          step={1}
-                          value={model.contextWindow ?? ""}
-                          onChange={(event) =>
+                          value={model.contextWindow}
+                          onChange={(value) =>
                             handleModelChange(
                               index,
                               "contextWindow",
-                              event.target.value
-                                ? parseInt(event.target.value)
-                                : undefined,
+                              value ? Number(value) : undefined,
                             )
                           }
-                          placeholder="200000"
                         />
                       </div>
                       <div className="space-y-1">
@@ -475,26 +472,21 @@ export function OpenClawFormFields({
                           htmlFor={`openclaw-model-max-tokens-${modelKey}`}
                           className="text-xs text-muted-foreground"
                         >
-                          {t("openclaw.maxTokens", {
-                            defaultValue: "最大输出 Token 数",
+                          {t("providerForm.tokenLimits.maxOutputTokens", {
+                            defaultValue: "最大输出 Token",
                           })}
                         </FormLabel>
-                        <Input
+                        <TokenLimitInput
+                          kind="output"
                           id={`openclaw-model-max-tokens-${modelKey}`}
-                          type="number"
-                          min={1}
-                          step={1}
-                          value={model.maxTokens ?? ""}
-                          onChange={(event) =>
+                          value={model.maxTokens}
+                          onChange={(value) =>
                             handleModelChange(
                               index,
                               "maxTokens",
-                              event.target.value
-                                ? parseInt(event.target.value)
-                                : undefined,
+                              value ? Number(value) : undefined,
                             )
                           }
-                          placeholder="32000"
                         />
                       </div>
 

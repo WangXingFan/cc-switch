@@ -1783,7 +1783,15 @@
     "upstreamStreamModeStream": "ストリーミングにする（ストリーミングしか受け付けない上流向け）",
     "upstreamStreamModeNonStream": "非ストリーミングにする（ストリーミングに不具合がある上流向け）",
     "upstreamStreamModeHelp": "CC Switch がこのプロバイダーに送るリクエストだけを変えます。クライアントが受け取る形式は変わりません。非ストリーミングにすると、回答全体ができるまで何も表示されず、とても長い回答はタイムアウトすることがあります。",
-    "modelMetadataSourceBoth": "プリセットと {{source}}"
+    "modelMetadataSourceBoth": "プリセットと {{source}}",
+    "tokenLimits": {
+      "contextWindow": "コンテキストウィンドウ",
+      "maxOutputTokens": "最大出力トークン",
+      "contextPlaceholder": "例: 128000",
+      "outputPlaceholder": "例: 32000"
+    },
+    "uniqueModelId": "空でない一意のモデル ID を入力してください",
+    "invalidToml": "config.toml の形式が正しくありません。エディタの詳細を確認してください。"
   },
   "copilot": {
     "authSection": "GitHub Copilot 認証",
@@ -1823,7 +1831,9 @@
     "deploymentGitHubCom": "GitHub.com",
     "deploymentEnterprise": "GitHub Enterprise Server",
     "enterpriseDomainPlaceholder": "例: company.ghe.com",
-    "form": {},
+    "form": {
+      "tokenLimitTooLarge": "{{max}} を超えることはできません"
+    },
     "quota": {}
   },
   "codexOauth": {
