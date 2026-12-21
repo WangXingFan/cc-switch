@@ -957,6 +957,14 @@ export const piModelCatalog = {
   },
 } as const satisfies Record<string, PiModelCatalogEntry>;
 
+// Compatibility aliases retained for existing provider presets.
+(piModelCatalog as Record<string, PiModelCatalogEntry>)["streamlake/kat-coder-pro"] =
+  piModelCatalog["streamlake/kat-coder-pro-v2.5"];
+(piModelCatalog as Record<string, PiModelCatalogEntry>)["longcat/longcat-2.0"] =
+  piModelCatalog["longcat/longcat-2.5"];
+(piModelCatalog as Record<string, PiModelCatalogEntry>)["inclusionai/ling-2.5-1t"] =
+  piModelCatalog["inclusionai/ling-2.6-1t"];
+
 export type PiModelCatalogKey = keyof typeof piModelCatalog;
 
 export const PI_MODEL_CATALOG_REFERENCE: unique symbol = Symbol(

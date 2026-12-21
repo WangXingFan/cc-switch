@@ -1369,7 +1369,7 @@ export const claudeDesktopProviderPresets: ClaudeDesktopProviderPreset[] = [
     baseUrl: "https://api.longcat.chat/anthropic",
     mode: "proxy",
     apiFormat: "anthropic",
-    modelRoutes: brandedRoutes("LongCat-2.0", "LongCat-2.0", "LongCat-2.0"),
+    modelRoutes: brandedRoutes("LongCat-2.5", "LongCat-2.5", "LongCat-2.5"),
     icon: "longcat",
     iconColor: "#29E154",
   },
@@ -1617,3 +1617,4 @@ export const claudeDesktopProviderPresets: ClaudeDesktopProviderPreset[] = [
     iconColor: "#3A3B40",
   },
 ];
+

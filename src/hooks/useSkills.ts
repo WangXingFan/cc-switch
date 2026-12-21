@@ -282,6 +282,7 @@ export function useAddSkillRepo() {
   });
 }
 
+const DISCOVERABLE_QUERY_KEY = ["skills", "discoverable"] as const;
 const REPO_TOKENS_QUERY_KEY = ["skills", "repoTokens"];
 
 /**

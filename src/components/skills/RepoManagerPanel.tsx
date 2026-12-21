@@ -1,6 +1,5 @@
-import { GITHUB_HOST, repoWebUrl, parseRepoUrl } from "./repoUrl";
-import { RepoTokenSection } from "./RepoTokenSection";
-import { useSkillRepoTokens, useSkillRepoTokenActions } from "@/hooks/useSkills";
+import { GITHUB_HOST, repoWebUrl, parseRepoUrl, isInsecureRepoUrl } from "./repoUrl";
+import { RepoTokenSection, type RepoTokenSectionProps } from "./RepoTokenSection";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -17,6 +16,7 @@ interface RepoManagerPanelProps {
   onAdd: (repo: SkillRepo) => Promise<void>;
   onRemove: (owner: string, name: string) => Promise<void>;
   onClose: () => void;
+  tokens?: Omit<RepoTokenSectionProps, "knownHosts">;
 }
 
 export function RepoManagerPanel({
@@ -25,6 +25,7 @@ export function RepoManagerPanel({
   onAdd,
   onRemove,
   onClose,
+  tokens,
 }: RepoManagerPanelProps) {
   const { t } = useTranslation();
   const knownHosts = [
@@ -43,13 +44,14 @@ export function RepoManagerPanel({
         (skill.repoBranch || "main") === (repo.branch || "main"),
     ).length;
 
-  const { data: tokens } = useSkillRepoTokens();
-  const { setToken, deleteToken } = useSkillRepoTokenActions();
-
   const handleAdd = async () => {
     setError("");
 
     const parsed = parseRepoUrl(repoUrl);
+    if (isInsecureRepoUrl(repoUrl)) {
+      setError(t("skills.repo.httpsOnly"));
+      return;
+    }
     if (!parsed) {
       setError(t("skills.repo.invalidUrl"));
       return;
@@ -187,7 +189,7 @@ export function RepoManagerPanel({
           </div>
         )}
       </div>
-      {tokens && <RepoTokenSection {...tokens} knownHosts={knownHosts} onSave={setToken} onRemove={deleteToken}/>}
+      {tokens && <RepoTokenSection {...tokens} knownHosts={knownHosts} />}
     </FullScreenPanel>
   );
 }

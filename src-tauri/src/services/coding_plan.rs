@@ -715,22 +715,6 @@ fn parse_minimax_tiers(body: &serde_json::Value) -> Vec<QuotaTier> {
     tiers
 }
 
-// ── OpenCode Go ─────────────────────────────────────────────
-
-/// 解析 OpenCode Go usage 端点响应为 tier 列表。
-///
-/// 响应形态（上游 `packages/console/app/src/routes/zen/go/v1/usage.ts`）：
-/// `{"usage":{"rolling"|"weekly"|"monthly":{"status":"ok"|"rate-limited",
-/// "percent":0-100 已用整数,"resetsAt":ISO8601}}}`，三窗口对应文档口径
-/// $12/5h、$30/周、$60/月（端点不回传金额，仅百分比）。
-///
-/// 该端点是第一方但未文档化的路由，上线当天（2026-08-11）就改过一次形态
-/// （旧扁平 `rollingUsage/usagePercent/resetInSec` 已作废），故逐窗口防御
-/// 解析：缺失或 percent 不可解析的窗口跳过，不整体失败。
-///
-/// `status=="rate-limited"` 时上游已把 percent 钉在 100，无需特判；
-/// percent 为 0 时上游的 `resetsAt` 是「now+窗口时长」的占位值（滚动窗按
-/// 最后记账时间整窗清零，此时窗口早已过期），丢弃不展示倒计时。
 // ── OpenKodo ─────────────────────────────────────────────────
 
 const OPENKODO_USAGE_URL: &str = "https://api.openkodo.ai/api/plugin/usage";
@@ -808,6 +792,23 @@ async fn query_openkodo_at(url: &str, api_key: &str) -> Result<SubscriptionQuota
     })
 }
 
+
+// ── OpenCode Go ─────────────────────────────────────────────
+
+/// 解析 OpenCode Go usage 端点响应为 tier 列表。
+///
+/// 响应形态（上游 `packages/console/app/src/routes/zen/go/v1/usage.ts`）：
+/// `{"usage":{"rolling"|"weekly"|"monthly":{"status":"ok"|"rate-limited",
+/// "percent":0-100 已用整数,"resetsAt":ISO8601}}}`，三窗口对应文档口径
+/// $12/5h、$30/周、$60/月（端点不回传金额，仅百分比）。
+///
+/// 该端点是第一方但未文档化的路由，上线当天（2026-08-11）就改过一次形态
+/// （旧扁平 `rollingUsage/usagePercent/resetInSec` 已作废），故逐窗口防御
+/// 解析：缺失或 percent 不可解析的窗口跳过，不整体失败。
+///
+/// `status=="rate-limited"` 时上游已把 percent 钉在 100，无需特判；
+/// percent 为 0 时上游的 `resetsAt` 是「now+窗口时长」的占位值（滚动窗按
+/// 最后记账时间整窗清零，此时窗口早已过期），丢弃不展示倒计时。
 fn parse_opencode_go_tiers(body: &serde_json::Value) -> Vec<QuotaTier> {
     const WINDOWS: [(&str, &str); 3] = [
         ("rolling", TIER_FIVE_HOUR),
@@ -2557,3 +2558,5 @@ mod tests {
         assert_eq!(quota.tiers[1].utilization, 5.0);
     }
 }
+
+

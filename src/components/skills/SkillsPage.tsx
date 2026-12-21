@@ -33,6 +33,8 @@ import {
   useAddSkillRepo,
   useRemoveSkillRepo,
   useSearchSkillsSh,
+  useSkillRepoTokens,
+  useSkillRepoTokenActions,
 } from "@/hooks/useSkills";
 import type { AppId } from "@/lib/api/types";
 import type {
@@ -121,6 +123,8 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
     } = useDiscoverableSkills();
     const { data: installedSkills } = useInstalledSkills();
     const { data: repos = [], refetch: refetchRepos } = useSkillRepos();
+    const { data: repoTokens } = useSkillRepoTokens();
+    const repoTokenActions = useSkillRepoTokenActions();
 
     // skills.sh 搜索
     const {
@@ -655,6 +659,7 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
             onAdd={handleAddRepo}
             onRemove={handleRemoveRepo}
             onClose={() => setRepoManagerOpen(false)}
+            tokens={repoTokens ? { ...repoTokens, ...repoTokenActions } : undefined}
           />
         )}
       </div>

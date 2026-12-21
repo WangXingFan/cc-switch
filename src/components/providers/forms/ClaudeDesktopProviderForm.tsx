@@ -591,7 +591,7 @@ export function ClaudeDesktopProviderForm({
       const models = await fetchModelsForConfig(
         baseUrl.trim(),
         apiKey.trim(),
-        isFullUrl,
+        isFullUrl || undefined,
         undefined,
         supportsRequestOverrides ? customUserAgent : undefined,
         {

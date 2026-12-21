@@ -51,6 +51,7 @@ export interface HermesModel {
   name?: string;
   /** Override the auto-detected context window. */
   context_length?: number;
+  supports_vision?: boolean;
 }
 
 /**
@@ -112,6 +113,7 @@ export interface HermesProviderPreset {
   icon?: string;
   iconColor?: string;
   isCustomTemplate?: boolean;
+  providerKey?: string;
   /** Optional top-level `model:` defaults written on switch. */
   suggestedDefaults?: HermesSuggestedDefaults;
 }

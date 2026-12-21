@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, OnceLock, RwLock, RwLockReadGuard, RwLockWriteGuard};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::time::timeout;
 
 use crate::app_config::{AppType, InstalledSkill, SkillApps, UnmanagedSkill};
@@ -3634,6 +3634,31 @@ impl SkillService {
         let token = self.repo_token(&repo.host).await?;
         let authenticated = token.is_some();
         let platform = self.resolve_platform(&repo.host, token.as_deref(), epoch).await;
+        let temp_path = temp_path.as_path();
+        let token = token.as_deref();
+        let branch = Self::try_repo_branches(
+            repo,
+            platform,
+            authenticated,
+            temp_path,
+            |url| async move { self.download_and_extract(&url, temp_path, token).await },
+        )
+        .await?;
+        Ok((temp_dir, branch))
+    }
+
+
+    async fn try_repo_branches<F, Fut>(
+        repo: &SkillRepo,
+        platform: RepoPlatform,
+        authenticated: bool,
+        temp_path: &Path,
+        mut attempt: F,
+    ) -> Result<String>
+    where
+        F: FnMut(String) -> Fut,
+        Fut: std::future::Future<Output = Result<()>>,
+    {
         let mut branches = Vec::new();
         if !repo.branch.is_empty() && !repo.branch.eq_ignore_ascii_case("HEAD") {
             branches.push(repo.branch.as_str());
@@ -3649,21 +3674,51 @@ impl SkillService {
         for branch in branches {
             let url = Self::build_archive_url(repo, platform, branch, authenticated)?;
 
-            match self.download_and_extract(&url, &temp_path, token.as_deref()).await {
-                Ok(_) => return Ok((temp_dir, branch.to_string())),
-                Err(e) => {
-                    if !e.to_string().contains("404") { return Err(e); }
+            match attempt(url).await {
+                Ok(()) => return Ok(branch.to_string()),
+                Err(e) if Self::is_branch_not_found(&e) => {
                     // 每个分支各自重算预算，所以失败后必须把上一轮的残留清掉——
                     // 否则 N 个候选分支等于 N 倍的落盘量堆在同一个目录里。
-                    let _ = fs::remove_dir_all(&temp_path);
-                    let _ = fs::create_dir_all(&temp_path);
+                    let _ = fs::remove_dir_all(temp_path);
+                    let _ = fs::create_dir_all(temp_path);
                     last_error = Some(e);
-                    continue;
                 }
+                Err(e) => return Err(Self::with_repo_context(e, repo)),
             }
         }
 
-        Err(last_error.unwrap_or_else(|| anyhow::anyhow!("所有分支下载失败")))
+        Err(last_error
+            .map(|e| Self::with_repo_context(e, repo))
+            .unwrap_or_else(|| anyhow::anyhow!("所有分支下载失败")))
+    }
+
+    /// 归档地址返回 404，即这个分支（或整个仓库）不存在。
+    fn is_branch_not_found(error: &anyhow::Error) -> bool {
+        serde_json::from_str::<serde_json::Value>(&error.to_string())
+            .is_ok_and(|v| v["code"] == "DOWNLOAD_FAILED" && v["context"]["status"] == "404")
+    }
+
+    /// 给结构化错误补上仓库坐标。
+    ///
+    /// 下载 / 解压这一层只拿到 URL，报出的错误不带 owner / name；而前端文案
+    /// （如 `skills.error.downloadTimeout`）要插值 `{{owner}}/{{name}}`，缺了就会把
+    /// 占位符原样显示出来。已有的键不覆盖，非结构化错误原样返回。
+    fn with_repo_context(error: anyhow::Error, repo: &SkillRepo) -> anyhow::Error {
+        let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&error.to_string()) else {
+            return error;
+        };
+        let Some(context) = value
+            .get_mut("context")
+            .and_then(serde_json::Value::as_object_mut)
+        else {
+            return error;
+        };
+        for (key, val) in [("owner", &repo.owner), ("name", &repo.name)] {
+            context
+                .entry(key)
+                .or_insert_with(|| serde_json::Value::String(val.clone()));
+        }
+        anyhow::anyhow!(value.to_string())
     }
 
     /// 下载并解压 ZIP
@@ -5031,6 +5086,24 @@ mod tests {
             "main"
         ))
         .is_err());
+    }
+
+    fn branch_fallback_repo(branch: &str) -> SkillRepo {
+        SkillRepo {
+            host: default_repo_host(),
+            owner: "acme".to_string(),
+            name: "skills".to_string(),
+            branch: branch.to_string(),
+            enabled: true,
+        }
+    }
+
+    fn http404_error() -> anyhow::Error {
+        anyhow!(format_skill_error(
+            "DOWNLOAD_FAILED",
+            &[("status", "404")],
+            Some("http404"),
+        ))
     }
 
     #[test]
@@ -7118,3 +7191,5 @@ mod tests {
         );
     }
 }
+
+

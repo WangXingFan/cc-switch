@@ -1502,11 +1502,11 @@ export const providerPresets: ProviderPreset[] = [
       env: {
         ANTHROPIC_BASE_URL: "https://api.longcat.chat/anthropic",
         ANTHROPIC_AUTH_TOKEN: "",
-        ANTHROPIC_MODEL: "LongCat-2.0",
-        ANTHROPIC_SMALL_FAST_MODEL: "LongCat-2.0",
-        ANTHROPIC_DEFAULT_HAIKU_MODEL: "LongCat-2.0",
-        ANTHROPIC_DEFAULT_SONNET_MODEL: "LongCat-2.0",
-        ANTHROPIC_DEFAULT_OPUS_MODEL: "LongCat-2.0",
+        ANTHROPIC_MODEL: "LongCat-2.5",
+        ANTHROPIC_SMALL_FAST_MODEL: "LongCat-2.5",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: "LongCat-2.5",
+        ANTHROPIC_DEFAULT_SONNET_MODEL: "LongCat-2.5",
+        ANTHROPIC_DEFAULT_OPUS_MODEL: "LongCat-2.5",
         CLAUDE_CODE_MAX_OUTPUT_TOKENS: "131072",
       },
     },
@@ -1946,3 +1946,4 @@ export const providerPresets: ProviderPreset[] = [
     iconColor: "#3A3B40",
   },
 ];
+

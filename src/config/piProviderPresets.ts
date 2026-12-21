@@ -1135,7 +1135,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
       api: "openai-completions",
       apiKey: "",
       models: [
-        piModel("streamlake/kat-coder-pro", {
+        piModel("streamlake/kat-coder-pro-v2.5", {
           id: "KAT-Coder-Pro",
         }),
       ],
@@ -1154,8 +1154,8 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
       api: "openai-completions",
       apiKey: "",
       models: [
-        piModel("longcat/longcat-2.0", {
-          id: "LongCat-2.0",
+        piModel("longcat/longcat-2.5", {
+          id: "LongCat-2.5",
         }),
       ],
     },
@@ -1223,7 +1223,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
       api: "openai-completions",
       apiKey: "",
       models: [
-        piModel("inclusionai/ling-2.5-1t", {
+        piModel("inclusionai/ling-2.6-1t", {
           id: "Ling-2.5-1T",
         }),
       ],

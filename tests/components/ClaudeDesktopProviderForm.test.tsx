@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
+import type { ProviderMeta } from "@/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ClaudeDesktopProviderForm } from "@/components/providers/forms/ClaudeDesktopProviderForm";
 import { createTestQueryClient } from "../utils/testQueryClient";
@@ -12,6 +13,18 @@ const authState = vi.hoisted(() => ({
 const toastMocks = vi.hoisted(() => ({
   error: vi.fn(),
 }));
+const modelFetchMocks = vi.hoisted(() => ({
+  fetchModelsForConfig: vi.fn(),
+}));
+
+vi.mock("@/lib/api/model-fetch", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/api/model-fetch")>();
+  return {
+    ...actual,
+    fetchModelsForConfig: modelFetchMocks.fetchModelsForConfig,
+  };
+});
 
 vi.mock("sonner", () => ({
   toast: {

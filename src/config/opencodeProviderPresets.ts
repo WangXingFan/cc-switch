@@ -37,6 +37,15 @@ export interface PresetModelVariant {
   variants?: Record<string, Record<string, unknown>>;
 }
 
+const MINIMAX_M31_VARIANTS = {
+  none: { reasoningEffort: "none" },
+  low: { reasoningEffort: "low" },
+  medium: { reasoningEffort: "medium" },
+  high: { reasoningEffort: "high" },
+  xhigh: { reasoningEffort: "xhigh" },
+  max: { reasoningEffort: "max" },
+};
+
 // DeepSeek-Flash accepts reasoning_effort none (unlike M4 / M3.1-Flash).
 const MINIMAX_DEEPSEEK_FLASH_VARIANTS = {
   none: { reasoningEffort: "none" },

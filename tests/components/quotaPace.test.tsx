@@ -385,7 +385,6 @@ describe("QuotaMeter", () => {
           elapsedRounded: 20,
           deltaPercent: -15,
           status: "behind",
-          runsOutAt: null,
         }}
       />,
     );
@@ -414,7 +413,6 @@ describe("QuotaMeter", () => {
           elapsedRounded: 20,
           deltaPercent: 15,
           status: "ahead",
-          runsOutAt: null,
         }}
       />,
     );
@@ -648,7 +646,6 @@ describe("QuotaPaceSlot", () => {
     elapsedRounded: 64,
     deltaPercent: -49,
     status: "behind" as const,
-    runsOutAt: null,
   };
 
   it("reserves the column's badge width on rows without a badge", () => {
@@ -688,3 +685,5 @@ describe("QuotaPaceSlot", () => {
     expect(container.firstChild).toBeNull();
   });
 });
+
+
