@@ -1,3 +1,4 @@
+import {useShowQuotaPace} from "./quota/useQuotaPaceDisplay";
 import React from "react";
 import { RefreshCw, AlertCircle, Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -117,6 +118,7 @@ export const SubscriptionQuotaView: React.FC<SubscriptionQuotaViewProps> = ({
   inline = false,
 }) => {
   const { t } = useTranslation();
+  const showPace = useShowQuotaPace();
 
   // 定期更新相对时间显示
   const [now, setNow] = React.useState(Date.now());
@@ -221,7 +223,7 @@ export const SubscriptionQuotaView: React.FC<SubscriptionQuotaViewProps> = ({
   }
 
   // 成功获取数据
-  const paceFor = (tier: QuotaTier) =>
+  const paceFor = (tier: QuotaTier) => !showPace ? null :
     quotaLinePace(
       {
         key: tier.name,
@@ -351,7 +353,7 @@ export const TierBadge: React.FC<{
       >
         {t("subscription.utilization", { value: Math.round(tier.utilization) })}
       </span>
-      <QuotaPaceBadge pace={pace} />
+      <QuotaPaceBadge pace={pace} showRunOut />
       {hasUsd && (
         <span className="text-muted-foreground/60">
           (${tier.usedValueUsd!.toFixed(2)}/${tier.maxValueUsd!.toFixed(2)})
@@ -409,7 +411,7 @@ const TierBar: React.FC<{
               : "bg-green-500"
         }
       />
-      <QuotaPaceBadge pace={pace} />
+      <QuotaPaceBadge pace={pace} showRunOut />
 
       <div
         className="flex items-center gap-2 flex-shrink-0"

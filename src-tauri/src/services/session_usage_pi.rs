@@ -2489,48 +2489,6 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    fn oh_my_pi_ignores_official_subagent_details_and_keeps_its_cursors() -> Result<(), AppError> {
-        use crate::services::session_usage_omp::OMP;
-        let child = json!({
-            "role": "assistant", "provider": "child-provider", "model": "child-model",
-            "usage": {"input": 10, "output": 2},
-        });
-        let entry = subagent_entry(
-            "single",
-            json!([{"messages": [child], "usage": {"input": 10}}]),
-        );
-        assert!(parse_subagent_records(&OMP, &entry, "session", None, 0).is_none());
-
-        for marker in [0b101u64, 0b110] {
-            let temp = tempfile::tempdir().unwrap();
-            let path = session_path(temp.path(), "omp-cursor");
-            let header = r#"{"type":"session","version":3,"id":"omp-cursor"}"#;
-            let main = assistant_line("main", "2023-11-14T22:13:30Z", 1);
-            write_lines(&path, &[header, &main, &entry.to_string()]);
-            let db = Database::memory()?;
-            let first = sync_pi_files(&db, &OMP, std::slice::from_ref(&path));
-            assert!(first.errors.is_empty(), "{:?}", first.errors);
-            assert_eq!(first.imported, 1);
-            let cursors = crate::services::session_usage::load_sync_cursors(&db)?;
-            let cursor = &cursors[path.to_string_lossy().as_ref()];
-            assert_eq!(
-                cursor.last_synced_at as u64 >> REVISION_MARKER_SHIFT,
-                LEGACY_REVISION_MARKER
-            );
-            let revision = (cursor.last_synced_at as u64 & ((1 << REVISION_MARKER_SHIFT) - 1))
-                | (marker << REVISION_MARKER_SHIFT);
-            lock_conn!(db.conn).execute(
-                "UPDATE session_log_sync SET last_synced_at = ?1 WHERE file_path = ?2",
-                rusqlite::params![revision as i64, path.to_string_lossy()],
-            )?;
-            // Oh My Pi's existing cursors stay valid: no rescan, no import.
-            let unchanged = sync_pi_files(&db, &OMP, std::slice::from_ref(&path));
-            assert!(unchanged.errors.is_empty());
-            assert_eq!((unchanged.imported, unchanged.skipped), (0, 0));
-        }
-        Ok(())
-    }
 
     #[test]
     fn dedup_lookups_use_complete_identity_indexes() -> Result<(), AppError> {

@@ -342,6 +342,14 @@ pub(crate) fn custom_tool_call_input_done(output_index: u32, item_id: &str, inpu
     )
 }
 
+
+pub(crate) fn response_incomplete(response: &Value) -> Bytes {
+    sse_event(
+        "response.incomplete",
+        json!({ "type": "response.incomplete", "response": response }),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

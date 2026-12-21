@@ -122,7 +122,6 @@ pub fn write_rollout(path: &Path, bytes: &[u8]) -> Result<(), AppError> {
 }
 
 /// 逻辑文件名（去掉 `.zst`）。`path` 可以是任意平台的路径字符串（游标里存的原样）。
-#[cfg(test)]
 pub fn logical_file_name(path: &str) -> &str {
     let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
     match name.strip_suffix(COMPRESSED_SUFFIX) {

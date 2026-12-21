@@ -427,6 +427,8 @@ pub struct AppSettings {
     pub official_quota_manual_only: bool,
     #[serde(default, skip_serializing_if="Option::is_none")]
     pub quota_pace_display: Option<String>,
+    #[serde(default)]
+    pub privacy_filter: crate::proxy::types::PrivacyFilterConfig,
     // ===== 设备级 UI 设置 =====
     #[serde(default = "default_show_in_tray")]
     pub show_in_tray: bool,
@@ -644,6 +646,7 @@ impl Default for AppSettings {
             language: None,
             official_quota_manual_only: false,
             quota_pace_display: None,
+            privacy_filter: Default::default(),
             visible_apps: None,
             claude_config_dir: None,
             codex_config_dir: None,

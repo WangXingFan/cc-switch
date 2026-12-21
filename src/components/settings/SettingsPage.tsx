@@ -263,6 +263,12 @@ export function SettingsPage({
                       onChange={(lang) => handleAutoSave({ language: lang })}
                     />
                     <ThemeSettings />
+                    <label className="flex items-center justify-between gap-4 rounded-xl glass-card p-4">
+                      <span>{t("settings.general.quotaPaceDisplay")}</span>
+                      <select className="rounded-md border bg-background p-2" value={settings.quotaPaceDisplay ?? "all"} onChange={e=>handleAutoSave({quotaPaceDisplay:e.currentTarget.value as "all"|"main"|"tray"|"off"})}>
+                        {["All","Main","Tray","Off"].map(choice=><option key={choice} value={choice.toLowerCase()}>{t("settings.general.quotaPaceDisplay"+choice)}</option>)}
+                      </select>
+                    </label>
                     <AppVisibilitySettings
                       settings={settings}
                       onChange={handleAutoSave}
@@ -337,6 +343,16 @@ export function SettingsPage({
                     transition={{ duration: 0.3 }}
                     className="space-y-4"
                   >
+                    <ToggleRow icon={<Wallet className="h-4 w-4"/>}
+                      title={t("settings.advanced.privacyFilter.enabled")}
+                      description={t("settings.advanced.privacyFilter.description")}
+                      checked={settings.privacyFilter?.enabled ?? false}
+                      onCheckedChange={enabled=>handleAutoSave({privacyFilter:{enabled,filterToolResults:settings.privacyFilter?.filterToolResults ?? false}})} />
+                    {settings.privacyFilter?.enabled && <ToggleRow icon={<Wallet className="h-4 w-4"/>}
+                      title={t("settings.advanced.privacyFilter.filterToolResults")}
+                      description={t("settings.advanced.privacyFilter.filterToolResultsDescription")}
+                      checked={settings.privacyFilter.filterToolResults}
+                      onCheckedChange={filterToolResults=>handleAutoSave({privacyFilter:{enabled:true,filterToolResults}})} />}
                     <Accordion
                       type="multiple"
                       defaultValue={[]}

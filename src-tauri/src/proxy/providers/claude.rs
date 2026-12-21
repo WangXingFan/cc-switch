@@ -1069,7 +1069,7 @@ impl ProviderAdapter for ClaudeAdapter {
         // Responses API always returns "output" while Chat Completions returns "choices".
         // This is safe because the two formats are structurally disjoint.
         if body.get("candidates").is_some() || body.get("promptFeedback").is_some() {
-            super::transform_gemini::gemini_to_anthropic(body)
+            super::transform_gemini::gemini_to_anthropic_with_shadow_and_hints(body,None,None,None,None)
         } else if body.get("output").is_some() {
             super::transform_responses::responses_to_anthropic(body)
         } else {

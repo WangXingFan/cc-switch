@@ -522,7 +522,13 @@
           "trace": "すべてのログ、最も詳細"
         }
       },
-      "privacyFilter": {}
+      "privacyFilter": {
+        "title": "プライバシーフィルター",
+        "description": "オンにすると、プロキシはリクエストを転送する前に、ユーザー入力とシステムプロンプト内の個人情報（メール、電話番号、身分証番号、銀行カード、IP）とシークレット（API キー、トークン、パスワード、秘密鍵など）を [メール]、[シークレット] などのプレースホルダーに置き換えます。オフのときはそのまま転送します。プレースホルダーは表示言語に合わせて切り替わります。ローカルのルールベース処理で、置き換えは元に戻せません。ルーティングモードと集約モードで有効です。直接接続モードではリクエストが CC Switch を経由しないため、フィルタされません。モデルの応答・思考ブロック・ツール呼び出しの引数・画像は変更しません。ツールの実行結果は既定では変更せず、下のスイッチで対象に含められます。ループバックアドレス（127.0.0.1 など）は IP として扱いません。packyme/privacy-filter から移植。",
+        "enabled": "プライバシーフィルターを有効化",
+        "filterToolResults": "ツールの実行結果もフィルタする",
+        "filterToolResultsDescription": "ファイル内容やコマンド出力などのツール実行結果も置き換えます。モデルにはプレースホルダーしか見えないため、Edit / apply_patch が元のテキストと一致せず失敗したり、ファイル全体の書き直しでプレースホルダーが実際のファイルに書き込まれたりすることがあります。これを許容できる場合のみオンにしてください。"
+      }
     },
     "language": "言語",
     "languageHint": "切り替えるとすぐにプレビューされ、保存後に永続化されます。",
@@ -3246,7 +3252,7 @@
       "allBranchesFailed": "すべてのブランチで失敗しました。試行: {{branches}}",
       "httpError": "HTTP エラー {{status}}",
       "http403": "GitHub へのアクセスが制限されています（レート制限の可能性）",
-      "http404": "リポジトリまたはブランチが見つかりません。URL を確認してください",
+      "http404": "リポジトリまたはブランチが見つかりません。URL を確認してください。プライベートリポジトリは先に「スキルリポジトリを管理」でアクセストークンを設定してください",
       "http429": "リクエストが多すぎます。時間をおいて再試行してください",
       "parseMetadataFailed": "スキルメタデータの解析に失敗しました",
       "getHomeDirFailed": "ユーザーのホームディレクトリを取得できません",
@@ -3263,13 +3269,20 @@
         "checkPermission": "ディレクトリの権限を確認してください",
         "uninstallFirst": "同名のスキルを先にアンインストールしてください",
         "checkZipContent": "ZIP ファイルに有効なスキルディレクトリ（SKILL.md を含む）が含まれていることを確認してください"
-      }
+      },
+      "http401Token": "アクセストークンが無効か期限切れです。「スキルリポジトリを管理」で設定し直してください",
+      "http403Token": "アクセストークンにこのリポジトリを読み取る権限がないか、リクエストが多すぎます",
+      "http404Token": "リポジトリまたはブランチが見つからないか、アクセストークンにこのリポジトリを読み取る権限がありません",
+      "httpAuthRequired": "このサイトはログインが必要です。「スキルリポジトリを管理」でアクセストークンを設定してください",
+      "invalidTokenHost": "サイトが無効です：{{host}}。gitlab.example.com のようにホスト名だけを入力してください",
+      "invalidRepoToken": "トークンの形式が正しくありません。英数字と - _ . ~ + / = のみ、最大 {{limit}} 文字です",
+      "repoTokenStorageFailed": "{{host}} のアクセストークンを読み書きできませんでした。システムの資格情報ストアが使えるか確認してください"
     },
     "repo": {
       "title": "スキルリポジトリを管理",
-      "description": "GitHub のスキルリポジトリソースを追加または削除します",
+      "description": "GitHub / GitLab / Gitea のスキルリポジトリソースを追加または削除します",
       "url": "リポジトリ URL",
-      "urlPlaceholder": "owner/name または https://github.com/owner/name",
+      "urlPlaceholder": "owner/name、https://github.com/owner/name または https://gitlab.com/group/project",
       "branch": "ブランチ",
       "branchPlaceholder": "main",
       "path": "スキルパス",
@@ -3283,7 +3296,20 @@
       "removeSuccess": "リポジトリ {{owner}}/{{name}} を削除しました",
       "removeFailed": "削除に失敗しました",
       "skillCount": "{{count}} 件のスキルを検出",
-      "token": {}
+      "token": {
+        "title": "アクセストークン",
+        "description": "プライベートリポジトリの読み取りに使います。トークンはサイトごとにシステムの資格情報ストア（macOS のキーチェーン、Windows の資格情報マネージャー）に保存され、クラウド同期されません。読み取り権限だけで十分です。",
+        "descriptionFile": "プライベートリポジトリの読み取りに使います。トークンはサイトごとに、このコンピュータ上の本人だけが読めるファイルに保存され、クラウド同期されません。読み取り権限だけで十分です。",
+        "host": "サイト",
+        "hostPlaceholder": "github.com または gitlab.example.com",
+        "value": "トークン",
+        "valuePlaceholder": "アクセストークンを貼り付け",
+        "save": "トークンを保存",
+        "empty": "アクセストークンはまだ設定されていません",
+        "removeAria": "{{host}} のアクセストークンを削除",
+        "missingFields": "サイトとトークンを入力してください"
+      },
+      "httpsOnly": "GitLab / Gitea リポジトリは https のアドレスのみ対応しています"
     },
     "search": "スキルを検索",
     "searchPlaceholder": "スキル名またはリポジトリで検索...",
@@ -4217,7 +4243,9 @@
     "toast": {},
     "installTo": {},
     "discover": {},
-    "repos": {},
+    "repos": {
+      "openAria": "ブラウザで {{repo}} を開く"
+    },
     "import": {},
     "restore": {},
     "repoFail": {}

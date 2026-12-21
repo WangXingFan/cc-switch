@@ -308,6 +308,7 @@ impl<'a> UsageLogger<'a> {
             provider_type: None,
             is_streaming: false,
             cost_multiplier: "1.0".to_string(),
+            pricing_tier:None,
         };
 
         self.log_request(&log)
@@ -483,11 +484,11 @@ impl<'a> UsageLogger<'a> {
         provider_type: Option<String>,
         is_streaming: bool,
     ) -> Result<(), AppError> {
-        let multiplier = super::codex_pricing::proxy_multiplier(
+        let cost_multiplier = super::codex_pricing::proxy_multiplier(
             &app_type,
             &pricing_model,
             self.fast,
-            multiplier,
+            cost_multiplier,
         );
         let pricing_tier = super::codex_pricing::pricing_tier(
             &app_type,
@@ -538,6 +539,7 @@ impl<'a> UsageLogger<'a> {
             provider_type,
             is_streaming,
             cost_multiplier: cost_multiplier.to_string(),
+            pricing_tier,
         };
 
         self.log_request(&log)
@@ -586,7 +588,6 @@ mod tests {
             UsageLogger::new(&db).with_fast(fast).log_with_calculation(
                 id.to_string(),
                 "provider-1".into(),
-                Decimal::new(15, 1),
                 "codex".into(),
                 "gpt-6.3-astra".into(),
                 "gpt-6.3-astra".into(),
@@ -596,6 +597,7 @@ mod tests {
                     output_tokens: 5,
                     ..Default::default()
                 },
+                Decimal::new(15, 1),
                 10,
                 None,
                 200,

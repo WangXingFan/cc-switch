@@ -1485,6 +1485,14 @@ impl RequestForwarder {
 
         // 与 CCH 对齐：请求前不做 thinking 主动改写（仅保留兼容入口）
         let mut mapped_body = normalize_thinking_type(mapped_body);
+        let settings = crate::settings::get_settings();
+        let redact = |body: &mut Value| {
+            if settings.privacy_filter.enabled {
+                let placeholders = super::privacy_filter::Placeholders::for_language(settings.language.as_deref().unwrap_or("en"));
+                super::privacy_filter::redact_request_body(body, placeholders, settings.privacy_filter.filter_tool_results);
+            }
+        };
+        redact(&mut mapped_body);
 
         // Grok Build exposes a stable client-side model profile in config.toml.
         // Route requests to the provider's real upstream model before applying
@@ -1964,6 +1972,8 @@ impl RequestForwarder {
             }
         }
         // 出站 body 定稿后刷新真值（覆盖 Codex chat 上游模型覆写、转换层模型改写）
+        // Provider overrides and protocol conversion can introduce new text.
+        redact(&mut filtered_body);
         if let Some(m) = filtered_body
             .get("model")
             .and_then(|m| m.as_str())

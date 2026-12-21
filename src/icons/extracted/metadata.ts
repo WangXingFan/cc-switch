@@ -616,7 +616,6 @@ export const iconMetadata: Record<string, IconMetadata> = {
     name: "openkodo",
     displayName: "OpenKodo",
     category: "ai-provider",
-    shape: "tile",
     keywords: ["openkodo", "open kodo", "kodo", "aggregator", "gateway"],
     defaultColor: "currentColor",
   },

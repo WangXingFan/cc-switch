@@ -295,6 +295,23 @@ export function getPresetModelDefaults(
   return models.find((m) => m.id === modelId);
 }
 
+const miniMaxPaygModels = (): OpenCodeProviderConfig["models"] => ({
+  "MiniMax-M4": {
+    name: "MiniMax M4",
+    reasoning: true,
+    limit: { context: 1000000, output: 131072 },
+    modalities: { input: ["text", "image"], output: ["text"] },
+    variants: MINIMAX_M31_VARIANTS,
+  },
+  "MiniMax-M3.1-Flash": {
+    name: "MiniMax M3.1 Flash",
+    reasoning: true,
+    limit: { context: 1000000, output: 131072 },
+    modalities: { input: ["text", "image"], output: ["text"] },
+    variants: MINIMAX_M31_VARIANTS,
+  },
+});
+
 const miniMaxPlanModels = (): OpenCodeProviderConfig["models"] => ({
   ...miniMaxPaygModels(),
   "DeepSeek-Flash": {
@@ -2166,9 +2183,7 @@ export const opencodeProviderPresets: OpenCodeProviderPreset[] = [
         apiKey: "",
         setCacheKey: true,
       },
-      models: {
-        "MiniMax-M2.7": { name: "MiniMax M2.7" },
-      },
+      models: miniMaxPlanModels(),
     },
     category: "cn_official",
     partnerPromotionKey: "minimax_cn",
@@ -2198,9 +2213,7 @@ export const opencodeProviderPresets: OpenCodeProviderPreset[] = [
         apiKey: "",
         setCacheKey: true,
       },
-      models: {
-        "MiniMax-M2.7": { name: "MiniMax M2.7" },
-      },
+      models: miniMaxPlanModels(),
     },
     category: "cn_official",
     partnerPromotionKey: "minimax_en",

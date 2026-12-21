@@ -148,7 +148,15 @@ pub fn is_proxy_enabled() -> bool {
 
 /// 构建 HTTP 客户端
 fn build_client(proxy_url: Option<&str>) -> Result<Client, String> {
-    let mut builder = Client::builder()
+    configured_client(proxy_url, false)
+}
+
+pub fn https_only() -> Result<Client, String> {
+    configured_client(get_current_proxy_url().as_deref(), true)
+}
+
+fn configured_client(proxy_url: Option<&str>, https_only: bool) -> Result<Client, String> {
+    let mut builder = Client::builder().https_only(https_only)
         .timeout(Duration::from_secs(600))
         .connect_timeout(Duration::from_secs(30))
         .pool_max_idle_per_host(10)

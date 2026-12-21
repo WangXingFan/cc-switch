@@ -23,6 +23,7 @@ export interface CodingPlanProviderEntry {
     | "minimax"
     | "zenmux"
     | "volcengine"
+    | "openkodo"
     | "opencode_go";
   /** UsageScriptModal 下拉显示用 */
   label: string;
@@ -85,7 +86,7 @@ export const CODING_PLAN_PROVIDERS: readonly CodingPlanProviderEntry[] = [
     // 旧域名 api.openkodo.dev 仍在服务，同一套账号。
     id: "openkodo",
     label: "OpenKodo",
-    pattern: urlHostPattern(String.raw`api\.openkodo\.(?:ai|dev)`),
+    pattern: /^https:\/\/api\.openkodo\.(?:ai|dev)(?=[:/?#]|$)/i,
   },
 ] as const;
 

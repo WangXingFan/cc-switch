@@ -1670,7 +1670,7 @@ fn responses_content_to_chat_content(_role: &str, content: &Value) -> Value {
                 }
             }
             "input_audio" => {
-                if let Some(input_audio) = chat_input_audio_from_part(part) {
+                if let Some(input_audio) = crate::proxy::tool_media::chat_input_audio_from_part(part) {
                     chat_parts.push(json!({
                         "type": "input_audio",
                         "input_audio": input_audio

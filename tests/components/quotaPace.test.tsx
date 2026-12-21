@@ -15,9 +15,9 @@ import {
 } from "@/components/quota/quotaPace";
 function tierLine(
   _t: TFunction,
-  tier: { name: string; utilization: number; resetsAt: string },
+  tier: { name: string; utilization: number; resetsAt: string | null },
   _label: string,
-  options: { display: "left" | "used"; paceDisabled?: boolean },
+  options: { display?: "left" | "used"; paceDisabled?: boolean } = {},
 ) {
   return {
     key: tier.name,
@@ -377,6 +377,7 @@ describe("QuotaMeter", () => {
         fillClassName="bg-chart-1"
         display="used"
         pace={{
+          runsOutAt:null,
           markerPercent: 20,
           markerRounded: 20,
           display: "used",
@@ -405,6 +406,7 @@ describe("QuotaMeter", () => {
         fillClassName="bg-chart-1"
         display="used"
         pace={{
+          runsOutAt:null,
           markerPercent: 20,
           markerRounded: 20,
           display: "used",
@@ -434,6 +436,7 @@ describe("QuotaMeter", () => {
         fillClassName="bg-chart-1"
         display="used"
         pace={{
+          runsOutAt:null,
           markerPercent: 20,
           markerRounded: 20,
           display: "used",
@@ -460,6 +463,7 @@ describe("QuotaMeter", () => {
         fillClassName="bg-chart-1"
         display="left"
         pace={{
+          runsOutAt:null,
           markerPercent: 80,
           markerRounded: 80,
           display: "left",

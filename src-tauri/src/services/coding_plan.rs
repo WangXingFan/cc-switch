@@ -24,12 +24,15 @@ enum CodingPlanProvider {
     /// OpenCode Go（$10/月订阅，美元额度三时间窗口）。base_url 分两档：
     /// `https://opencode.ai/zen/go`（claude/claude-desktop 直连 /messages）
     /// 与 `https://opencode.ai/zen/go/v1`（codex/opencode/pi 走 Chat）。
+    OpenKodo,
     OpencodeGo,
 }
 
 fn detect_provider(base_url: &str) -> Option<CodingPlanProvider> {
     let url = base_url.to_lowercase();
-    if url.contains("api.kimi.com/coding") {
+    if crate::codex_config::codex_url_host_matches_any(base_url, &["api.openkodo.ai","api.openkodo.dev"]){
+        Some(CodingPlanProvider::OpenKodo)
+    } else if url.contains("api.kimi.com/coding") {
         Some(CodingPlanProvider::Kimi)
     } else if url.contains("open.bigmodel.cn") || url.contains("bigmodel.cn") {
         Some(CodingPlanProvider::ZhipuCn)
@@ -728,6 +731,83 @@ fn parse_minimax_tiers(body: &serde_json::Value) -> Vec<QuotaTier> {
 /// `status=="rate-limited"` 时上游已把 percent 钉在 100，无需特判；
 /// percent 为 0 时上游的 `resetsAt` 是「now+窗口时长」的占位值（滚动窗按
 /// 最后记账时间整窗清零，此时窗口早已过期），丢弃不展示倒计时。
+// ── OpenKodo ─────────────────────────────────────────────────
+
+const OPENKODO_USAGE_URL: &str = "https://api.openkodo.ai/api/plugin/usage";
+
+/// 解析 `GET /api/plugin/usage`（openkodo.ai/docs/api「Subscription usage」）。
+///
+/// 只取三个百分比：每个模型的月上限都等于整份套餐，混用时按占比折算，官方写明
+/// `*_micros` 不是美元余额，所以不显示金额。缺失或不可解析的窗口跳过。
+fn parse_openkodo_tiers(body: &serde_json::Value) -> Vec<QuotaTier> {
+    [
+        ("window_5h_used_pct", "resets_5h_at", TIER_FIVE_HOUR),
+        ("window_7d_used_pct", "resets_7d_at", TIER_WEEKLY_LIMIT),
+        ("plan_used_pct", "period_end", TIER_MONTHLY),
+    ]
+    .into_iter()
+    .filter_map(|(used_key, reset_key, tier_name)| {
+        let percent = body
+            .get(used_key)
+            .and_then(parse_f64)
+            .filter(|value| value.is_finite())?;
+        Some(QuotaTier {
+            name: tier_name.to_string(),
+            utilization: percent.clamp(0.0, 100.0),
+            // 没有时间时服务端会回 Go 的零值 `0001-01-01T00:00:00Z`
+            resets_at: body
+                .get(reset_key)
+                .and_then(extract_reset_time)
+                .filter(|time| !time.is_empty() && !time.starts_with("0001-")),
+            used_value_usd: None,
+
+            max_value_usd: None,
+        })
+    })
+    .collect()
+}
+
+async fn query_openkodo(api_key: &str) -> Result<SubscriptionQuota, String> {
+    query_openkodo_at(OPENKODO_USAGE_URL, api_key).await
+}
+
+async fn query_openkodo_at(url: &str, api_key: &str) -> Result<SubscriptionQuota, String> {
+    let client = crate::proxy::http_client::get();
+    let request = client
+        .get(url)
+        .header("Authorization", format!("Bearer {api_key}"))
+        .header("Accept", "application/json")
+        .timeout(std::time::Duration::from_secs(15));
+    let response = request.send().await.map_err(|e| e.to_string())?;
+    if !response.status().is_success() {return Ok(make_error(format!("OpenKodo HTTP {}", response.status())));}
+    let body:serde_json::Value = response.json().await.map_err(|e| e.to_string())?;
+    // 只充了钱包、没订套餐的账户：额度为 0，接口也不返回钱包余额
+    let no_plan = body
+        .get("credits_included_micros")
+        .and_then(parse_f64)
+        .is_some_and(|included| included <= 0.0);
+    if no_plan {
+        return Ok(make_error(
+            "No active OpenKodo plan on this account (wallet balance is not reported)".to_string(),
+        ));
+    }
+    let tiers = parse_openkodo_tiers(&body);
+    if tiers.is_empty() {
+        return Ok(make_error("Unexpected usage response shape".to_string()));
+    }
+
+    Ok(SubscriptionQuota {
+        tool: "coding_plan".to_string(),
+        credential_status: CredentialStatus::Valid,
+        credential_message: None,
+        success: true,
+        tiers,
+        extra_usage: None,
+        error: None,
+        queried_at: Some(now_millis()),
+    })
+}
+
 fn parse_opencode_go_tiers(body: &serde_json::Value) -> Vec<QuotaTier> {
     const WINDOWS: [(&str, &str); 3] = [
         ("rolling", TIER_FIVE_HOUR),
@@ -1465,6 +1545,7 @@ pub async fn get_coding_plan_quota(
         CodingPlanProvider::MiniMaxCn => query_minimax(api_key, true).await,
         CodingPlanProvider::MiniMaxEn => query_minimax(api_key, false).await,
         CodingPlanProvider::ZenMux => query_zenmux(base_url, api_key).await,
+        CodingPlanProvider::OpenKodo => query_openkodo(api_key).await,
         CodingPlanProvider::OpencodeGo => query_opencode_go(api_key).await,
         // 火山已在上面的 AK/SK 分支提前返回，此处不可达。
         CodingPlanProvider::Volcengine => {

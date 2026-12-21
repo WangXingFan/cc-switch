@@ -81,7 +81,7 @@ pub fn anthropic_to_gemini_with_shadow(
                     .filter_map(|block| block.get("id").and_then(Value::as_str))
                     .filter(|id| !id.is_empty())
                     .collect();
-                store.get_session(provider_id, session_id, tool_call_ids)
+                store.get_session_with_signatures(provider_id, session_id, tool_call_ids)
             })
             .map(|snapshot| (snapshot.turns, snapshot.thought_signatures))
             .unwrap_or_default();

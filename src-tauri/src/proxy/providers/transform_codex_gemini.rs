@@ -206,7 +206,7 @@ pub fn responses_request_to_gemini_with_shadow(
         .zip(provider_id)
         .zip(session_id)
         .and_then(|((store, pid), sid)| {
-            store.get_session(pid, sid, call_ids.iter().map(String::as_str))
+            store.get_session_with_signatures(pid, sid, call_ids.iter().map(String::as_str))
         })
         .map(|snapshot| (snapshot.turns, snapshot.thought_signatures))
         .unwrap_or_default();

@@ -445,6 +445,7 @@ export interface FetchedExchangeRates {
 // 存储在本地 ~/.cc-switch/settings.json，不随数据库同步
 export interface Settings {
   officialQuotaManualOnly?: boolean;
+  privacyFilter?: {enabled:boolean; filterToolResults:boolean};
   quotaPaceDisplay?: "all" | "main" | "tray" | "off";
   usageDisplay?: UsageDisplaySettings;
   sessionContentSearchEnabled?: boolean;

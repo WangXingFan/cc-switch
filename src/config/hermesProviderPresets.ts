@@ -128,6 +128,15 @@ export interface HermesProviderSettingsConfig {
   [key: string]: unknown;
 }
 
+const miniMaxPaygModels = (): HermesModel[] => [
+  { id: "MiniMax-M4", name: "MiniMax M4", supports_vision: true },
+  {
+    id: "MiniMax-M3.1-Flash",
+    name: "MiniMax M3.1 Flash",
+    supports_vision: true,
+  },
+];
+
 const miniMaxPlanModels = (): HermesModel[] => [
   ...miniMaxPaygModels(),
   { id: "DeepSeek-Flash", name: "DeepSeek Flash", supports_vision: true },
@@ -1734,7 +1743,7 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
       base_url: "https://api.minimaxi.com/v1",
       api_key: "",
       api_mode: "chat_completions",
-      models: [{ id: "MiniMax-M2.7", name: "MiniMax M2.7" }],
+      models: miniMaxPlanModels(),
     },
     category: "cn_official",
     partnerPromotionKey: "minimax_cn",
@@ -1742,7 +1751,7 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     icon: "minimax",
     iconColor: "#FF6B6B",
     suggestedDefaults: {
-      model: { default: "MiniMax-M2.7", provider: "minimax" },
+      model: { default: "MiniMax-M4", provider: "minimax" },
     },
   },
   {
@@ -1754,7 +1763,7 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
       base_url: "https://api.minimax.io/v1",
       api_key: "",
       api_mode: "chat_completions",
-      models: [{ id: "MiniMax-M2.7", name: "MiniMax M2.7" }],
+      models: miniMaxPlanModels(),
     },
     category: "cn_official",
     partnerPromotionKey: "minimax_en",
@@ -1762,14 +1771,11 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     icon: "minimax",
     iconColor: "#FF6B6B",
     suggestedDefaults: {
-      model: { default: "MiniMax-M2.7", provider: "minimax_en" },
+      model: { default: "MiniMax-M4", provider: "minimax_en" },
     },
   },
   {
     name: "MiniMax Pay-as-you-go",
-    family: "minimax",
-    planKey: "payg",
-    regionKey: "cn",
     websiteUrl: "https://platform.minimax.cn",
     apiKeyUrl:
       "https://platform.minimax.cn/user-center/basic-information/interface-key",
@@ -1792,9 +1798,6 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
   },
   {
     name: "MiniMax Pay-as-you-go en",
-    family: "minimax",
-    planKey: "payg",
-    regionKey: "intl",
     websiteUrl: "https://platform.minimax.io",
     apiKeyUrl:
       "https://platform.minimax.io/user-center/basic-information/interface-key",

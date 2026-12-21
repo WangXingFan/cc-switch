@@ -1752,7 +1752,7 @@ mod tests {
         let linked = std::os::windows::fs::symlink_dir(&enc, sub.join("cycle"));
         if let Err(err) = linked {
             // Windows 在 \\wsl.localhost 上建不了符号链接（Incorrect function），夹具无从构造
-            assert!(crate::config::is_wsl_path(temp.path()), "symlink: {err}");
+            assert!(crate::claude_mcp::is_wsl_path(temp.path()), "symlink: {err}");
             eprintln!("cannot create symlinks on WSL share ({err}); skipping");
             return;
         }

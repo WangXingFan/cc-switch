@@ -60,7 +60,6 @@ pub fn map_proxy_error_to_status(error: &ProxyError) -> u16 {
         ProxyError::TransformError(_) => 422,
 
         // 请求体超限：413；上游响应体超限：502（与 IntoResponse 保持一致）
-        ProxyError::RequestBodyTooLarge(_) => 413,
         ProxyError::ResponseBodyTooLarge(_) => 502,
 
         // 本地服务与内部错误：500 Internal Server Error
@@ -160,7 +159,6 @@ mod tests {
         use axum::response::IntoResponse;
 
         let errors = vec![
-            ProxyError::RequestBodyTooLarge(1024),
             ProxyError::ResponseBodyTooLarge(1024),
             ProxyError::AlreadyRunning,
             ProxyError::NotRunning,
@@ -183,7 +181,6 @@ mod tests {
             ProxyError::Timeout("timeout".to_string()),
             ProxyError::AuthError("auth".to_string()),
             ProxyError::CodexQuotaProtection("quota".to_string()),
-            ProxyError::CodexOfficialLoginPaused,
             ProxyError::Internal("internal".to_string()),
         ];
 

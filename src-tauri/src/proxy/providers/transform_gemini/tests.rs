@@ -655,7 +655,7 @@ fn signature_replay_retains_evicted_calls_after_seventy_turns() {
             }));
         }
         assert_eq!(
-            store.get_session("prov", "sess", []).unwrap().turns.len(),
+            store.get_session_with_signatures("prov", "sess", []).unwrap().turns.len(),
             64
         );
 
@@ -2342,7 +2342,7 @@ fn non_stream_shadow_id_matches_client_visible_id() {
     );
 
     let snapshot = store
-        .get_session("prov", "sess", [])
+        .get_session_with_signatures("prov", "sess", [])
         .expect("shadow recorded");
     // (c) tool_calls metadata must agree with the client-visible id.
     let shadow_tool_call_id = snapshot.turns[0].tool_calls[0]
@@ -2528,7 +2528,7 @@ fn non_stream_preserves_original_gemini_id_when_present() {
     )
     .unwrap();
     assert_eq!(response["content"][0]["id"], "call_real_1");
-    let snapshot = store.get_session("prov", "sess", []).unwrap();
+    let snapshot = store.get_session_with_signatures("prov", "sess", []).unwrap();
     assert_eq!(
         snapshot.turns[0].tool_calls[0].id.as_deref(),
         Some("call_real_1")

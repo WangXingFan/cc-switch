@@ -1,4 +1,4 @@
-//! Repository discovery cache, adapted from upstream #10061 for GitHub repositories.
+//! Repository discovery cache, keyed by host and repository coordinates.
 use super::*;
 use futures::{stream, StreamExt};
 
@@ -23,6 +23,12 @@ enum GitRefParseOutcome {
 }
 
 static DISCOVERY_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+static CACHE_REVISION: AtomicU64 = AtomicU64::new(0);
+pub(super) fn invalidate_cache() {
+    CACHE_REVISION.fetch_add(1, Ordering::SeqCst);
+    let _ = fs::remove_file(get_app_config_dir().join("skill-discovery-cache.json"));
+}
 
 impl SkillService {
     fn is_default_branch_sentinel(branch: &str) -> bool {
@@ -69,6 +75,7 @@ impl SkillService {
     ) -> Result<Vec<DiscoverableSkill>> {
         // Serialize discovery only, so two page mounts cannot overwrite each other's cache.
         let _guard = DISCOVERY_LOCK.lock().await;
+        let revision = CACHE_REVISION.load(Ordering::SeqCst);
         let cache_path = get_app_config_dir().join("skill-discovery-cache.json");
         let mut cache: HashMap<String, CachedDiscovery> = match fs::read(&cache_path) {
             Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|error| {
@@ -86,7 +93,7 @@ impl SkillService {
             .into_iter()
             .filter(|repo| repo.enabled)
             .map(|repo| {
-                let key = format!("{}/{}/{}", repo.owner, repo.name, repo.branch);
+                let key = format!("{}/{}/{}/{}", repo.host, repo.owner, repo.name, repo.branch);
                 let cached = cache.get(&key).cloned();
                 (repo, key, cached)
             })
@@ -98,6 +105,21 @@ impl SkillService {
                 }
             }
             let result = async {
+                Self::validate_repo(&repo)?;
+                if repo.host != GITHUB_HOST || self.repo_token(&repo.host).await?.is_some() {
+                    let (temp, branch) = timeout(std::time::Duration::from_secs(60), self.download_repo(&repo)).await??;
+                    let mut resolved = repo.clone();
+                    resolved.branch = branch.clone();
+                    let platform = self.known_platform(&repo.host);
+                    let skills = tokio::task::spawn_blocking(move || {
+                        let service = SkillService::new();
+                        service.remember_platform(&resolved.host, platform, 0);
+                        let mut skills = Vec::new();
+                        service.scan_dir_recursive(temp.path(), temp.path(), &resolved, &mut skills)?;
+                        Ok::<_, anyhow::Error>(skills)
+                    }).await??;
+                    return Ok((CachedDiscovery {commit: String::new(),branch,skills},false));
+                }
                 let reference = Self::probe_discovery_ref(&repo).await?;
                 if let Some(entry) = cached {
                     if entry.commit == reference.commit_sha {
@@ -111,7 +133,7 @@ impl SkillService {
                 );
                 timeout(
                     std::time::Duration::from_secs(60),
-                    self.download_and_extract(&url, temp.path()),
+                    self.download_and_extract(&url, temp.path(), None),
                 )
                 .await??;
                 let mut resolved_repo = repo.clone();
@@ -145,6 +167,7 @@ impl SkillService {
         .buffer_unordered(3);
         let mut skills = Vec::new();
         while let Some((mut repo, key, result, resolved_head)) = tasks.next().await {
+            if CACHE_REVISION.load(Ordering::SeqCst) != revision {return Err(anyhow!("Skill repository credentials changed during refresh"));}
             match result {
                 Ok(entry) => {
                     skills.extend(entry.skills.clone());
@@ -154,7 +177,7 @@ impl SkillService {
                             db.save_skill_repo(&repo)?;
                         }
                         cache.insert(
-                            format!("{}/{}/{}", repo.owner, repo.name, repo.branch),
+                            format!("{}/{}/{}/{}", repo.host, repo.owner, repo.name, repo.branch),
                             entry.clone(),
                         );
                     }
