@@ -161,8 +161,8 @@ impl Database {
                      readme_url = ?7,
                      installed_at = ?8,
                      content_hash = ?9,
-                     updated_at = ?10
-                 WHERE id = ?11 AND installed_at = ?12",
+                     updated_at = ?10, repo_host = ?11
+                 WHERE id = ?12 AND installed_at = ?13",
                 params![
                     skill.name,
                     skill.description,

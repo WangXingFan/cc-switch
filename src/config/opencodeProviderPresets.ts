@@ -38,7 +38,7 @@ export interface PresetModelVariant {
 }
 
 const MINIMAX_M31_VARIANTS = {
-  none: { reasoningEffort: "none" },
+  none: { disabled: true },
   low: { reasoningEffort: "low" },
   medium: { reasoningEffort: "medium" },
   high: { reasoningEffort: "high" },

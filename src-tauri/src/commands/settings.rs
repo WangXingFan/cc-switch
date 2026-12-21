@@ -47,6 +47,7 @@ fn merge_settings_for_save(
     // 无条件取现有值。若按 incoming 透传：后端清掉 marker（如关闭统一会话
     // 开关）后、前端 query 缓存刷新前的一次全量保存会把旧 marker 重放回来，
     // 重新开启时被"复活"的标记挡住而漏迁。
+    incoming.preferred_tool_paths = existing.preferred_tool_paths.clone();
     incoming.local_migrations = existing.local_migrations.clone();
     incoming
 }

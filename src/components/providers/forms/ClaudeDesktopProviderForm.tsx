@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Download, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Form,
@@ -424,7 +425,7 @@ export function ClaudeDesktopProviderForm({
   const effectiveMode: "direct" | "proxy" = usesManagedOAuth ? "proxy" : mode;
   const needsModelMapping = effectiveMode === "proxy";
   // 直连卡也能当路由、进聚合，所以不看接入方式；Copilot 的转发会跳过 UA 和请求覆盖。
-  const supportsRequestOverrides = !isOfficial && activeProviderType !== "github_copilot";
+  const supportsRequestOverrides = !isOfficial && activeProviderType !== "github_copilot" && !/githubcopilot\.com/i.test(baseUrl);
   const routes = needsModelMapping ? proxyRoutes : directRoutes;
   const setRoutes = needsModelMapping ? setProxyRoutes : setDirectRoutes;
 
@@ -1016,7 +1017,7 @@ export function ClaudeDesktopProviderForm({
               }
               showManageButton={false}
             />
-            {!usesManagedOAuth && needsModelMapping && <label className="flex items-center gap-2 text-sm"><Checkbox checked={isFullUrl} onCheckedChange={v=>setIsFullUrl(v===true)}/>{t("providerForm.fullUrl","完整 URL")}</label>}
+            {!usesManagedOAuth && needsModelMapping && <label className="flex items-center gap-2 text-sm"><Switch aria-label={t("providerForm.fullUrlLabel",{defaultValue:"完整 URL"})} checked={isFullUrl} onCheckedChange={v=>setIsFullUrl(v===true)}/>{t("providerForm.fullUrlLabel",{defaultValue:"完整 URL"})}</label>}
 
             <div className="space-y-4 border-l border-border-default pl-3">
               <div className="flex items-stretch justify-between gap-4">

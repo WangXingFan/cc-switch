@@ -32,6 +32,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { getVersion } from "@tauri-apps/api/app";
+import { ToolCopies } from "./ToolCopies";
 import { settingsApi } from "@/lib/api";
 import type {
   ToolInstallation,
@@ -865,7 +866,7 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
                 t("settings.toolUpgradeUnmanagedDetail", {
                   tool: toolDisplayName(r.tool),
                   path:
-                    (r.installs.find((i) => i.is_path_default) ?? r.installs[0])
+                    (r.installs.find((i)=>i.path===r.preferred_path) ?? r.installs.find((i) => i.is_path_default) ?? r.installs[0])
                       ?.path ?? "",
                 }),
               )
@@ -1259,6 +1260,7 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
                   )}
                 </div>
 
+                {tool?.env_type !== "wsl" && <ToolCopies tool={toolName} disabled={isToolBusy || isToolVersionLoading} refresh={async()=>{await refreshToolVersions([toolName]);await diagnoseToolSilently(toolName)}}/>}
                 {tool?.env_type === "wsl" && (
                   <div className="flex flex-wrap gap-2">
                     <Select

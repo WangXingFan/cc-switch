@@ -19,11 +19,7 @@ impl EnvVars {
         self
     }
 
-    pub(crate) fn remove(mut self, key: &'static str) -> Self {
-        self.0.push((key, std::env::var_os(key)));
-        std::env::remove_var(key);
-        self
-    }
+
 }
 
 impl Drop for EnvVars {

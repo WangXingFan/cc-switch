@@ -44,6 +44,12 @@ import type {
 } from "@/lib/api/skills";
 import { formatSkillError } from "@/lib/errors/skillErrorParser";
 
+function ConnectedRepoManagerPanel(props: React.ComponentProps<typeof RepoManagerPanel>) {
+  const { data } = useSkillRepoTokens();
+  const { setToken, deleteToken } = useSkillRepoTokenActions();
+  return <RepoManagerPanel {...props} tokens={data && {...data, onSave: setToken, onRemove: deleteToken}} />;
+}
+
 export type SkillsPageSource = "repos" | "skillssh";
 
 interface SkillsPageProps {
@@ -123,8 +129,6 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
     } = useDiscoverableSkills();
     const { data: installedSkills } = useInstalledSkills();
     const { data: repos = [], refetch: refetchRepos } = useSkillRepos();
-    const { data: repoTokens } = useSkillRepoTokens();
-    const repoTokenActions = useSkillRepoTokenActions();
 
     // skills.sh 搜索
     const {
@@ -653,13 +657,12 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
 
         {/* 仓库管理面板 */}
         {repoManagerOpen && (
-          <RepoManagerPanel
+          <ConnectedRepoManagerPanel
             repos={repos}
             skills={skills}
             onAdd={handleAddRepo}
             onRemove={handleRemoveRepo}
             onClose={() => setRepoManagerOpen(false)}
-            tokens={repoTokens ? { ...repoTokens, ...repoTokenActions } : undefined}
           />
         )}
       </div>

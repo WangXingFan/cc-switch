@@ -289,6 +289,10 @@ export const settingsApi = {
     return await invoke("probe_tool_installations", { tools });
   },
 
+  async manageToolCopy(tool:string,action:"reset"|"select"|"update"|"remove"|"install"|"npm", path?:string):Promise<void>{
+    return invoke("manage_tool_copy",{tool,action,path});
+  },
+
   async getRectifierConfig(): Promise<RectifierConfig> {
     return await invoke("get_rectifier_config");
   },
@@ -326,6 +330,9 @@ export interface ToolInstallation {
 
 /** 一次"探测工具安装分布"的结果。字段对应后端 ToolInstallationReport。 */
 export interface ToolInstallationReport {
+  preferred_path?: string|null;
+  removable_paths?: string[];
+  updatable_paths?: string[];
   tool: string;
   installs: ToolInstallation[];
   is_conflict: boolean;

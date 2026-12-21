@@ -427,6 +427,10 @@ pub struct AppSettings {
     pub official_quota_manual_only: bool,
     #[serde(default, skip_serializing_if="Option::is_none")]
     pub quota_pace_display: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tray_style: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub preferred_tool_paths: BTreeMap<String, String>,
     #[serde(default)]
     pub privacy_filter: crate::proxy::types::PrivacyFilterConfig,
     // ===== 设备级 UI 设置 =====
@@ -646,6 +650,8 @@ impl Default for AppSettings {
             language: None,
             official_quota_manual_only: false,
             quota_pace_display: None,
+            tray_style: None,
+            preferred_tool_paths: BTreeMap::new(),
             privacy_filter: Default::default(),
             visible_apps: None,
             claude_config_dir: None,
@@ -1022,6 +1028,16 @@ pub fn update_settings(mut new_settings: AppSettings) -> Result<(), AppError> {
     });
     *guard = new_settings;
     Ok(())
+}
+
+pub(crate) fn prefer_tool_path(tool: &str, path: Option<String>) -> Result<(), AppError> {
+    mutate_settings(|settings| {
+        if let Some(path) = path {
+            settings.preferred_tool_paths.insert(tool.to_string(), path);
+        } else {
+            settings.preferred_tool_paths.remove(tool);
+        }
+    })
 }
 
 fn mutate_settings<F>(mutator: F) -> Result<(), AppError>

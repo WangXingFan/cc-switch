@@ -617,7 +617,7 @@ describe("ClaudeDesktopProviderForm", () => {
       expect(screen.queryByRole("button", advancedToggle)).toBeNull();
     });
 
-    it("换预设时清空已填的值", async () => {
+    it("重新选择自定义预设时清空已填的值", async () => {
       const user = userEvent.setup();
       const { onSubmit } = renderForm(undefined);
 
@@ -625,11 +625,13 @@ describe("ClaudeDesktopProviderForm", () => {
       type(userAgent(), "agent/1.0");
       type(headers(), '{"X-Test":"1"}');
       type(body(), '{"temperature":1}');
-      await user.click(screen.getByRole("button", { name: /PackyCode/ }));
+      await user.click(screen.getByRole("button", { name: "providerPreset.custom" }));
 
       for (const field of [userAgent(), headers(), body()]) {
         expect(field).toHaveValue("");
       }
+      type(screen.getByPlaceholderText("provider.namePlaceholder"), "Custom");
+      type(screen.getByPlaceholderText("providerForm.apiEndpointPlaceholder"), "https://api.example.com");
       await user.type(screen.getByLabelText("API Key"), "sk-test");
       save();
       await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());

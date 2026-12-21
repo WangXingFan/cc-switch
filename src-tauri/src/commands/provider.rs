@@ -5,7 +5,7 @@ use crate::app_config::AppType;
 use crate::commands::copilot::CopilotAuthState;
 use crate::commands::xai_oauth::XaiOAuthState;
 use crate::error::AppError;
-use crate::provider::{ClaudeDesktopMode, Provider};
+use crate::provider::{AuthBinding, AuthBindingSource, ClaudeDesktopMode, Provider, ProviderMeta};
 use crate::services::{
     EditorSave, EditorView, EndpointLatency, ProviderService, ProviderSortUpdate, SpeedtestService,
     SwitchResult,
@@ -22,12 +22,53 @@ const COPILOT_UNIT_PREMIUM: &str = "requests";
 
 /// 获取所有供应商
 #[tauri::command]
-pub fn get_providers(
+pub async fn get_providers(
     state: State<'_, AppState>,
     app: String,
 ) -> Result<IndexMap<String, Provider>, String> {
     let app_type = AppType::from_str(&app).map_err(|e| e.to_string())?;
-    ProviderService::list(state.inner(), app_type).map_err(|e| e.to_string())
+    if app_type != AppType::Codex {
+        return ProviderService::list(state.inner(), app_type).map_err(|e| e.to_string());
+    }
+    let _guard = state.proxy_service.lock_switch_for_app("codex").await;
+    let accounts = state.codex_oauth_manager.list_accounts().await;
+    let mut providers = ProviderService::list(state.inner(), app_type).map_err(|e| e.to_string())?;
+    let current = ProviderService::current(state.inner(), AppType::Codex).map_err(|e| e.to_string())?;
+    // 自动卡只在本机有绑定账号时展示。保留当前卡和手工创建的卡，便于用户重新绑定。
+    providers.retain(|id, provider| {
+        if *id == current || !id.starts_with("codex-oauth-account-") { return true; }
+        ProviderService::managed_codex_oauth_account_id(provider)
+            .is_none_or(|bound| accounts.iter().any(|account| account.id == bound))
+    });
+    for account in accounts {
+        let provider_id = format!("codex-oauth-account-{}", account.id);
+        if providers.values().any(|provider| {
+            provider.category.as_deref() == Some("official")
+                && ProviderService::managed_codex_oauth_account_id(provider).as_deref() == Some(&account.id)
+        }) || state.db.get_provider_by_id(&provider_id, "codex").map_err(|e| e.to_string())?.is_some() {
+            continue;
+        }
+                let mut provider = Provider::with_id(
+                    provider_id.clone(),
+                    format!("ChatGPT · {}", account.login),
+                    serde_json::json!({ "auth": {}, "config": "" }),
+                    None,
+                );
+                provider.category = Some("official".to_string());
+                provider.icon = Some("openai".to_string());
+                provider.meta = Some(ProviderMeta {
+                    auth_binding: Some(AuthBinding {
+                        source: AuthBindingSource::ManagedAccount,
+                        auth_provider: Some("codex_oauth".to_string()),
+                        account_id: Some(account.id.clone()),
+                    }),
+                    ..Default::default()
+                });
+                state.db.save_provider(AppType::Codex.as_str(), &provider)
+                    .map_err(|e| e.to_string())?;
+                providers.insert(provider_id, provider);
+    }
+    Ok(providers)
 }
 
 #[tauri::command]

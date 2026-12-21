@@ -608,6 +608,11 @@ pub fn create_tray_menu(
         .item(&open_website_item)
         .separator();
 
+    #[cfg(target_os = "linux")]
+    {
+        let label = match language { "zh" => "打开快捷面板", "zh-TW" => "開啟快捷面板", "ja" => "クイックパネル", _ => "Open quick panel" };
+        menu_builder = menu_builder.text("open_panel",label);
+    }
     // 每个应用类型折叠为子菜单，避免供应商过多时菜单过长
     for section in TRAY_SECTIONS.iter() {
         if !visible_apps.is_visible(&section.app_type) {
@@ -886,6 +891,13 @@ pub fn handle_tray_menu_event(app: &tauri::AppHandle, event_id: &str) {
     log::info!("处理托盘菜单事件: {event_id}");
 
     match event_id {
+        "open_panel" => {
+            if let Ok(p) = app.cursor_position() {
+                if let Err(error) = crate::tray_panel::show(app, p.x, p.y) {
+                    log::error!("Tray panel: {error}");
+                }
+            }
+        }
         "show_main" => {
             if let Some(window) = app.get_webview_window("main") {
                 #[cfg(target_os = "windows")]

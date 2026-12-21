@@ -1,0 +1,11 @@
+{
+  "identifier": "tray-panel",
+  "description": "Quick panel events and dismissal",
+  "windows": [
+    "tray-panel"
+  ],
+  "permissions": [
+    "core:event:default",
+    "core:window:allow-hide"
+  ]
+}

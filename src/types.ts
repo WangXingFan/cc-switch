@@ -447,6 +447,7 @@ export interface Settings {
   officialQuotaManualOnly?: boolean;
   privacyFilter?: {enabled:boolean; filterToolResults:boolean};
   quotaPaceDisplay?: "all" | "main" | "tray" | "off";
+  trayStyle?: "menu" | "panel";
   usageDisplay?: UsageDisplaySettings;
   sessionContentSearchEnabled?: boolean;
   // ===== 设备级 UI 设置 =====

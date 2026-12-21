@@ -63,6 +63,7 @@ export const normalizeSettings = (
     ...data,
     showInTray: data.showInTray ?? true,
     minimizeToTrayOnClose: data.minimizeToTrayOnClose ?? true,
+    trayStyle: data.trayStyle ?? "menu",
     useAppWindowControls: data.useAppWindowControls ?? false,
     enableClaudePluginIntegration: data.enableClaudePluginIntegration ?? false,
     silentStartup: data.silentStartup ?? false,
