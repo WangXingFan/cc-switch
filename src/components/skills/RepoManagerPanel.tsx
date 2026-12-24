@@ -1,5 +1,13 @@
-import { GITHUB_HOST, repoWebUrl, parseRepoUrl, isInsecureRepoUrl } from "./repoUrl";
-import { RepoTokenSection, type RepoTokenSectionProps } from "./RepoTokenSection";
+import {
+  GITHUB_HOST,
+  repoWebUrl,
+  parseRepoUrl,
+  isInsecureRepoUrl,
+} from "./repoUrl";
+import {
+  RepoTokenSection,
+  type RepoTokenSectionProps,
+} from "./RepoTokenSection";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -54,6 +62,19 @@ export function RepoManagerPanel({
     }
     if (!parsed) {
       setError(t("skills.repo.invalidUrl"));
+      return;
+    }
+
+    const conflict = repos.find(
+      (repo) =>
+        repo.owner === parsed.owner &&
+        repo.name === parsed.name &&
+        (repo.host || GITHUB_HOST) !== (parsed.host || GITHUB_HOST),
+    );
+    if (conflict) {
+      setError(
+        t("skills.repo.hostConflict", { host: conflict.host || GITHUB_HOST }),
+      );
       return;
     }
 
@@ -151,6 +172,7 @@ export function RepoManagerPanel({
               >
                 <div>
                   <div className="text-sm font-medium text-foreground">
+                    {repo.host && repo.host !== GITHUB_HOST && repo.host + "/"}
                     {repo.owner}/{repo.name}
                   </div>
                   <div className="mt-1 text-xs text-muted-foreground">

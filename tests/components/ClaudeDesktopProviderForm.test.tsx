@@ -18,8 +18,7 @@ const modelFetchMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/api/model-fetch", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/lib/api/model-fetch")>();
+  const actual = await importOriginal<typeof import("@/lib/api/model-fetch")>();
   return {
     ...actual,
     fetchModelsForConfig: modelFetchMocks.fetchModelsForConfig,
@@ -625,13 +624,18 @@ describe("ClaudeDesktopProviderForm", () => {
       type(userAgent(), "agent/1.0");
       type(headers(), '{"X-Test":"1"}');
       type(body(), '{"temperature":1}');
-      await user.click(screen.getByRole("button", { name: "providerPreset.custom" }));
+      await user.click(
+        screen.getByRole("button", { name: "providerPreset.custom" }),
+      );
 
       for (const field of [userAgent(), headers(), body()]) {
         expect(field).toHaveValue("");
       }
       type(screen.getByPlaceholderText("provider.namePlaceholder"), "Custom");
-      type(screen.getByPlaceholderText("providerForm.apiEndpointPlaceholder"), "https://api.example.com");
+      type(
+        screen.getByPlaceholderText("providerForm.apiEndpointPlaceholder"),
+        "https://api.example.com",
+      );
       await user.type(screen.getByLabelText("API Key"), "sk-test");
       save();
       await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());

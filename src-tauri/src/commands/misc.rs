@@ -926,13 +926,21 @@ async fn get_single_tool_version_impl(
     // 使用全局 HTTP 客户端（已包含代理配置）
     let client = crate::proxy::http_client::get();
 
-    let preferred = if wsl_distro.is_none() && crate::settings::get_settings().preferred_tool_paths.contains_key(tool) {
+    let preferred = if wsl_distro.is_none()
+        && crate::settings::get_settings()
+            .preferred_tool_paths
+            .contains_key(tool)
+    {
         preferred_install(tool, &enumerate_tool_installations(tool)).and_then(|i| i.version.clone())
-    } else { None };
+    } else {
+        None
+    };
     // 1. 获取本地版本
     let probe = if let Some(distro) = wsl_distro.as_deref() {
         try_get_version_wsl(tool, distro, wsl_shell, wsl_shell_flag)
-    } else if let Some(version) = preferred { ShellProbe::Found(version) } else {
+    } else if let Some(version) = preferred {
+        ShellProbe::Found(version)
+    } else {
         #[cfg(target_os = "windows")]
         {
             // Probe the PATH-default entry (what `tool` resolves to in a
@@ -3386,7 +3394,10 @@ fn locate_default_tool(
     tool: &str,
     deadline: Option<CommandDeadline>,
 ) -> Result<std::path::PathBuf, String> {
-    if crate::settings::get_settings().preferred_tool_paths.contains_key(tool) {
+    if crate::settings::get_settings()
+        .preferred_tool_paths
+        .contains_key(tool)
+    {
         if let Some(install) = preferred_install(tool, &enumerate_tool_installations(tool)) {
             return Ok(std::path::PathBuf::from(&install.path));
         }
@@ -4070,7 +4081,10 @@ fn is_conflicting(installs: &[ToolInstallation]) -> bool {
     distinct_versions.len() > 1 || runnable_mixed
 }
 
-fn preferred_install<'a>(tool: &str, installs: &'a [ToolInstallation]) -> Option<&'a ToolInstallation> {
+fn preferred_install<'a>(
+    tool: &str,
+    installs: &'a [ToolInstallation],
+) -> Option<&'a ToolInstallation> {
     let prefs = crate::settings::get_settings().preferred_tool_paths;
     let path = prefs.get(tool)?;
     installs.iter().find(|i| i.runnable && i.path == *path)
@@ -4090,66 +4104,113 @@ fn selected_update(tool: &str, installs: &[ToolInstallation]) -> UpdateCommand {
 fn npm_removal(tool: &str, install: &ToolInstallation) -> Option<String> {
     let pkg = installed_npm_package(tool, &install.path, &install.real.to_string_lossy())?;
     let dir = Path::new(&install.path).parent()?;
-    if !dir.is_absolute() || matches!(install.source.as_str(),"volta"|"bun"|"pnpm"|"scoop") {
+    if !dir.is_absolute() || matches!(install.source.as_str(), "volta" | "bun" | "pnpm" | "scoop") {
         return None;
     }
-    #[cfg(target_os="windows")]
+    #[cfg(target_os = "windows")]
     {
         if !install.path.to_ascii_lowercase().ends_with(".cmd")
-            || !dir.join("node_modules").join(pkg).join("package.json").is_file()
-            || !std::fs::read_to_string(&install.path).ok()?.replace('\\',"/").contains(&format!("node_modules/{pkg}/")) {
+            || !dir
+                .join("node_modules")
+                .join(pkg)
+                .join("package.json")
+                .is_file()
+            || !std::fs::read_to_string(&install.path)
+                .ok()?
+                .replace('\\', "/")
+                .contains(&format!("node_modules/{pkg}/"))
+        {
             return None;
         }
-        let npm = sibling_bin_with_ext(&install.path, "npm", &["cmd","exe"])?;
-        Some(format!("{} uninstall -g --prefix {} {pkg}",win_quote_path_for_batch(&npm),win_quote_path_for_batch(dir.to_str()?)))
+        let npm = sibling_bin_with_ext(&install.path, "npm", &["cmd", "exe"])?;
+        Some(format!(
+            "{} uninstall -g --prefix {} {pkg}",
+            win_quote_path_for_batch(&npm),
+            win_quote_path_for_batch(dir.to_str()?)
+        ))
     }
-    #[cfg(not(target_os="windows"))]
+    #[cfg(not(target_os = "windows"))]
     {
         let prefix = dir.parent()?;
         let root = prefix.join("lib/node_modules").join(pkg);
         if !root.join("package.json").is_file() || !install.real.starts_with(root) {
             return None;
         }
-        anchored_npm_command(&install.path, &format!("uninstall -g --prefix {} {pkg}", shell_single_quote(prefix.to_str()?)))
+        anchored_npm_command(
+            &install.path,
+            &format!(
+                "uninstall -g --prefix {} {pkg}",
+                shell_single_quote(prefix.to_str()?)
+            ),
+        )
     }
 }
 
 #[tauri::command]
-pub async fn manage_tool_copy(tool: String, action: String, path: Option<String>) -> Result<(),String> {
+pub async fn manage_tool_copy(
+    tool: String,
+    action: String,
+    path: Option<String>,
+) -> Result<(), String> {
     let requested = normalize_requested_tools(&[tool]);
-    if requested.is_empty() {return Err("Unsupported tool".into());}
-    TOOL_LIFECYCLE.run(requested, move |tools| {
-        let tool = tools[0];
-        if tool_env_type_and_wsl_distro(tool).1.is_some() { return Err("Use WSL tool management".into()); }
-        if action=="reset" {
-            return crate::settings::prefer_tool_path(tool,None).map_err(|e|e.to_string());
-        }
-        let command = if action == "install" {
-            build_tool_lifecycle_command(tools,ToolLifecycleAction::Install,None)?
-        } else {
-            let line = if action=="npm" {
-                npm_install_command_for(tool).ok_or("Unsupported npm package")?.to_owned()
+    if requested.is_empty() {
+        return Err("Unsupported tool".into());
+    }
+    TOOL_LIFECYCLE
+        .run(requested, move |tools| {
+            let tool = tools[0];
+            if tool_env_type_and_wsl_distro(tool).1.is_some() {
+                return Err("Use WSL tool management".into());
+            }
+            if action == "reset" {
+                return crate::settings::prefer_tool_path(tool, None).map_err(|e| e.to_string());
+            }
+            let command = if action == "install" {
+                build_tool_lifecycle_command(tools, ToolLifecycleAction::Install, None)?
             } else {
-                let installs = enumerate_tool_installations(tool);
-                let install = installs.iter().find(|i|Some(&i.path)==path.as_ref()).ok_or("Installation changed. Refresh and retry.")?;
-                match action.as_str() {
-                    "select" if install.runnable => return crate::settings::prefer_tool_path(tool,path).map_err(|e|e.to_string()),
-                    "update" => match resolve_update_command(tool,std::slice::from_ref(install)) {
-                        UpdateCommand::Anchored(cmd)=>cmd,
-                        _ => return Err("Use the original installer for this copy".into()),
-                    },
-                    "remove" => npm_removal(tool,install).ok_or("Unrecognized npm prefix")?,
-                    _=>return Err("Unsupported tool action".into()),
+                let line = if action == "npm" {
+                    npm_install_command_for(tool)
+                        .ok_or("Unsupported npm package")?
+                        .to_owned()
+                } else {
+                    let installs = enumerate_tool_installations(tool);
+                    let install = installs
+                        .iter()
+                        .find(|i| Some(&i.path) == path.as_ref())
+                        .ok_or("Installation changed. Refresh and retry.")?;
+                    match action.as_str() {
+                        "select" if install.runnable => {
+                            return crate::settings::prefer_tool_path(tool, path)
+                                .map_err(|e| e.to_string())
+                        }
+                        "update" => {
+                            match resolve_update_command(tool, std::slice::from_ref(install)) {
+                                UpdateCommand::Anchored(cmd) => cmd,
+                                _ => return Err("Use the original installer for this copy".into()),
+                            }
+                        }
+                        "remove" => npm_removal(tool, install).ok_or("Unrecognized npm prefix")?,
+                        _ => return Err("Unsupported tool action".into()),
+                    }
+                };
+                if cfg!(target_os = "windows") {
+                    format!("@echo off\r\ncall {line}\r\nif errorlevel 1 exit /b %errorlevel%")
+                } else {
+                    format!("set -eo pipefail\n{line}")
                 }
             };
-            if cfg!(target_os="windows") { format!("@echo off\r\ncall {line}\r\nif errorlevel 1 exit /b %errorlevel%") } else { format!("set -eo pipefail\n{line}") }
-        };
-        run_tool_lifecycle_silently(&command, "tool_copy")?;
-        if action=="remove" && crate::settings::get_settings().preferred_tool_paths.get(tool)==path.as_ref() {
-            crate::settings::prefer_tool_path(tool,None).map_err(|e|e.to_string())?;
-        }
-        Ok(())
-    }).await
+            run_tool_lifecycle_silently(&command, "tool_copy")?;
+            if action == "remove"
+                && crate::settings::get_settings()
+                    .preferred_tool_paths
+                    .get(tool)
+                    == path.as_ref()
+            {
+                crate::settings::prefer_tool_path(tool, None).map_err(|e| e.to_string())?;
+            }
+            Ok(())
+        })
+        .await
 }
 
 /// 一次"探测工具安装分布"的结果：枚举到的所有安装 + 各项衍生判定。同时服务两条
@@ -4202,9 +4263,22 @@ pub async fn probe_tool_installations(
                 let is_conflict = is_conflicting(&installs);
                 ToolInstallationReport {
                     tool: tool.to_string(),
-                    preferred_path: preferred_install(tool,&installs).map(|i|i.path.clone()),
-                    removable_paths: installs.iter().filter(|i|npm_removal(tool,i).is_some()).map(|i|i.path.clone()).collect(),
-                    updatable_paths: installs.iter().filter(|i|matches!(resolve_update_command(tool,std::slice::from_ref(*i)),UpdateCommand::Anchored(_))).map(|i|i.path.clone()).collect(),
+                    preferred_path: preferred_install(tool, &installs).map(|i| i.path.clone()),
+                    removable_paths: installs
+                        .iter()
+                        .filter(|i| npm_removal(tool, i).is_some())
+                        .map(|i| i.path.clone())
+                        .collect(),
+                    updatable_paths: installs
+                        .iter()
+                        .filter(|i| {
+                            matches!(
+                                resolve_update_command(tool, std::slice::from_ref(*i)),
+                                UpdateCommand::Anchored(_)
+                            )
+                        })
+                        .map(|i| i.path.clone())
+                        .collect(),
                     installs,
                     is_conflict,
                     needs_confirmation,

@@ -60,7 +60,9 @@ describe("TokenLimitInput", () => {
 
   it("accepts a decimal suffix typed one character at a time", () => {
     render(<Harness />);
-    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "上下文窗口" });
+    const input = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "上下文窗口",
+    });
     for (const char of "1.5M") {
       fireEvent.change(input, { target: { value: input.value + char } });
     }

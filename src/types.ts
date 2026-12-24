@@ -445,7 +445,7 @@ export interface FetchedExchangeRates {
 // 存储在本地 ~/.cc-switch/settings.json，不随数据库同步
 export interface Settings {
   officialQuotaManualOnly?: boolean;
-  privacyFilter?: {enabled:boolean; filterToolResults:boolean};
+  privacyFilter?: { enabled: boolean; filterToolResults: boolean };
   quotaPaceDisplay?: "all" | "main" | "tray" | "off";
   trayStyle?: "menu" | "panel";
   usageDisplay?: UsageDisplaySettings;
@@ -1014,6 +1014,8 @@ export interface OpenClawModel {
   contextWindow?: number;
   maxTokens?: number; // 最大输出 token 数
   compat?: {
+    supportsReasoningEffort?: boolean;
+    supportedReasoningEfforts?: string[];
     maxTokensField?: string; // 最大输出 token 请求字段名（如 "max_tokens"）
   };
 }
@@ -1027,6 +1029,7 @@ export interface OpenClawDefaultModel {
 // OpenClaw 模型目录条目（agents.defaults.models 中的值）
 export interface OpenClawModelCatalogEntry {
   alias?: string;
+  params?: Record<string, unknown>;
 }
 
 export interface OpenClawHealthWarning {

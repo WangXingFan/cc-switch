@@ -6,6 +6,7 @@ import type {
   ProviderCategory,
   OpenClawProviderConfig,
   OpenClawDefaultModel,
+  OpenClawModelCatalogEntry,
 } from "../types";
 import type { PresetTheme, TemplateValueConfig } from "./claudeProviderPresets";
 
@@ -14,7 +15,7 @@ export interface OpenClawSuggestedDefaults {
   /** Default model config to apply (agents.defaults.model) */
   model?: OpenClawDefaultModel;
   /** Model catalog entries to add (agents.defaults.models) */
-  modelCatalog?: Record<string, { alias?: string }>;
+  modelCatalog?: Record<string, OpenClawModelCatalogEntry>;
 }
 
 export interface OpenClawProviderPreset {

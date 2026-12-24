@@ -425,7 +425,7 @@ pub struct AppSettings {
     /// Official account quotas are queried only by an explicit refresh.
     #[serde(default)]
     pub official_quota_manual_only: bool,
-    #[serde(default, skip_serializing_if="Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quota_pace_display: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tray_style: Option<String>,

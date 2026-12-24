@@ -790,7 +790,6 @@ pub fn openai_to_anthropic(body: Value) -> Result<Value, ProxyError> {
     Ok(result)
 }
 
-
 pub(crate) fn anthropic_text_document_as_text(block: &Value) -> Option<String> {
     let source = block.get("source")?;
     if source.get("type").and_then(Value::as_str) != Some("text") {

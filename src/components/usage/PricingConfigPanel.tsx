@@ -26,8 +26,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {normalizeModelCatalogSource} from "@/types/usage";
-import { usePricingSyncConfig, useModelPricing, useDeleteModelPricing } from "@/lib/query/usage";
+import { normalizeModelCatalogSource } from "@/types/usage";
+import {
+  usePricingSyncConfig,
+  useModelPricing,
+  useDeleteModelPricing,
+} from "@/lib/query/usage";
 import { PricingEditModal } from "./PricingEditModal";
 import { isNonNegativeDecimalString, type ModelPricing } from "@/types/usage";
 import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";

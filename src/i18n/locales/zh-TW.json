@@ -3271,6 +3271,7 @@
         "removeAria": "刪除 {{host}} 的存取權杖",
         "missingFields": "請填寫站點和權杖"
       },
+      "hostConflict": "{{host}} 上已有相同路徑的儲存庫。請先移除原儲存庫，再更換主機。",
       "httpsOnly": "GitLab / Gitea 儲存庫僅支援 https 位址"
     },
     "search": "搜尋技能",

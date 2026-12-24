@@ -980,7 +980,9 @@ export function CodexFormFields({
                           defaultValue: "Responses（原生）",
                         })}
                       </SelectItem>
-                      <SelectItem value="gemini_native">Gemini Native (generateContent)</SelectItem>
+                      <SelectItem value="gemini_native">
+                        Gemini Native (generateContent)
+                      </SelectItem>
                       <SelectItem value="anthropic">
                         {t("codexConfig.upstreamFormatAnthropic", {
                           defaultValue: "Anthropic Messages（需开启路由）",
@@ -1070,14 +1072,11 @@ export function CodexFormFields({
                         defaultValue: "最大输出 tokens",
                       })}
                     </FormLabel>
-                    <TokenLimitInput kind="output"
+                    <TokenLimitInput
+                      kind="output"
                       id="codex-anthropic-max-output-tokens"
                       value={maxOutputTokens}
-                      onChange={(value) =>
-                        onMaxOutputTokensChange(
-                          value,
-                        )
-                      }
+                      onChange={(value) => onMaxOutputTokensChange(value)}
                       placeholder={t("codexConfig.maxOutputTokensPlaceholder", {
                         defaultValue: "留空则使用默认 8192",
                       })}
@@ -1358,7 +1357,8 @@ export function CodexFormFields({
                             />
                           )}
                         </div>
-                        <TokenLimitInput kind="context"
+                        <TokenLimitInput
+                          kind="context"
                           value={row.contextWindow ?? ""}
                           onChange={(value) =>
                             handleUpdateCatalogRow(index, {

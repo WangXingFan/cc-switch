@@ -7,7 +7,8 @@ import {
   extractCodexExperimentalBearerToken,
   extractCodexWireApi,
   hasExplicitNonOpenAiCodexModelProvider,
-  isCodexAnthropicWireApi, isCodexGeminiNativeWireApi,
+  isCodexAnthropicWireApi,
+  isCodexGeminiNativeWireApi,
   isCodexChatWireApi,
 } from "@/utils/providerConfigUtils";
 

@@ -3319,6 +3319,7 @@
         "removeAria": "{{host}} のアクセストークンを削除",
         "missingFields": "サイトとトークンを入力してください"
       },
+      "hostConflict": "{{host}} に同じパスのリポジトリがあります。ホストを変更するには、先に既存のリポジトリを削除してください。",
       "httpsOnly": "GitLab / Gitea リポジトリは https のアドレスのみ対応しています"
     },
     "search": "スキルを検索",

@@ -18,8 +18,6 @@ impl EnvVars {
         std::env::set_var(key, value);
         self
     }
-
-
 }
 
 impl Drop for EnvVars {

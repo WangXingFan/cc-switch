@@ -942,7 +942,9 @@ async fn log_usage_internal(
         usage.cache_creation_tokens
     );
 
-    let logger = logger.with_reasoning_effort(reasoning_effort).with_fast(fast);
+    let logger = logger
+        .with_reasoning_effort(reasoning_effort)
+        .with_fast(fast);
     if let Err(e) = logger.log_with_calculation(
         request_id,
         provider_id.to_string(),

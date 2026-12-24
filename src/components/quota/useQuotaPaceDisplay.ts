@@ -21,6 +21,8 @@ export function useShowQuotaPace(): boolean {
     queryClient ?? FALLBACK_QUERY_CLIENT,
   );
   const mode = data?.quotaPaceDisplay ?? "all";
-  const surface = window.location.search.includes("tray-panel") ? "tray" : "main";
+  const surface = window.location.search.includes("tray-panel")
+    ? "tray"
+    : "main";
   return mode === "all" || mode === surface;
 }

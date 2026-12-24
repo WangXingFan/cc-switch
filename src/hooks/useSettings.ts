@@ -235,138 +235,150 @@ export function useSettings(options?: UseSettingsOptions): UseSettingsResult {
     (updates: Partial<SettingsFormState>): Promise<SaveResult | null> => {
       inFlightAutoSavesRef.current++;
       const run = async () => {
-      const settings = latestAutoSaveRef.current ?? lastPersistedRef.current ?? settingsRef.current;
-      const data = lastPersistedRef.current ?? dataRef.current;
-      const mergedSettings = settings ? { ...settings, ...updates } : null;
-      if (!mergedSettings) return null;
+        const settings =
+          latestAutoSaveRef.current ??
+          lastPersistedRef.current ??
+          settingsRef.current;
+        const data = lastPersistedRef.current ?? dataRef.current;
+        const mergedSettings = settings ? { ...settings, ...updates } : null;
+        if (!mergedSettings) return null;
 
-      try {
-        const sanitizedClaudeDir = sanitizeDir(mergedSettings.claudeConfigDir);
-        const sanitizedCodexDir = sanitizeDir(mergedSettings.codexConfigDir);
-        const sanitizedGeminiDir = sanitizeDir(mergedSettings.geminiConfigDir);
-        const sanitizedGrokDir = sanitizeDir(mergedSettings.grokConfigDir);
-        const sanitizedOpencodeDir = sanitizeDir(
-          mergedSettings.opencodeConfigDir,
-        );
-        const sanitizedOpenclawDir = sanitizeDir(
-          mergedSettings.openclawConfigDir,
-        );
-        const sanitizedPiDir = sanitizeDir(mergedSettings.piConfigDir);
-        const {
-          webdavSync: _ignoredWebdavSync,
-          s3Sync: _ignoredS3Sync,
-          ...restSettings
-        } = mergedSettings;
+        try {
+          const sanitizedClaudeDir = sanitizeDir(
+            mergedSettings.claudeConfigDir,
+          );
+          const sanitizedCodexDir = sanitizeDir(mergedSettings.codexConfigDir);
+          const sanitizedGeminiDir = sanitizeDir(
+            mergedSettings.geminiConfigDir,
+          );
+          const sanitizedGrokDir = sanitizeDir(mergedSettings.grokConfigDir);
+          const sanitizedOpencodeDir = sanitizeDir(
+            mergedSettings.opencodeConfigDir,
+          );
+          const sanitizedOpenclawDir = sanitizeDir(
+            mergedSettings.openclawConfigDir,
+          );
+          const sanitizedPiDir = sanitizeDir(mergedSettings.piConfigDir);
+          const {
+            webdavSync: _ignoredWebdavSync,
+            s3Sync: _ignoredS3Sync,
+            ...restSettings
+          } = mergedSettings;
 
-        const payload: Settings = {
-          ...restSettings,
-          claudeConfigDir: sanitizedClaudeDir,
-          codexConfigDir: sanitizedCodexDir,
-          geminiConfigDir: sanitizedGeminiDir,
-          grokConfigDir: sanitizedGrokDir,
-          opencodeConfigDir: sanitizedOpencodeDir,
-          openclawConfigDir: sanitizedOpenclawDir,
-          piConfigDir: sanitizedPiDir,
-          language: mergedSettings.language,
-        };
+          const payload: Settings = {
+            ...restSettings,
+            claudeConfigDir: sanitizedClaudeDir,
+            codexConfigDir: sanitizedCodexDir,
+            geminiConfigDir: sanitizedGeminiDir,
+            grokConfigDir: sanitizedGrokDir,
+            opencodeConfigDir: sanitizedOpencodeDir,
+            openclawConfigDir: sanitizedOpenclawDir,
+            piConfigDir: sanitizedPiDir,
+            language: mergedSettings.language,
+          };
 
-        // 在 mutate 之前从实时缓存捕获上一次持久化的插件集成状态，
-        // 避免 closure 里的 data 因 React 尚未 re-render 而滞后
-        const prevPluginEnabled = queryClient.getQueryData<Settings>([
-          "settings",
-        ])?.enableClaudePluginIntegration;
+          // 在 mutate 之前从实时缓存捕获上一次持久化的插件集成状态，
+          // 避免 closure 里的 data 因 React 尚未 re-render 而滞后
+          const prevPluginEnabled = queryClient.getQueryData<Settings>([
+            "settings",
+          ])?.enableClaudePluginIntegration;
 
-        // 保存到配置文件
-        await saveMutation.mutateAsync(payload);
-        latestAutoSaveRef.current = mergedSettings;
-        lastPersistedRef.current = payload;
+          // 保存到配置文件
+          await saveMutation.mutateAsync(payload);
+          latestAutoSaveRef.current = mergedSettings;
+          lastPersistedRef.current = payload;
 
-        // 如果开机自启状态改变，调用系统 API
-        if (
-          payload.launchOnStartup !== undefined &&
-          payload.launchOnStartup !== data?.launchOnStartup
-        ) {
-          try {
-            await settingsApi.setAutoLaunch(payload.launchOnStartup);
-          } catch (error) {
-            console.error("Failed to update auto-launch:", error);
-            toast.error(
-              t("settings.autoLaunchFailed", {
-                defaultValue: "设置开机自启失败",
-              }),
-            );
+          // 如果开机自启状态改变，调用系统 API
+          if (
+            payload.launchOnStartup !== undefined &&
+            payload.launchOnStartup !== data?.launchOnStartup
+          ) {
+            try {
+              await settingsApi.setAutoLaunch(payload.launchOnStartup);
+            } catch (error) {
+              console.error("Failed to update auto-launch:", error);
+              toast.error(
+                t("settings.autoLaunchFailed", {
+                  defaultValue: "设置开机自启失败",
+                }),
+              );
+            }
           }
-        }
 
-        // Claude Code 初次安装确认：开=写入 hasCompletedOnboarding=true；关=删除该字段
-        // 仅在本次更新包含 skipClaudeOnboarding 时触发，避免其它自动保存误触发
-        const nextSkipClaudeOnboarding = updates.skipClaudeOnboarding;
-        if (
-          nextSkipClaudeOnboarding !== undefined &&
-          nextSkipClaudeOnboarding !== (data?.skipClaudeOnboarding ?? false)
-        ) {
+          // Claude Code 初次安装确认：开=写入 hasCompletedOnboarding=true；关=删除该字段
+          // 仅在本次更新包含 skipClaudeOnboarding 时触发，避免其它自动保存误触发
+          const nextSkipClaudeOnboarding = updates.skipClaudeOnboarding;
+          if (
+            nextSkipClaudeOnboarding !== undefined &&
+            nextSkipClaudeOnboarding !== (data?.skipClaudeOnboarding ?? false)
+          ) {
+            try {
+              if (nextSkipClaudeOnboarding) {
+                await settingsApi.applyClaudeOnboardingSkip();
+              } else {
+                await settingsApi.clearClaudeOnboardingSkip();
+              }
+            } catch (error) {
+              console.warn(
+                "[useSettings] Failed to sync Claude onboarding skip",
+                error,
+              );
+              toast.error(
+                nextSkipClaudeOnboarding
+                  ? t("notifications.skipClaudeOnboardingFailed", {
+                      defaultValue: "跳过 Claude Code 初次安装确认失败",
+                    })
+                  : t("notifications.clearClaudeOnboardingSkipFailed", {
+                      defaultValue: "恢复 Claude Code 初次安装确认失败",
+                    }),
+              );
+            }
+          }
+
+          await syncClaudePluginIfChanged(
+            payload.enableClaudePluginIntegration,
+            prevPluginEnabled,
+          );
+
+          // 持久化语言偏好
           try {
-            if (nextSkipClaudeOnboarding) {
-              await settingsApi.applyClaudeOnboardingSkip();
-            } else {
-              await settingsApi.clearClaudeOnboardingSkip();
+            if (typeof window !== "undefined" && updates.language) {
+              window.localStorage.setItem("language", updates.language);
             }
           } catch (error) {
             console.warn(
-              "[useSettings] Failed to sync Claude onboarding skip",
+              "[useSettings] Failed to persist language preference",
               error,
             );
-            toast.error(
-              nextSkipClaudeOnboarding
-                ? t("notifications.skipClaudeOnboardingFailed", {
-                    defaultValue: "跳过 Claude Code 初次安装确认失败",
-                  })
-                : t("notifications.clearClaudeOnboardingSkipFailed", {
-                    defaultValue: "恢复 Claude Code 初次安装确认失败",
-                  }),
-            );
           }
-        }
 
-        await syncClaudePluginIfChanged(
-          payload.enableClaudePluginIntegration,
-          prevPluginEnabled,
-        );
-
-        // 持久化语言偏好
-        try {
-          if (typeof window !== "undefined" && updates.language) {
-            window.localStorage.setItem("language", updates.language);
+          // 更新托盘菜单
+          try {
+            await providersApi.updateTrayMenu();
+          } catch (error) {
+            console.warn("[useSettings] Failed to refresh tray menu", error);
           }
+
+          return { requiresRestart: false };
         } catch (error) {
-          console.warn(
-            "[useSettings] Failed to persist language preference",
-            error,
+          console.error("[useSettings] Failed to auto-save settings", error);
+          toast.error(
+            t("notifications.settingsSaveFailed", {
+              defaultValue: "保存设置失败: {{error}}",
+              error: (error as Error)?.message ?? String(error),
+            }),
           );
+          throw error;
         }
-
-        // 更新托盘菜单
-        try {
-          await providersApi.updateTrayMenu();
-        } catch (error) {
-          console.warn("[useSettings] Failed to refresh tray menu", error);
-        }
-
-        return { requiresRestart: false };
-      } catch (error) {
-        console.error("[useSettings] Failed to auto-save settings", error);
-        toast.error(
-          t("notifications.settingsSaveFailed", {
-            defaultValue: "保存设置失败: {{error}}",
-            error: (error as Error)?.message ?? String(error),
-          }),
-        );
-        throw error;
-      }
-    };
-    const result = autoSaveQueueRef.current.then(run).finally(() => {inFlightAutoSavesRef.current--;});
-    autoSaveQueueRef.current = result.then(() => undefined, () => undefined);
-    return result;
+      };
+      const result = autoSaveQueueRef.current.then(run).finally(() => {
+        inFlightAutoSavesRef.current--;
+      });
+      autoSaveQueueRef.current = result.then(
+        () => undefined,
+        () => undefined,
+      );
+      return result;
     },
     [queryClient, saveMutation, syncClaudePluginIfChanged, t],
   );

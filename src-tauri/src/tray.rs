@@ -610,8 +610,13 @@ pub fn create_tray_menu(
 
     #[cfg(target_os = "linux")]
     {
-        let label = match language { "zh" => "打开快捷面板", "zh-TW" => "開啟快捷面板", "ja" => "クイックパネル", _ => "Open quick panel" };
-        menu_builder = menu_builder.text("open_panel",label);
+        let label = match language {
+            "zh" => "打开快捷面板",
+            "zh-TW" => "開啟快捷面板",
+            "ja" => "クイックパネル",
+            _ => "Open quick panel",
+        };
+        menu_builder = menu_builder.text("open_panel", label);
     }
     // 每个应用类型折叠为子菜单，避免供应商过多时菜单过长
     for section in TRAY_SECTIONS.iter() {

@@ -320,7 +320,9 @@ fn apply_file_to_database(
 /// the file contains only explicit overrides and deletion tombstones.
 pub fn sync_local_model_pricing(db: &Database) -> Result<usize, AppError> {
     let (upserted, deleted) = {
-        let _file_guard = file_lock().lock().map_err(|_| AppError::Database("model pricing file lock poisoned".into()))?;
+        let _file_guard = file_lock()
+            .lock()
+            .map_err(|_| AppError::Database("model pricing file lock poisoned".into()))?;
         let file = load_or_create_file_unlocked()?;
         apply_file_to_database(db, &file)?
     };
@@ -338,7 +340,9 @@ pub fn sync_local_model_pricing(db: &Database) -> Result<usize, AppError> {
 
 pub fn get_models_dev_sync_state(db: &Database) -> Result<ModelsDevSyncState, AppError> {
     sync_local_model_pricing(db)?;
-    let _file_guard = file_lock().lock().map_err(|_| AppError::Database("model pricing file lock poisoned".into()))?;
+    let _file_guard = file_lock()
+        .lock()
+        .map_err(|_| AppError::Database("model pricing file lock poisoned".into()))?;
     let file = load_or_create_file_unlocked()?;
     Ok(ModelsDevSyncState {
         config: file.models_dev_sync,
@@ -351,7 +355,9 @@ pub fn save_models_dev_sync_config(
     config: ModelsDevSyncConfig,
 ) -> Result<(), AppError> {
     sync_local_model_pricing(db)?;
-    let _file_guard = file_lock().lock().map_err(|_| AppError::Database("model pricing file lock poisoned".into()))?;
+    let _file_guard = file_lock()
+        .lock()
+        .map_err(|_| AppError::Database("model pricing file lock poisoned".into()))?;
     let mut file = load_or_create_file_unlocked()?;
     file.models_dev_sync = normalize_sync_config(config);
     write_file_unlocked(&file)
@@ -383,7 +389,9 @@ pub fn record_models_dev_sync_result(
 ) -> Result<Option<usize>, AppError> {
     sync_local_model_pricing(db)?;
     let changed = {
-        let _file_guard = file_lock().lock().map_err(|_| AppError::Database("model pricing file lock poisoned".into()))?;
+        let _file_guard = file_lock()
+            .lock()
+            .map_err(|_| AppError::Database("model pricing file lock poisoned".into()))?;
         let mut file = load_or_create_file_unlocked()?;
         let config = &mut file.models_dev_sync;
         if config.source != expected_source || (!force && !config.auto_sync_enabled) {
@@ -563,11 +571,16 @@ fn normalize_pricing_batch(
 }
 
 // The caller holds file_lock through both the file write and the SQL commit.
-fn commit_pricing_file(file: &ModelPricingFile, transaction: Transaction<'_>) -> Result<(), AppError> {
+fn commit_pricing_file(
+    file: &ModelPricingFile,
+    transaction: Transaction<'_>,
+) -> Result<(), AppError> {
     let previous = read_file_unlocked()?;
     write_file_unlocked(file)?;
     if let Err(e) = transaction.commit() {
-        if let Some(previous) = previous { write_file_unlocked(&previous)?; }
+        if let Some(previous) = previous {
+            write_file_unlocked(&previous)?;
+        }
         return Err(e.into());
     }
     Ok(())
@@ -608,7 +621,9 @@ pub fn update_model_pricing(db: &Database, entry: ModelPricingInfo) -> Result<us
     let entry = normalize_pricing(entry)?;
     sync_local_model_pricing(db)?;
     let changed = {
-        let _file_guard = file_lock().lock().map_err(|_| AppError::Database("model pricing file lock poisoned".into()))?;
+        let _file_guard = file_lock()
+            .lock()
+            .map_err(|_| AppError::Database("model pricing file lock poisoned".into()))?;
         let file = load_or_create_file_unlocked()?;
         persist_pricing_batch_unlocked(db, file, std::slice::from_ref(&entry))?
     };
@@ -632,7 +647,9 @@ pub fn delete_model_pricing(db: &Database, model_id: &str) -> Result<(), AppErro
     }
 
     sync_local_model_pricing(db)?;
-    let _file_guard = file_lock().lock().map_err(|_| AppError::Database("model pricing file lock poisoned".into()))?;
+    let _file_guard = file_lock()
+        .lock()
+        .map_err(|_| AppError::Database("model pricing file lock poisoned".into()))?;
     let mut file = load_or_create_file_unlocked()?;
     file.models.retain(|entry| entry.model_id != model_id);
     if !file.deleted_model_ids.iter().any(|entry| entry == model_id) {

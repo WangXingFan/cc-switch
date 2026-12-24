@@ -173,7 +173,8 @@ impl Database {
                     skill.readme_url,
                     skill.installed_at,
                     skill.content_hash,
-                    skill.updated_at, skill.repo_host,
+                    skill.updated_at,
+                    skill.repo_host,
                     skill.id,
                     skill.installed_at,
                 ],
@@ -261,12 +262,39 @@ impl Database {
     /// 保存 Skill 仓库
     pub fn save_skill_repo(&self, repo: &SkillRepo) -> Result<(), AppError> {
         let conn = lock_conn!(self.conn);
-        conn.execute(
-            "INSERT OR REPLACE INTO skill_repos (owner, name, branch, enabled, host) VALUES (?1, ?2, ?3, ?4, ?5)",
+        let saved = conn.execute(
+            "INSERT INTO skill_repos (owner, name, branch, enabled, host) VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(owner, name) DO UPDATE SET branch = excluded.branch, enabled = excluded.enabled
+             WHERE skill_repos.host = excluded.host COLLATE NOCASE",
             params![repo.owner, repo.name, repo.branch, repo.enabled, repo.host],
         )
         .map_err(|e| AppError::Database(e.to_string()))?;
+        if saved == 0 {
+            return Err(AppError::Message(format!(
+                "Skill repository {}/{} already exists on another host",
+                repo.owner, repo.name
+            )));
+        }
         Ok(())
+    }
+
+    /// 当仓库配置分支仍为发现启动时的哨兵值（空串或 HEAD）且同主机/仍启用时，回写解析出的真实分支。
+    pub fn update_skill_repo_branch(
+        &self,
+        host: &str,
+        owner: &str,
+        name: &str,
+        expected_branch: &str,
+        resolved_branch: &str,
+    ) -> Result<bool, AppError> {
+        let conn = lock_conn!(self.conn);
+        let affected = conn
+            .execute(
+                "UPDATE skill_repos SET branch = ?1 WHERE host = ?2 AND owner = ?3 AND name = ?4 AND branch = ?5 AND enabled = 1",
+                params![resolved_branch, host, owner, name, expected_branch],
+            )
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        Ok(affected > 0)
     }
 
     /// 删除 Skill 仓库
@@ -347,6 +375,11 @@ mod tests {
         assert_eq!(repos.len(), 1);
         assert_eq!(repos[0].host, "gitlab.example.com:8443");
         assert_eq!(repos[0].owner, "group/subgroup");
+
+        let mut alias = repos[0].clone();
+        alias.host = "gitea.example.com".into();
+        assert!(db.save_skill_repo(&alias).is_err());
+        assert_eq!(db.get_skill_repos().unwrap()[0].host, repos[0].host);
 
         let mut gitlab_skill = skill("group/subgroup/skills:demo", "demo", SkillApps::default());
         gitlab_skill.repo_host = Some("gitlab.example.com:8443".to_string());

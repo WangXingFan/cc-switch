@@ -23,6 +23,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { GITHUB_HOST } from "./repoUrl";
 import { SkillCard } from "./SkillCard";
 import { RepoManagerPanel } from "./RepoManagerPanel";
 import {
@@ -44,10 +45,17 @@ import type {
 } from "@/lib/api/skills";
 import { formatSkillError } from "@/lib/errors/skillErrorParser";
 
-function ConnectedRepoManagerPanel(props: React.ComponentProps<typeof RepoManagerPanel>) {
+function ConnectedRepoManagerPanel(
+  props: React.ComponentProps<typeof RepoManagerPanel>,
+) {
   const { data } = useSkillRepoTokens();
   const { setToken, deleteToken } = useSkillRepoTokenActions();
-  return <RepoManagerPanel {...props} tokens={data && {...data, onSave: setToken, onRemove: deleteToken}} />;
+  return (
+    <RepoManagerPanel
+      {...props}
+      tokens={data && { ...data, onSave: setToken, onRemove: deleteToken }}
+    />
+  );
 }
 
 export type SkillsPageSource = "repos" | "skillssh";
@@ -164,15 +172,15 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
     const addRepoMutation = useAddSkillRepo();
     const removeRepoMutation = useRemoveSkillRepo();
 
-    // 已安装的 skill key 集合（使用 directory + repoOwner + repoName 组合判断）
+    // 已安装的 skill key 集合（使用 directory + host + repoOwner + repoName 组合判断）
     const installedKeys = useMemo(() => {
       if (!installedSkills) return new Set<string>();
       return new Set(
         installedSkills.map((s) => {
-          // 构建唯一 key：directory + repoOwner + repoName
+          // 构建唯一 key：directory + host + repoOwner + repoName
           const owner = s.repoOwner?.toLowerCase() || "";
           const name = s.repoName?.toLowerCase() || "";
-          return `${s.directory.toLowerCase()}:${owner}:${name}`;
+          return `${s.directory.toLowerCase()}:${s.repoHost || GITHUB_HOST}:${owner}:${name}`;
         }),
       );
     }, [installedSkills]);
@@ -199,8 +207,8 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
         const installName =
           d.directory.split(/[/\\]/).pop()?.toLowerCase() ||
           d.directory.toLowerCase();
-        // 使用 directory + repoOwner + repoName 组合判断是否已安装
-        const key = `${installName}:${d.repoOwner.toLowerCase()}:${d.repoName.toLowerCase()}`;
+        // 使用 directory + host + repoOwner + repoName 组合判断是否已安装
+        const key = `${installName}:${d.repoHost || GITHUB_HOST}:${d.repoOwner.toLowerCase()}:${d.repoName.toLowerCase()}`;
         return {
           ...d,
           installed: installedKeys.has(key),
@@ -210,7 +218,7 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
 
     // 检查 skills.sh 结果的安装状态
     const isSkillsShInstalled = (skill: SkillsShDiscoverableSkill): boolean => {
-      const key = `${skill.directory.toLowerCase()}:${skill.repoOwner.toLowerCase()}:${skill.repoName.toLowerCase()}`;
+      const key = `${skill.directory.toLowerCase()}:${GITHUB_HOST}:${skill.repoOwner.toLowerCase()}:${skill.repoName.toLowerCase()}`;
       return installedKeys.has(key);
     };
 
@@ -295,6 +303,7 @@ export const SkillsPage = forwardRef<SkillsPageHandle, SkillsPageProps>(
         const count =
           freshSkills?.filter(
             (s) =>
+              (s.repoHost || GITHUB_HOST) === (repo.host || GITHUB_HOST) &&
               s.repoOwner === repo.owner &&
               s.repoName === repo.name &&
               (!repo.branch ||

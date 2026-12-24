@@ -3319,6 +3319,7 @@
         "removeAria": "删除 {{host}} 的访问令牌",
         "missingFields": "请填写站点和令牌"
       },
+      "hostConflict": "{{host}} 上已有同路径的仓库。请先移除原仓库，再更换主机。",
       "httpsOnly": "GitLab / Gitea 仓库只支持 https 地址"
     },
     "search": "搜索技能",

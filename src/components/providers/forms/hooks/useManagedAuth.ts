@@ -170,7 +170,10 @@ export function useManagedAuth(
             setPollingState("success");
             await refetchStatus();
             await queryClient.invalidateQueries({ queryKey });
-      if (authProvider === "codex_oauth") await queryClient.invalidateQueries({queryKey:["providers","codex"]});
+            if (authProvider === "codex_oauth")
+              await queryClient.invalidateQueries({
+                queryKey: ["providers", "codex"],
+              });
             if (completionGeneration !== flowGenerationRef.current) return;
             setPollingState("idle");
             setDeviceCode(null);
@@ -231,7 +234,10 @@ export function useManagedAuth(
         accounts: [],
       });
       await queryClient.invalidateQueries({ queryKey });
-      if (authProvider === "codex_oauth") await queryClient.invalidateQueries({queryKey:["providers","codex"]});
+      if (authProvider === "codex_oauth")
+        await queryClient.invalidateQueries({
+          queryKey: ["providers", "codex"],
+        });
     },
     onError: async (e) => {
       console.error("[ManagedAuth] Failed to logout:", e);
@@ -254,7 +260,10 @@ export function useManagedAuth(
       );
       await refetchStatus();
       await queryClient.invalidateQueries({ queryKey });
-      if (authProvider === "codex_oauth") await queryClient.invalidateQueries({queryKey:["providers","codex"]});
+      if (authProvider === "codex_oauth")
+        await queryClient.invalidateQueries({
+          queryKey: ["providers", "codex"],
+        });
     },
     onError: (e) => {
       console.error("[ManagedAuth] Failed to remove account:", e);
@@ -268,7 +277,10 @@ export function useManagedAuth(
     onSuccess: async () => {
       await refetchStatus();
       await queryClient.invalidateQueries({ queryKey });
-      if (authProvider === "codex_oauth") await queryClient.invalidateQueries({queryKey:["providers","codex"]});
+      if (authProvider === "codex_oauth")
+        await queryClient.invalidateQueries({
+          queryKey: ["providers", "codex"],
+        });
     },
     onError: (e) => {
       console.error("[ManagedAuth] Failed to set default account:", e);

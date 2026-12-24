@@ -52,6 +52,10 @@ describe("grokBuildProviderPresets", () => {
   it("uses a Grok default model on every preset", () => {
     for (const preset of grokBuildProviderPresets) {
       const model = extractCodexModelName(preset.config);
+      if (preset.name === "ModelGo") {
+        expect(model).toBe("grok-4.7");
+        continue;
+      }
       expect(
         model === GROK_BUILD_DEFAULT_MODEL || model === "x-ai/grok-4.5",
         `${preset.name}: ${model}`,

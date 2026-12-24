@@ -1661,9 +1661,12 @@ export function PiProviderForm({
                               }
                               htmlFor={`pi-model-context-window-${model.key}`}
                             >
-                              <TokenLimitInput kind="context"
+                              <TokenLimitInput
+                                kind="context"
                                 id={`pi-model-context-window-${model.key}`}
-                                ariaLabel={t("providerForm.tokenLimits.contextWindow")}
+                                ariaLabel={t(
+                                  "providerForm.tokenLimits.contextWindow",
+                                )}
                                 required={!isEdit || model.hasContextWindow}
                                 value={model.contextWindow}
                                 onChange={(value) =>
@@ -1678,7 +1681,9 @@ export function PiProviderForm({
                             <Field
                               label={
                                 <>
-                                  {t("providerForm.tokenLimits.maxOutputTokens")}
+                                  {t(
+                                    "providerForm.tokenLimits.maxOutputTokens",
+                                  )}
                                   <span
                                     aria-hidden="true"
                                     className="ml-1 text-destructive"
@@ -1689,9 +1694,12 @@ export function PiProviderForm({
                               }
                               htmlFor={`pi-model-max-tokens-${model.key}`}
                             >
-                              <TokenLimitInput kind="output"
+                              <TokenLimitInput
+                                kind="output"
                                 id={`pi-model-max-tokens-${model.key}`}
-                                ariaLabel={t("providerForm.tokenLimits.maxOutputTokens")}
+                                ariaLabel={t(
+                                  "providerForm.tokenLimits.maxOutputTokens",
+                                )}
                                 required={!isEdit || model.hasMaxTokens}
                                 value={model.maxTokens}
                                 onChange={(value) =>

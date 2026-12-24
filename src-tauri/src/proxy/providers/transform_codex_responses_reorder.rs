@@ -230,5 +230,4 @@ mod tests {
         assert!(!normalize_tool_output_grouping(&mut body));
         assert_eq!(body, before);
     }
-
 }

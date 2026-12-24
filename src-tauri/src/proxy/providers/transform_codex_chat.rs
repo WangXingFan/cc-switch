@@ -73,7 +73,9 @@ pub(crate) struct CodexToolContext {
 }
 
 impl CodexToolContext {
-    pub(crate) fn is_compaction_request(&self) -> bool { self.compaction_request }
+    pub(crate) fn is_compaction_request(&self) -> bool {
+        self.compaction_request
+    }
     pub(crate) fn chat_tools(&self) -> &[Value] {
         &self.chat_tools
     }
@@ -246,7 +248,9 @@ impl CodexToolContext {
 
 pub(crate) fn build_codex_tool_context_from_request(body: &Value) -> CodexToolContext {
     let mut context = CodexToolContext::default();
-    if super::codex_compaction::is_compaction_request(body) { context.mark_compaction_request(); }
+    if super::codex_compaction::is_compaction_request(body) {
+        context.mark_compaction_request();
+    }
 
     if let Some(tools) = body.get("tools").and_then(|v| v.as_array()) {
         for tool in tools {
@@ -1670,7 +1674,9 @@ fn responses_content_to_chat_content(_role: &str, content: &Value) -> Value {
                 }
             }
             "input_audio" => {
-                if let Some(input_audio) = crate::proxy::tool_media::chat_input_audio_from_part(part) {
+                if let Some(input_audio) =
+                    crate::proxy::tool_media::chat_input_audio_from_part(part)
+                {
                     chat_parts.push(json!({
                         "type": "input_audio",
                         "input_audio": input_audio
@@ -2032,8 +2038,8 @@ pub(crate) fn chat_completion_to_response_with_context(
 /// 就不会被回查（11-26 实测）。id 不能干脆去掉：Codex 会另配一个，和进行中事件的 item_id
 /// 对不上，官方供应商下思考文字不再实时显示；Grok Build 缺 id 直接解析失败。
 pub(crate) fn response_message_item_id_indexed(id: &str, index: impl std::fmt::Display) -> String {
- let suffix = id.strip_prefix("resp_").unwrap_or(id);
- format!("msg_{suffix}_{index}")
+    let suffix = id.strip_prefix("resp_").unwrap_or(id);
+    format!("msg_{suffix}_{index}")
 }
 pub(crate) fn chat_reasoning_item_id(response_id: &str, output_index: u32) -> String {
     format!("rs_{response_id}_{output_index}")

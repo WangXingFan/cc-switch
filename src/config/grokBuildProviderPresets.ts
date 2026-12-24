@@ -14,7 +14,7 @@
  *   这些上游没有 Grok 模型，无法在 Grok CLI 中使用。
  * - OpenCode Go 上游自 2026-08 起已提供 grok-4.5，但暂仍不收录：
  *   订阅制网关是否纳入 Grok 预设属产品决策，收录前需单独评估。
- * - 只收聚合站与第三方中转站，默认模型统一为 grok-4.5；
+ * - 只收聚合站与第三方中转站，默认模型为 grok-4.5，ModelGo 使用 grok-4.7；
  *   OpenRouter 系命名空间的路由站用 "x-ai/grok-4.5"。
  *
  * config 字段沿用 Codex 风格 TOML 作为载体：Grok 表单只从中提取

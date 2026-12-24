@@ -2489,7 +2489,6 @@ mod tests {
         Ok(())
     }
 
-
     #[test]
     fn dedup_lookups_use_complete_identity_indexes() -> Result<(), AppError> {
         let db = Database::memory()?;

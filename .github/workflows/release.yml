@@ -561,7 +561,19 @@ jobs:
 
             🌐 **Only Official Website / 唯一官方网站 / 唯一の公式サイト**: [ccswitch.io](https://ccswitch.io)
 
-            Claude Code 供应商切换工具
+            本版本完成前两批上游功能同步，保留多 Key、NewAPI 余额和全局快捷键等定制功能。
+
+            - 新增 Gemini Native、请求推理控制、精细计费和模型定价源。
+            - 增强供应商表单、额度展示、隐私过滤和私有 Skills 仓库。
+            - 新增 Codex 独立账号卡、托盘快捷面板、CLI 多版本选择及 Claude Desktop 高级配置。
+
+            [完整更新记录](https://github.com/WangXingFan/cc-switch/blob/${{ github.ref_name }}/CHANGELOG.md)
+
+            ### 使用说明
+
+            - 官方独立账号卡适用于 Codex；CLI 版本偏好只影响 CC Switch，不修改系统 PATH。
+            - 托盘左键快捷面板可选，Linux 从菜单打开。
+            - 本次不包含 Stack、Antigravity 及其他新客户端。
 
             ### 下载
 

@@ -107,7 +107,11 @@ impl SkillService {
             let result = async {
                 Self::validate_repo(&repo)?;
                 if repo.host != GITHUB_HOST || self.repo_token(&repo.host).await?.is_some() {
-                    let (temp, branch) = timeout(std::time::Duration::from_secs(60), self.download_repo(&repo)).await??;
+                    let (temp, branch) = timeout(
+                        std::time::Duration::from_secs(60),
+                        self.download_repo(&repo),
+                    )
+                    .await??;
                     let mut resolved = repo.clone();
                     resolved.branch = branch.clone();
                     let platform = self.known_platform(&repo.host);
@@ -115,10 +119,23 @@ impl SkillService {
                         let service = SkillService::new();
                         service.remember_platform(&resolved.host, platform, 0);
                         let mut skills = Vec::new();
-                        service.scan_dir_recursive(temp.path(), temp.path(), &resolved, &mut skills)?;
+                        service.scan_dir_recursive(
+                            temp.path(),
+                            temp.path(),
+                            &resolved,
+                            &mut skills,
+                        )?;
                         Ok::<_, anyhow::Error>(skills)
-                    }).await??;
-                    return Ok((CachedDiscovery {commit: String::new(),branch,skills},false));
+                    })
+                    .await??;
+                    return Ok((
+                        CachedDiscovery {
+                            commit: String::new(),
+                            branch,
+                            skills,
+                        },
+                        false,
+                    ));
                 }
                 let reference = Self::probe_discovery_ref(&repo).await?;
                 if let Some(entry) = cached {
@@ -167,15 +184,25 @@ impl SkillService {
         .buffer_unordered(3);
         let mut skills = Vec::new();
         while let Some((mut repo, key, result, resolved_head)) = tasks.next().await {
-            if CACHE_REVISION.load(Ordering::SeqCst) != revision {return Err(anyhow!("Skill repository credentials changed during refresh"));}
+            if CACHE_REVISION.load(Ordering::SeqCst) != revision {
+                return Err(anyhow!(
+                    "Skill repository credentials changed during refresh"
+                ));
+            }
             match result {
                 Ok(entry) => {
                     skills.extend(entry.skills.clone());
                     if resolved_head && Self::is_default_branch_sentinel(&repo.branch) {
-                        repo.branch = entry.branch.clone();
                         if let Some(db) = db {
-                            db.save_skill_repo(&repo)?;
+                            db.update_skill_repo_branch(
+                                &repo.host,
+                                &repo.owner,
+                                &repo.name,
+                                &repo.branch,
+                                &entry.branch,
+                            )?;
                         }
+                        repo.branch = entry.branch.clone();
                         cache.insert(
                             format!("{}/{}/{}/{}", repo.host, repo.owner, repo.name, repo.branch),
                             entry.clone(),

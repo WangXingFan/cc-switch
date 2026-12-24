@@ -434,7 +434,7 @@ describe("QuotaMeter", () => {
         fillClassName="bg-chart-1"
         display="used"
         pace={{
-          runsOutAt:null,
+          runsOutAt: null,
           markerPercent: 20,
           markerRounded: 20,
           display: "used",
@@ -461,7 +461,7 @@ describe("QuotaMeter", () => {
         fillClassName="bg-chart-1"
         display="left"
         pace={{
-          runsOutAt:null,
+          runsOutAt: null,
           markerPercent: 80,
           markerRounded: 80,
           display: "left",

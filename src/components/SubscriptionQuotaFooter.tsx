@@ -1,4 +1,4 @@
-import {useShowQuotaPace} from "./quota/useQuotaPaceDisplay";
+import { useShowQuotaPace } from "./quota/useQuotaPaceDisplay";
 import React from "react";
 import { RefreshCw, AlertCircle, Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -223,16 +223,18 @@ export const SubscriptionQuotaView: React.FC<SubscriptionQuotaViewProps> = ({
   }
 
   // 成功获取数据
-  const paceFor = (tier: QuotaTier) => !showPace ? null :
-    quotaLinePace(
-      {
-        key: tier.name,
-        left: 100 - tier.utilization,
-        resetsAt: tier.resetsAt,
-        display: "used",
-      },
-      { now, queriedAt: quota.queriedAt },
-    );
+  const paceFor = (tier: QuotaTier) =>
+    !showPace
+      ? null
+      : quotaLinePace(
+          {
+            key: tier.name,
+            left: 100 - tier.utilization,
+            resetsAt: tier.resetsAt,
+            display: "used",
+          },
+          { now, queriedAt: quota.queriedAt },
+        );
   const tiers = (quota.tiers || []).filter(
     (tier) => tier.name in TIER_I18N_KEYS,
   );

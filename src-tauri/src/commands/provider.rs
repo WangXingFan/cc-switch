@@ -32,11 +32,15 @@ pub async fn get_providers(
     }
     let _guard = state.proxy_service.lock_switch_for_app("codex").await;
     let accounts = state.codex_oauth_manager.list_accounts().await;
-    let mut providers = ProviderService::list(state.inner(), app_type).map_err(|e| e.to_string())?;
-    let current = ProviderService::current(state.inner(), AppType::Codex).map_err(|e| e.to_string())?;
+    let mut providers =
+        ProviderService::list(state.inner(), app_type).map_err(|e| e.to_string())?;
+    let current =
+        ProviderService::current(state.inner(), AppType::Codex).map_err(|e| e.to_string())?;
     // 自动卡只在本机有绑定账号时展示。保留当前卡和手工创建的卡，便于用户重新绑定。
     providers.retain(|id, provider| {
-        if *id == current || !id.starts_with("codex-oauth-account-") { return true; }
+        if *id == current || !id.starts_with("codex-oauth-account-") {
+            return true;
+        }
         ProviderService::managed_codex_oauth_account_id(provider)
             .is_none_or(|bound| accounts.iter().any(|account| account.id == bound))
     });
@@ -44,29 +48,37 @@ pub async fn get_providers(
         let provider_id = format!("codex-oauth-account-{}", account.id);
         if providers.values().any(|provider| {
             provider.category.as_deref() == Some("official")
-                && ProviderService::managed_codex_oauth_account_id(provider).as_deref() == Some(&account.id)
-        }) || state.db.get_provider_by_id(&provider_id, "codex").map_err(|e| e.to_string())?.is_some() {
+                && ProviderService::managed_codex_oauth_account_id(provider).as_deref()
+                    == Some(&account.id)
+        }) || state
+            .db
+            .get_provider_by_id(&provider_id, "codex")
+            .map_err(|e| e.to_string())?
+            .is_some()
+        {
             continue;
         }
-                let mut provider = Provider::with_id(
-                    provider_id.clone(),
-                    format!("ChatGPT · {}", account.login),
-                    serde_json::json!({ "auth": {}, "config": "" }),
-                    None,
-                );
-                provider.category = Some("official".to_string());
-                provider.icon = Some("openai".to_string());
-                provider.meta = Some(ProviderMeta {
-                    auth_binding: Some(AuthBinding {
-                        source: AuthBindingSource::ManagedAccount,
-                        auth_provider: Some("codex_oauth".to_string()),
-                        account_id: Some(account.id.clone()),
-                    }),
-                    ..Default::default()
-                });
-                state.db.save_provider(AppType::Codex.as_str(), &provider)
-                    .map_err(|e| e.to_string())?;
-                providers.insert(provider_id, provider);
+        let mut provider = Provider::with_id(
+            provider_id.clone(),
+            format!("ChatGPT · {}", account.login),
+            serde_json::json!({ "auth": {}, "config": "" }),
+            None,
+        );
+        provider.category = Some("official".to_string());
+        provider.icon = Some("openai".to_string());
+        provider.meta = Some(ProviderMeta {
+            auth_binding: Some(AuthBinding {
+                source: AuthBindingSource::ManagedAccount,
+                auth_provider: Some("codex_oauth".to_string()),
+                account_id: Some(account.id.clone()),
+            }),
+            ..Default::default()
+        });
+        state
+            .db
+            .save_provider(AppType::Codex.as_str(), &provider)
+            .map_err(|e| e.to_string())?;
+        providers.insert(provider_id, provider);
     }
     Ok(providers)
 }

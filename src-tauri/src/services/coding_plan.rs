@@ -30,7 +30,10 @@ enum CodingPlanProvider {
 
 fn detect_provider(base_url: &str) -> Option<CodingPlanProvider> {
     let url = base_url.to_lowercase();
-    if crate::codex_config::codex_url_host_matches_any(base_url, &["api.openkodo.ai","api.openkodo.dev"]){
+    if crate::codex_config::codex_url_host_matches_any(
+        base_url,
+        &["api.openkodo.ai", "api.openkodo.dev"],
+    ) {
         Some(CodingPlanProvider::OpenKodo)
     } else if url.contains("api.kimi.com/coding") {
         Some(CodingPlanProvider::Kimi)
@@ -763,8 +766,10 @@ async fn query_openkodo_at(url: &str, api_key: &str) -> Result<SubscriptionQuota
         .header("Accept", "application/json")
         .timeout(std::time::Duration::from_secs(15));
     let response = request.send().await.map_err(|e| e.to_string())?;
-    if !response.status().is_success() {return Ok(make_error(format!("OpenKodo HTTP {}", response.status())));}
-    let body:serde_json::Value = response.json().await.map_err(|e| e.to_string())?;
+    if !response.status().is_success() {
+        return Ok(make_error(format!("OpenKodo HTTP {}", response.status())));
+    }
+    let body: serde_json::Value = response.json().await.map_err(|e| e.to_string())?;
     // 只充了钱包、没订套餐的账户：额度为 0，接口也不返回钱包余额
     let no_plan = body
         .get("credits_included_micros")
@@ -791,7 +796,6 @@ async fn query_openkodo_at(url: &str, api_key: &str) -> Result<SubscriptionQuota
         queried_at: Some(now_millis()),
     })
 }
-
 
 // ── OpenCode Go ─────────────────────────────────────────────
 
@@ -2558,5 +2562,3 @@ mod tests {
         assert_eq!(quota.tiers[1].utilization, 5.0);
     }
 }
-
-

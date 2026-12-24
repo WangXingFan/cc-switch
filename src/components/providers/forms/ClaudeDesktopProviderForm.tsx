@@ -36,8 +36,12 @@ import {
 import { XaiOAuthSection } from "./XaiOAuthSection";
 import { ApiKeySection } from "./shared/ApiKeySection";
 import { EndpointField } from "./shared/EndpointField";
-import { ChevronDown,ChevronRight } from "lucide-react";
-import {Collapsible,CollapsibleTrigger,CollapsibleContent} from "@/components/ui/collapsible";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from "@/components/ui/collapsible";
 import { CustomUserAgentField } from "./CustomUserAgentField";
 import { LocalProxyRequestOverridesField } from "./LocalProxyRequestOverridesField";
 import { ModelDropdown } from "./shared/ModelDropdown";
@@ -287,7 +291,9 @@ export function ClaudeDesktopProviderForm({
       ? "ANTHROPIC_API_KEY"
       : "ANTHROPIC_AUTH_TOKEN",
   );
-  const [isFullUrl,setIsFullUrl]=useState(initialData?.meta?.isFullUrl ?? false);
+  const [isFullUrl, setIsFullUrl] = useState(
+    initialData?.meta?.isFullUrl ?? false,
+  );
   const [customUserAgent, setCustomUserAgent] = useState(
     initialData?.meta?.customUserAgent ?? "",
   );
@@ -425,7 +431,10 @@ export function ClaudeDesktopProviderForm({
   const effectiveMode: "direct" | "proxy" = usesManagedOAuth ? "proxy" : mode;
   const needsModelMapping = effectiveMode === "proxy";
   // 直连卡也能当路由、进聚合，所以不看接入方式；Copilot 的转发会跳过 UA 和请求覆盖。
-  const supportsRequestOverrides = !isOfficial && activeProviderType !== "github_copilot" && !/githubcopilot\.com/i.test(baseUrl);
+  const supportsRequestOverrides =
+    !isOfficial &&
+    activeProviderType !== "github_copilot" &&
+    !/githubcopilot\.com/i.test(baseUrl);
   const routes = needsModelMapping ? proxyRoutes : directRoutes;
   const setRoutes = needsModelMapping ? setProxyRoutes : setDirectRoutes;
 
@@ -598,7 +607,8 @@ export function ClaudeDesktopProviderForm({
         {
           apiFormat: claudeModelFetchApiFormat(apiFormat, apiKeyField),
           requestHeaders: supportsRequestOverrides
-            ? buildLocalProxyRequestOverrides(headersOverride,"").overrides?.headers
+            ? buildLocalProxyRequestOverrides(headersOverride, "").overrides
+                ?.headers
             : undefined,
         },
       );
@@ -843,14 +853,21 @@ export function ClaudeDesktopProviderForm({
             ? apiFormat
             : "anthropic",
       // 仅在开启时写入；托管 OAuth 与直连模式下不留标记（与 ProviderForm 同款惯例）。
-      isFullUrl: (!usesManagedOAuth && needsModelMapping && isFullUrl) || undefined,
+      isFullUrl:
+        (!usesManagedOAuth && needsModelMapping && isFullUrl) || undefined,
     };
 
     if (supportsRequestOverrides) {
-      const result=buildLocalProxyRequestOverrides(headersOverride,bodyOverride);
-      if (result.error) {toast.error(result.error);return;}
-      meta.customUserAgent=customUserAgent.trim()||undefined;
-      meta.localProxyRequestOverrides=result.overrides;
+      const result = buildLocalProxyRequestOverrides(
+        headersOverride,
+        bodyOverride,
+      );
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+      meta.customUserAgent = customUserAgent.trim() || undefined;
+      meta.localProxyRequestOverrides = result.overrides;
     }
     meta.claudeDesktopModelRoutes = routeMap;
     meta.providerType = activeProviderType;
@@ -1017,7 +1034,18 @@ export function ClaudeDesktopProviderForm({
               }
               showManageButton={false}
             />
-            {!usesManagedOAuth && needsModelMapping && <label className="flex items-center gap-2 text-sm"><Switch aria-label={t("providerForm.fullUrlLabel",{defaultValue:"完整 URL"})} checked={isFullUrl} onCheckedChange={v=>setIsFullUrl(v===true)}/>{t("providerForm.fullUrlLabel",{defaultValue:"完整 URL"})}</label>}
+            {!usesManagedOAuth && needsModelMapping && (
+              <label className="flex items-center gap-2 text-sm">
+                <Switch
+                  aria-label={t("providerForm.fullUrlLabel", {
+                    defaultValue: "完整 URL",
+                  })}
+                  checked={isFullUrl}
+                  onCheckedChange={(v) => setIsFullUrl(v === true)}
+                />
+                {t("providerForm.fullUrlLabel", { defaultValue: "完整 URL" })}
+              </label>
+            )}
 
             <div className="space-y-4 border-l border-border-default pl-3">
               <div className="flex items-stretch justify-between gap-4">
@@ -1403,7 +1431,6 @@ export function ClaudeDesktopProviderForm({
                     id="claude-desktop-custom-user-agent"
                     value={customUserAgent}
                     onChange={setCustomUserAgent}
-
                   />
                   <div className="border-t border-border pt-3">
                     <LocalProxyRequestOverridesField
@@ -1411,7 +1438,6 @@ export function ClaudeDesktopProviderForm({
                       bodyJson={bodyOverride}
                       onHeadersJsonChange={setHeadersOverride}
                       onBodyJsonChange={setBodyOverride}
-  
                     />
                   </div>
                 </CollapsibleContent>

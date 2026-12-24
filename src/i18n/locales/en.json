@@ -3319,6 +3319,7 @@
         "removeAria": "Remove the access token for {{host}}",
         "missingFields": "Enter both a site and a token"
       },
+      "hostConflict": "This repository path already exists on {{host}}. Remove it before changing hosts.",
       "httpsOnly": "GitLab and Gitea repositories must use an https address"
     },
     "search": "Search Skills",

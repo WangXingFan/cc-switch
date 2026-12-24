@@ -137,7 +137,7 @@ pub struct SkillRepo {
     /// （可带端口），具体是哪种下载前探测一次，见 [`RepoPlatform`]。
     ///
     /// 只是仓库的一个属性，不参与身份：`skill_repos` 的主键仍是 (owner, name)，
-    /// 所以同一个 owner/name 不能同时存在于两个主机上，后加的会替换先加的。
+    /// 所以同一个 owner/name 不能同时存在于两个主机上，新增时拒绝覆盖其他主机的同名仓库。
     #[serde(default = "default_repo_host")]
     pub host: String,
     /// GitHub 用户/组织名；GitLab 是分组路径，可含 `/`（`group/subgroup`）
@@ -539,9 +539,12 @@ fn parse_agents_lock() -> HashMap<String, LockRepoInfo> {
 
 // ========== SkillService ==========
 
-use std::sync::{Mutex, atomic::{AtomicU64, Ordering}};
 use crate::sync_utils::MutexExt;
-type RepoCacheKey = (String,String,String,String);
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    Mutex,
+};
+type RepoCacheKey = (String, String, String, String);
 const SKILL_DOWNLOAD_USER_AGENT: &str = "cc-switch";
 pub struct SkillService {
     platform_cache: Mutex<HashMap<String, RepoPlatform>>,
@@ -557,7 +560,11 @@ impl Default for SkillService {
 
 impl SkillService {
     pub fn new() -> Self {
-        Self { platform_cache: Mutex::default(), credential_epoch: AtomicU64::new(0), repo_tokens: Arc::new(RepoTokenStore::system()) }
+        Self {
+            platform_cache: Mutex::default(),
+            credential_epoch: AtomicU64::new(0),
+            repo_tokens: Arc::new(RepoTokenStore::system()),
+        }
     }
 
     /// 构建 Skill 文档 URL（指向仓库中的 SKILL.md 文件）
@@ -3633,20 +3640,18 @@ impl SkillService {
         let epoch = self.credential_epoch.load(Ordering::SeqCst);
         let token = self.repo_token(&repo.host).await?;
         let authenticated = token.is_some();
-        let platform = self.resolve_platform(&repo.host, token.as_deref(), epoch).await;
+        let platform = self
+            .resolve_platform(&repo.host, token.as_deref(), epoch)
+            .await;
         let temp_path = temp_path.as_path();
         let token = token.as_deref();
-        let branch = Self::try_repo_branches(
-            repo,
-            platform,
-            authenticated,
-            temp_path,
-            |url| async move { self.download_and_extract(&url, temp_path, token).await },
-        )
-        .await?;
+        let branch =
+            Self::try_repo_branches(repo, platform, authenticated, temp_path, |url| async move {
+                self.download_and_extract(&url, temp_path, token).await
+            })
+            .await?;
         Ok((temp_dir, branch))
     }
-
 
     async fn try_repo_branches<F, Fut>(
         repo: &SkillRepo,
@@ -7191,5 +7196,3 @@ mod tests {
         );
     }
 }
-
-

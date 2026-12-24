@@ -77,7 +77,7 @@ pub fn should_convert_codex_responses_to_chat(provider: &Provider, endpoint: &st
     is_codex_responses_endpoint(endpoint) && codex_provider_uses_chat_completions(provider)
 }
 
-fn is_codex_responses_endpoint(endpoint:&str) -> bool {
+fn is_codex_responses_endpoint(endpoint: &str) -> bool {
     let path = endpoint
         .split_once('?')
         .map_or(endpoint, |(path, _query)| path);

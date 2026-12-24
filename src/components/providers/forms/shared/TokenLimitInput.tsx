@@ -80,7 +80,11 @@ export function TokenLimitInput({
       inputMode="numeric"
       autoComplete="off"
       spellCheck={false}
-      value={decimal !== undefined && normalizeTokenLimitInput(decimal) === text ? decimal : text}
+      value={
+        decimal !== undefined && normalizeTokenLimitInput(decimal) === text
+          ? decimal
+          : text
+      }
       onChange={(event) => {
         const raw = event.target.value;
         setDecimal(/^\d+\.\d*$/.test(raw) ? raw : undefined);

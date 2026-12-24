@@ -1727,4 +1727,3 @@ export const claudeDesktopProviderPresets: ClaudeDesktopProviderPreset[] = [
     icon: "openkodo",
   },
 ];
-

@@ -959,14 +959,23 @@ async fn handle_responses_for_app(
     ctx.provider = result.provider;
     let response = result.response;
 
-    let gemini = super::providers::should_convert_codex_responses_to_gemini_native(&ctx.provider, &endpoint);
-    if gemini || super::providers::should_convert_codex_responses_to_anthropic(&ctx.provider, &endpoint) {
+    let gemini =
+        super::providers::should_convert_codex_responses_to_gemini_native(&ctx.provider, &endpoint);
+    if gemini
+        || super::providers::should_convert_codex_responses_to_anthropic(&ctx.provider, &endpoint)
+    {
         let mut codex_tool_context = codex_tool_context;
-        if gemini && endpoint.split('?').next().is_some_and(|path| path.ends_with("/compact")) {
+        if gemini
+            && endpoint
+                .split('?')
+                .next()
+                .is_some_and(|path| path.ends_with("/compact"))
+        {
             codex_tool_context.mark_compaction_request();
         }
         return handle_codex_converted_response(
-            gemini, response,
+            gemini,
+            response,
             &ctx,
             &state,
             is_stream,
@@ -1188,14 +1197,23 @@ async fn handle_responses_compact_for_app(
     ctx.provider = result.provider;
     let response = result.response;
 
-    let gemini = super::providers::should_convert_codex_responses_to_gemini_native(&ctx.provider, &endpoint);
-    if gemini || super::providers::should_convert_codex_responses_to_anthropic(&ctx.provider, &endpoint) {
+    let gemini =
+        super::providers::should_convert_codex_responses_to_gemini_native(&ctx.provider, &endpoint);
+    if gemini
+        || super::providers::should_convert_codex_responses_to_anthropic(&ctx.provider, &endpoint)
+    {
         let mut codex_tool_context = codex_tool_context;
-        if gemini && endpoint.split('?').next().is_some_and(|path| path.ends_with("/compact")) {
+        if gemini
+            && endpoint
+                .split('?')
+                .next()
+                .is_some_and(|path| path.ends_with("/compact"))
+        {
             codex_tool_context.mark_compaction_request();
         }
         return handle_codex_converted_response(
-            gemini, response,
+            gemini,
+            response,
             &ctx,
             &state,
             is_stream,
@@ -1654,9 +1672,14 @@ async fn handle_codex_converted_response(
 ) -> Result<axum::response::Response, ProxyError> {
     use super::providers::{streaming_codex_gemini, transform_codex_gemini};
     let status = response.status();
-    let session = ctx.session_client_provided.then_some(ctx.session_id.as_str());
+    let session = ctx
+        .session_client_provided
+        .then_some(ctx.session_id.as_str());
     let provider = Some(ctx.provider.id.as_str());
-    let fallback = ctx.outbound_model.as_deref().or(Some(ctx.request_model.as_str()));
+    let fallback = ctx
+        .outbound_model
+        .as_deref()
+        .or(Some(ctx.request_model.as_str()));
 
     if !status.is_success() {
         return handle_codex_chat_error_response(response, ctx, status).await;
@@ -1668,8 +1691,20 @@ async fn handle_codex_converted_response(
     if (response.is_sse() && !gemini) || (is_stream && !response.is_json()) {
         if gemini {
             let stream = streaming_codex_gemini::create_responses_sse_stream_from_gemini(
-                response.bytes_stream(), codex_tool_context, Some(state.gemini_shadow.clone()), provider.map(str::to_owned), session.map(str::to_owned), fallback.map(str::to_owned));
-            return build_codex_converted_sse_response(stream,ctx,state,status,connection_guard);
+                response.bytes_stream(),
+                codex_tool_context,
+                Some(state.gemini_shadow.clone()),
+                provider.map(str::to_owned),
+                session.map(str::to_owned),
+                fallback.map(str::to_owned),
+            );
+            return build_codex_converted_sse_response(
+                stream,
+                ctx,
+                state,
+                status,
+                connection_guard,
+            );
         }
         let stream = response.bytes_stream();
         let sse_stream =
@@ -1694,7 +1729,9 @@ async fn handle_codex_converted_response(
     let body_str = String::from_utf8_lossy(&body_bytes);
     let anthropic_response: Value = match serde_json::from_slice(&body_bytes) {
         Ok(value) => value,
-        Err(_) if gemini && body_looks_like_sse(&body_str) => transform_codex_gemini::gemini_sse_to_response_value(&body_str)?,
+        Err(_) if gemini && body_looks_like_sse(&body_str) => {
+            transform_codex_gemini::gemini_sse_to_response_value(&body_str)?
+        }
         // Fallback sniffing symmetric to the chat / claude side (#2234): when the
         // upstream returns an Anthropic SSE body with an unmarked Content-Type,
         // aggregate it back into a message before continuing the conversion.
@@ -1721,8 +1758,17 @@ async fn handle_codex_converted_response(
 
     if is_stream {
         let events = if gemini {
-            streaming_codex_gemini::responses_sse_events_from_gemini_response(anthropic_response, &codex_tool_context, Some(state.gemini_shadow.as_ref()),provider,session,fallback)?
-        } else { responses_sse_events_from_anthropic_message(&anthropic_response, codex_tool_context) };
+            streaming_codex_gemini::responses_sse_events_from_gemini_response(
+                anthropic_response,
+                &codex_tool_context,
+                Some(state.gemini_shadow.as_ref()),
+                provider,
+                session,
+                fallback,
+            )?
+        } else {
+            responses_sse_events_from_anthropic_message(&anthropic_response, codex_tool_context)
+        };
         let sse_stream = futures::stream::iter(events.into_iter().map(Ok::<Bytes, std::io::Error>));
         return build_codex_converted_sse_response(
             sse_stream,
@@ -1735,15 +1781,24 @@ async fn handle_codex_converted_response(
 
     let _connection_guard = connection_guard;
     let responses_response = if gemini {
-        transform_codex_gemini::gemini_response_to_responses_with_shadow(anthropic_response, &codex_tool_context, Some(state.gemini_shadow.as_ref()),provider,session,fallback)?
-    } else { transform_codex_anthropic::anthropic_response_to_responses_with_context(
+        transform_codex_gemini::gemini_response_to_responses_with_shadow(
+            anthropic_response,
+            &codex_tool_context,
+            Some(state.gemini_shadow.as_ref()),
+            provider,
+            session,
+            fallback,
+        )?
+    } else {
+        transform_codex_anthropic::anthropic_response_to_responses_with_context(
             anthropic_response,
             &codex_tool_context,
         )
         .map_err(|e| {
             log::error!("[Codex] Failed to convert Anthropic response to Responses: {e}");
             e
-        })? };
+        })?
+    };
 
     if let Some(usage) = TokenUsage::from_codex_response_auto(&responses_response)
         .filter(TokenUsage::has_billable_tokens)
@@ -1841,7 +1896,6 @@ fn build_codex_converted_sse_response(
             start_time,
             Some(codex_stream_usage_event_filter),
             move |events, first_token_ms| {
-                
                 let usage = TokenUsage::from_codex_stream_events_auto(&events).unwrap_or_default();
                 if !usage.has_billable_tokens() {
                     log::debug!("[Codex] Converted streaming response usage is all-zero or missing, skipping usage recording");
@@ -2936,7 +2990,9 @@ async fn log_usage(
     let dedup_scope = super::usage::parser::dedup_scope_for_app(app_type, provider_id);
     let request_id = usage.dedup_request_id(dedup_scope);
 
-    let logger = logger.with_reasoning_effort(reasoning_effort).with_fast(fast);
+    let logger = logger
+        .with_reasoning_effort(reasoning_effort)
+        .with_fast(fast);
     if let Err(e) = logger.log_with_calculation(
         request_id,
         provider_id.to_string(),

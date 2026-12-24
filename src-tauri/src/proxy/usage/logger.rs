@@ -308,7 +308,7 @@ impl<'a> UsageLogger<'a> {
             provider_type: None,
             is_streaming: false,
             cost_multiplier: "1.0".to_string(),
-            pricing_tier:None,
+            pricing_tier: None,
         };
 
         self.log_request(&log)

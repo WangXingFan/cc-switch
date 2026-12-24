@@ -1407,8 +1407,11 @@ impl RequestForwarder {
         // catalog matching and to the transform's own strip+beta detection).
         let codex_responses_to_chat = matches!(app_type, AppType::Codex | AppType::GrokBuild)
             && super::providers::should_convert_codex_responses_to_chat(provider, endpoint);
-        let codex_responses_to_gemini_native = matches!(app_type, AppType::Codex | AppType::GrokBuild)
-            && super::providers::should_convert_codex_responses_to_gemini_native(provider, endpoint);
+        let codex_responses_to_gemini_native =
+            matches!(app_type, AppType::Codex | AppType::GrokBuild)
+                && super::providers::should_convert_codex_responses_to_gemini_native(
+                    provider, endpoint,
+                );
         let codex_responses_to_anthropic = matches!(app_type, AppType::Codex | AppType::GrokBuild)
             && super::providers::should_convert_codex_responses_to_anthropic(provider, endpoint);
         let codex_official_auth_passthrough = matches!(app_type, AppType::Codex)
@@ -1488,8 +1491,14 @@ impl RequestForwarder {
         let settings = crate::settings::get_settings();
         let redact = |body: &mut Value| {
             if settings.privacy_filter.enabled {
-                let placeholders = super::privacy_filter::Placeholders::for_language(settings.language.as_deref().unwrap_or("en"));
-                super::privacy_filter::redact_request_body(body, placeholders, settings.privacy_filter.filter_tool_results);
+                let placeholders = super::privacy_filter::Placeholders::for_language(
+                    settings.language.as_deref().unwrap_or("en"),
+                );
+                super::privacy_filter::redact_request_body(
+                    body,
+                    placeholders,
+                    settings.privacy_filter.filter_tool_results,
+                );
             }
         };
         redact(&mut mapped_body);
@@ -1685,8 +1694,12 @@ impl RequestForwarder {
         // anthropic-beta / x-app / system prompt first line). Defaulting to off
         // avoids leaking the Claude Code fingerprint and identity prompt to
         // general-purpose gateways.
-        if codex_responses_to_gemini_native && split_endpoint_and_query(endpoint).0.ends_with("/compact") {
-            super::providers::transform_codex_gemini::prepare_standalone_compaction(&mut mapped_body)?;
+        if codex_responses_to_gemini_native
+            && split_endpoint_and_query(endpoint).0.ends_with("/compact")
+        {
+            super::providers::transform_codex_gemini::prepare_standalone_compaction(
+                &mut mapped_body,
+            )?;
         }
         let codex_impersonate_claude_code = codex_responses_to_anthropic
             && provider
@@ -1913,7 +1926,8 @@ impl RequestForwarder {
         // xAI request rewrites (schema, agent_message, unknown models).
         if matches!(app_type, AppType::Codex | AppType::GrokBuild)
             && !codex_responses_to_chat
-            && !codex_responses_to_anthropic && !codex_responses_to_gemini_native
+            && !codex_responses_to_anthropic
+            && !codex_responses_to_gemini_native
             && super::providers::provider_needs_responses_namespace_flatten(provider)
         {
             if super::providers::transform_codex_responses_namespace::flatten_request_namespaces(
@@ -2003,7 +2017,9 @@ impl RequestForwarder {
             || request_is_streaming
             || stream_mode.is_some();
         let stream_mode_wire = stream_mode.and_then(|_| {
-            if codex_responses_to_gemini_native { return Some(UpstreamWire::GeminiNative); }
+            if codex_responses_to_gemini_native {
+                return Some(UpstreamWire::GeminiNative);
+            }
             stream_mode_wire(
                 app_type,
                 resolved_claude_api_format.as_deref(),
@@ -2419,7 +2435,9 @@ impl RequestForwarder {
             // can defeat strict gateway fingerprint checks.
             // The full set lives in `is_codex_client_fingerprint_header` so it stays in one
             // place. (HeaderName is lowercased by the http crate, so a direct match is safe.)
-            if (codex_responses_to_anthropic || codex_responses_to_gemini_native) && is_codex_client_fingerprint_header(key_str) {
+            if (codex_responses_to_anthropic || codex_responses_to_gemini_native)
+                && is_codex_client_fingerprint_header(key_str)
+            {
                 continue;
             }
 
@@ -2763,9 +2781,19 @@ impl RequestForwarder {
             // 自动解压 feature，这里拿到的是原始字节；不解压的话，压缩过的错误体会
             // 在 from_utf8 处变成非 UTF-8 而被丢弃，隐藏掉上游的限流/鉴权等详情。
             let encoding = get_content_encoding(response.headers());
-            let raw = match tokio::time::timeout(std::time::Duration::from_secs(10), response.bytes_with_limit(MAX_RESPONSE_BODY_BYTES)).await {
+            let raw = match tokio::time::timeout(
+                std::time::Duration::from_secs(10),
+                response.bytes_with_limit(MAX_RESPONSE_BODY_BYTES),
+            )
+            .await
+            {
                 Ok(body) => body?,
-                Err(_) => return Err(ProxyError::UpstreamError { status: status_code, body: None }),
+                Err(_) => {
+                    return Err(ProxyError::UpstreamError {
+                        status: status_code,
+                        body: None,
+                    })
+                }
             };
             let decoded = match encoding {
                 Some(encoding) => {
@@ -3503,8 +3531,11 @@ fn codex_anthropic_error_envelope_message(body: &[u8]) -> Option<String> {
 }
 
 fn semantic_upstream_error(text: &str) -> ProxyError {
- let (kind, msg) = text.split_once(": ").unwrap_or(("upstream_error", text));
- upstream_failure_on_success_path(&UpstreamFailureEnvelope {error_type:kind.to_string(),message:msg.to_string()})
+    let (kind, msg) = text.split_once(": ").unwrap_or(("upstream_error", text));
+    upstream_failure_on_success_path(&UpstreamFailureEnvelope {
+        error_type: kind.to_string(),
+        message: msg.to_string(),
+    })
 }
 fn responses_error_envelope_message(body: &[u8]) -> Option<String> {
     let value: Value = serde_json::from_slice(body).ok()?;

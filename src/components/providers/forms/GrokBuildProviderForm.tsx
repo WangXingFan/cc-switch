@@ -542,7 +542,8 @@ export function GrokBuildProviderForm({
                 onChange={(value) => {
                   setContextWindow(value);
                   syncStructuredConfig({
-                    contextWindow: Number(value) || GROK_BUILD_DEFAULT_CONTEXT_WINDOW,
+                    contextWindow:
+                      Number(value) || GROK_BUILD_DEFAULT_CONTEXT_WINDOW,
                   });
                 }}
               />

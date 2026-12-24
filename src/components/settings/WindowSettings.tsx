@@ -121,21 +121,35 @@ export function WindowSettings({ settings, onChange }: WindowSettingsProps) {
           onCheckedChange={(value) => onChange({ launchOnStartup: value })}
         />
 
-        {!isLinux() && (        <div className="flex items-start gap-3 py-2">
-          <div className="mt-0.5"><AppWindow className="h-4 w-4 text-cyan-500" /></div>
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-medium">{t("settings.general.trayStyle")}</div>
-            <div className="mt-0.5 text-xs text-muted-foreground">{t("settings.general.trayStyleHelp")}</div>
+        {!isLinux() && (
+          <div className="flex items-start gap-3 py-2">
+            <div className="mt-0.5">
+              <AppWindow className="h-4 w-4 text-cyan-500" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium">
+                {t("settings.general.trayStyle")}
+              </div>
+              <div className="mt-0.5 text-xs text-muted-foreground">
+                {t("settings.general.trayStyleHelp")}
+              </div>
+            </div>
+            <select
+              className="rounded-md border border-border bg-background p-2 text-sm"
+              value={settings.trayStyle ?? "menu"}
+              onChange={(event) =>
+                onChange({ trayStyle: event.target.value as "menu" | "panel" })
+              }
+            >
+              <option value="panel">
+                {t("settings.general.trayStylePanel")}
+              </option>
+              <option value="menu">
+                {t("settings.general.trayStyleMenu")}
+              </option>
+            </select>
           </div>
-          <select
-            className="rounded-md border border-border bg-background p-2 text-sm"
-            value={settings.trayStyle ?? "menu"}
-            onChange={(event) => onChange({ trayStyle: event.target.value as "menu" | "panel" })}
-          >
-            <option value="panel">{t("settings.general.trayStylePanel")}</option>
-            <option value="menu">{t("settings.general.trayStyleMenu")}</option>
-          </select>
-        </div>)}
+        )}
 
         <AnimatePresence initial={false}>
           {settings.launchOnStartup && (
