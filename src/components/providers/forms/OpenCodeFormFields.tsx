@@ -55,7 +55,9 @@ function ModelIdInput({
 
   const { t } = useTranslation();
   const next = localValue.trim();
-  const conflict = !next || (next !== modelId && Object.prototype.hasOwnProperty.call(models, next));
+  const conflict =
+    !next ||
+    (next !== modelId && Object.prototype.hasOwnProperty.call(models, next));
   const [committed, setCommitted] = useState(false);
   useEffect(() => {
     if (committed && !conflict && next !== modelId) {
@@ -302,7 +304,11 @@ export function OpenCodeFormFields({
 
   // Update model ID (key)
   const handleModelIdChange = (oldKey: string, newKey: string) => {
-    if (oldKey === newKey || !newKey.trim() || Object.prototype.hasOwnProperty.call(models, newKey))
+    if (
+      oldKey === newKey ||
+      !newKey.trim() ||
+      Object.prototype.hasOwnProperty.call(models, newKey)
+    )
       return;
     const newModels: Record<string, OpenCodeModel> = {};
     for (const [k, v] of Object.entries(models)) {
