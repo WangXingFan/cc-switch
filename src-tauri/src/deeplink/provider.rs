@@ -157,6 +157,7 @@ pub(crate) fn build_provider_from_request(
                 "Pi providers must be added from the Pi provider page".to_string(),
             ));
         }
+        AppType::Agy => build_agy_settings(request, api_format)?,
     };
 
     // Build usage script configuration if provided
@@ -650,6 +651,7 @@ pub fn parse_and_merge_config(
         "claude" => merge_claude_config(&mut merged, &config_value)?,
         "codex" => merge_codex_config(&mut merged, &config_value)?,
         "gemini" => merge_gemini_config(&mut merged, &config_value)?,
+        "agy" => merge_agy_config(&mut merged, &config_value)?,
         "grokbuild" => merge_grokbuild_config(&mut merged, &config_value)?,
         // Additive mode apps use JSON config directly; pass through as-is
         "openclaw" | "opencode" | "hermes" => {
@@ -781,6 +783,35 @@ fn merge_codex_config(
     }
 
     Ok(())
+}
+
+/// Import only credentials, endpoint and the model table (see [`agy_model_table`]); arbitrary
+/// native settings are not applied.
+fn merge_agy_config(
+    request: &mut DeepLinkImportRequest,
+    config: &serde_json::Value,
+) -> Result<(), AppError> {
+    let env = config.get("env").unwrap_or(config);
+    if !env.is_object() {
+        return Err(AppError::InvalidInput(
+            "Antigravity config/env must be an object".into(),
+        ));
+    }
+    // URL model > gateway.defaultModel / first listed model > config.model.name > GEMINI_MODEL.
+    let table = agy_model_table(config.get("gateway"), request.model.as_deref())?;
+    if request.model.is_none() {
+        request.model = table
+            .get("defaultModel")
+            .and_then(|value| value.as_str())
+            .map(str::to_string);
+    }
+    if request.model.is_none() {
+        request.model = config
+            .pointer("/config/model/name")
+            .and_then(|value| value.as_str())
+            .map(str::to_string);
+    }
+    merge_gemini_config(request, env)
 }
 
 /// Merge Gemini configuration from config file

@@ -149,6 +149,33 @@ const CONTENT_KEYS = [
   "CodeContent",
 ];
 
+const OLD_KEYS = [
+  "old_string",
+  "oldString",
+  "oldText",
+  "old_str",
+  "TargetContent",
+  "Target",
+];
+
+const NEW_KEYS = [
+  "new_string",
+  "newString",
+  "newText",
+  "new_str",
+  "ReplacementContent",
+  "Replacement",
+];
+
+const CONTENT_KEYS = [
+  "content",
+  "contents",
+  "file_text",
+  "text",
+  "Content",
+  "CodeContent",
+];
+
 /**
  * 没有 unified diff 全文时，从调用参数还原改动：Edit 类的 old/new 字符串、Write 类的 content。
  * 参数预览被截断（JSON 不完整）时返回 null。

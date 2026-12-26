@@ -16,6 +16,7 @@ export const SESSION_APP_IDS = [
   "pi",
   "grokbuild",
   "openclaw",
+  "agy",
 ] as const satisfies readonly AppId[];
 
 export type SessionAppId = (typeof SESSION_APP_IDS)[number];

@@ -24,6 +24,7 @@ use tokio::sync::OwnedMutexGuard;
 use crate::app_config::AppType;
 use crate::error::AppError;
 use crate::live::engine::DeviceStore;
+use crate::live::project::agy::{self as agy_project, AgyProjection};
 use crate::live::project::claude::{
     direct_patch, proxy_projection, ClaudeProjection, ProxyAuth, PROXY_TOKEN_PLACEHOLDER,
 };
@@ -31,7 +32,7 @@ use crate::live::project::gemini::GeminiProjection;
 use crate::live::project::grok::GrokProjection;
 use crate::provider::Provider;
 use crate::services::provider::codex_direct::{self, Owner};
-use crate::services::provider::{claude_direct, gemini_direct, grok_direct};
+use crate::services::provider::{agy_direct, claude_direct, gemini_direct, grok_direct};
 use crate::store::AppState;
 
 use super::contract;
@@ -40,11 +41,12 @@ use super::operation;
 use super::state::{op, Contract, Mode, ModeState, PendingTarget};
 
 /// 支持代理模式的应用。
-pub const PROXY_APPS: [AppType; 4] = [
+pub const PROXY_APPS: [AppType; 5] = [
     AppType::Claude,
     AppType::Codex,
     AppType::Gemini,
     AppType::GrokBuild,
+    AppType::Agy,
 ];
 
 fn err(error: impl std::fmt::Display) -> String {
@@ -120,6 +122,17 @@ impl LiveNow {
         }
     }
 
+    /// agy 的 live 里现在由哪个直连供应商带进来的独有字段（`caCertPath`）。代理契约不带
+    /// 独有字段。
+    fn agy_exclusive_owner(&self) -> Option<AgyProjection> {
+        match self {
+            Self::Direct(provider) => provider
+                .as_ref()
+                .and_then(|provider| agy_direct::projection(provider).ok()),
+            Self::Proxy { .. } => None,
+        }
+    }
+
     /// 客户端文件现在就是这份契约（`key` 相同）。
     fn has_contract(&self, key: &str) -> bool {
         matches!(self, Self::Proxy { contract: Some(contract), .. } if contract.key == key)
@@ -170,6 +183,37 @@ fn claude_contract(route: &Provider, proxy_url: &str) -> (ClaudeProjection, Cont
     );
     let contract = contract::claude(&projection);
     (projection, contract)
+}
+
+/// agy 路由那家的代理契约。不能路由的卡在这里拒绝：
+/// - 官方登录卡：Google 登录走 agy 自己的内部接口，代理接不了，也不冒充客户端；
+/// - 没有 Key 的卡：投影出来就是官方登录；
+/// - 带自定义 CA 证书的卡：代理的上游客户端是共用的，没有按供应商加证书的口子，只能直连。
+fn agy_contract(route: &Provider, proxy_url: &str) -> Result<AgyProjection, String> {
+    if agy_direct::is_official(route) {
+        return Err(
+            "Antigravity 的官方登录不能走路由 (An Antigravity official login cannot be routed)"
+                .to_string(),
+        );
+    }
+    let projection = agy_direct::projection(route).map_err(err)?;
+    if projection.is_login() {
+        return Err(format!(
+            "「{}」没有 API Key，不能走路由 (\"{}\" has no API key and cannot be routed)",
+            route.name, route.name
+        ));
+    }
+    if projection.exclusive.contains_key("caCertPath") {
+        return Err(format!(
+            "「{}」用了自定义 CA 证书，只能直连 (\"{}\" uses a custom CA certificate and can only connect directly)",
+            route.name, route.name
+        ));
+    }
+    Ok(AgyProjection::proxy_contract(
+        &projection,
+        proxy_url,
+        PROXY_TOKEN_PLACEHOLDER,
+    ))
 }
 
 /// 只落定状态，不碰客户端文件（未接上时换路由、故障转移记下新路由等）。
@@ -256,6 +300,21 @@ async fn write_proxy(
                 op_name,
                 live_now.direct_owner(),
                 (!unchanged).then_some(&projection),
+                PendingTarget::mode(target),
+            )
+            .map_err(err)?;
+        }
+        AppType::Agy => {
+            let projection = agy_contract(route, &proxy_url)?;
+            let contract = contract::agy(&projection);
+            let unchanged = !force && live_now.has_contract(&contract.key);
+            target.contract = Some(contract);
+            let patch =
+                agy_project::direct_patch(live_now.agy_exclusive_owner().as_ref(), &projection);
+            agy_direct::run(
+                &state.db,
+                op_name,
+                (!unchanged).then_some(&patch as &dyn crate::live::patch::LivePatch),
                 PendingTarget::mode(target),
             )
             .map_err(err)?;
@@ -349,6 +408,28 @@ fn write_direct(
             )
             .map_err(err)?;
         }
+        AppType::Agy => {
+            // 官方卡（或写不出来的卡）投影为空：清掉网关，agy 回到自己的 Google 登录。路由期间
+            // 改过直连官方卡绑的号时，这里不换登录，下次在直连下切换时再换。
+            let patch = attached.then(|| {
+                let target = direct_or_empty(
+                    app,
+                    direct.as_ref(),
+                    agy_direct::projection,
+                    AgyProjection::default,
+                );
+                agy_project::direct_patch(None, &target)
+            });
+            agy_direct::run(
+                &state.db,
+                op_name,
+                patch
+                    .as_ref()
+                    .map(|patch| patch as &dyn crate::live::patch::LivePatch),
+                pending_target,
+            )
+            .map_err(err)?;
+        }
         _ => return Err(format!("{} 不支持本地路由", app.as_str())),
     }
     Ok(())
@@ -413,6 +494,14 @@ pub(crate) async fn lock_settled(
     app: &AppType,
 ) -> Result<OwnedMutexGuard<()>, AppError> {
     let guard = state.proxy_service.lock_switch_for_app(app.as_str()).await;
+    settle_locked(state, app)?;
+    Ok(guard)
+}
+
+/// [`lock_settled`] 的后半段：调用方已经持有这个应用的切换锁，只补完上一次没做完的写入。
+/// Antigravity 的原生锁（`services::provider::lock_native_provider_operations`）就是这把
+/// 切换锁，持有它的路径用这个，不能再调 [`lock_settled_blocking`]（锁不可重入）。
+pub(crate) fn settle_locked(state: &AppState, app: &AppType) -> Result<(), AppError> {
     operation::settle(&state.db, app.as_str()).map_err(|error| {
         AppError::localized(
             "mode.unsettled",
@@ -426,7 +515,7 @@ pub(crate) async fn lock_settled(
             ),
         )
     })?;
-    Ok(guard)
+    Ok(())
 }
 
 /// 同步代码里用的 [`lock_settled`]。不支持代理的应用没有模式可以被并发改掉，不拿锁。
@@ -594,6 +683,9 @@ pub async fn exit_all(state: &AppState) -> Result<(), String> {
 
 /// 退出 CC Switch 时：把接上代理的客户端都指回直连（模式不变，下次启动再接上），再停掉
 /// 代理服务。
+///
+/// Antigravity 也是桌面版只在启动时读，但它的 CLI 每次启动都读：分离后 CC Switch 关着时新开的
+/// CLI 还能直连；不分离的话 CLI 和桌面版都连不上已经停掉的路由。所以照常分离。
 pub async fn detach_all(state: &AppState) {
     for app in PROXY_APPS {
         let result = match lock_settled(state, &app).await {

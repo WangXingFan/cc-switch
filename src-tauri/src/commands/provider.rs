@@ -1,6 +1,8 @@
 use indexmap::IndexMap;
 use tauri::{Emitter, Manager, State};
 
+use crate::services::provider::agy_direct;
+use crate::commands::AgyAccountState;
 use crate::app_config::AppType;
 use crate::commands::copilot::CopilotAuthState;
 use crate::commands::xai_oauth::XaiOAuthState;
@@ -50,6 +52,15 @@ pub async fn add_provider(
         let state = app_handle
             .try_state::<AppState>()
             .ok_or_else(|| "应用状态不可用".to_string())?;
+        if app_type == AppType::Agy && add_to_live {
+            return agy_direct::save_from_editor(
+                state.inner(),
+                &app_handle.state::<AgyAccountState>().0,
+                provider,
+                editorSave,
+            )
+            .map_err(|e| e.to_string());
+        }
         ProviderService::add_from_editor(state.inner(), app_type, provider, add_to_live, editorSave)
             .map_err(|e| e.to_string())
     })
@@ -70,6 +81,15 @@ pub async fn update_provider(
         let state = app_handle
             .try_state::<AppState>()
             .ok_or_else(|| "应用状态不可用".to_string())?;
+        if app_type == AppType::Agy && originalId.as_ref().is_none_or(|id| id == &provider.id) {
+            return agy_direct::save_from_editor(
+                state.inner(),
+                &app_handle.state::<AgyAccountState>().0,
+                provider,
+                editorSave,
+            )
+            .map_err(|e| e.to_string());
+        }
         ProviderService::update_from_editor(
             state.inner(),
             app_type,
@@ -167,6 +187,14 @@ pub async fn switch_provider(
         let state = app_handle
             .try_state::<AppState>()
             .ok_or_else(|| "应用状态不可用".to_string())?;
+        if app_type == AppType::Agy {
+            return agy_direct::switch_with_login(
+                state.inner(),
+                &app_handle.state::<AgyAccountState>().0,
+                &id,
+            )
+            .map_err(|e| e.to_string());
+        }
         switch_provider_internal(state.inner(), app_type, &id).map_err(|e| e.to_string())
     })
     .await

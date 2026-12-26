@@ -119,6 +119,7 @@ const APP_SHORT_NAME: Record<AppId, string> = {
   openclaw: "OpenClaw",
   hermes: "Hermes",
   pi: "Pi",
+  agy: "Antigravity",
 };
 
 export function appShortName(appType: string): string {

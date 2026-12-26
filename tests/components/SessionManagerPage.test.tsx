@@ -606,6 +606,7 @@ describe("SessionManagerPage", () => {
         openclaw: false,
         hermes: false,
         pi: false,
+        agy: false,
       },
     });
     renderPage("codex");

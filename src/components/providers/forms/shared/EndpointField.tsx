@@ -11,6 +11,7 @@ interface EndpointFieldProps {
   onChange: (value: string) => void;
   placeholder: string;
   hint?: string;
+  required?: boolean;
   fullUrlHint?: string;
   showManageButton?: boolean;
   onManageClick?: () => void;
@@ -27,6 +28,7 @@ export function EndpointField({
   onChange,
   placeholder,
   hint,
+  required = true,
   fullUrlHint,
   showManageButton = true,
   onManageClick,

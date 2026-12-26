@@ -878,6 +878,9 @@ function App() {
         existingKeys,
       );
       duplicatedProvider.addToLive = false;
+    } else if (activeApp === "agy") {
+      // Copy the launch profile without switching the global agy login.
+      duplicatedProvider.addToLive = false;
     }
 
     if (provider.sortIndex !== undefined) {

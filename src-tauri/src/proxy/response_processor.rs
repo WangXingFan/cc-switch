@@ -762,6 +762,7 @@ pub(crate) fn create_usage_collector(
     let stream_parser = parser_config.stream_parser;
     let model_extractor = parser_config.model_extractor;
     let session_id = ctx.session_id.clone();
+    let usage_request_id = ctx.usage_request_id.clone();
 
     Some(SseUsageCollector::new(
         start_time,
@@ -860,6 +861,7 @@ fn spawn_log_usage(
         .unwrap_or_else(|| ctx.request_model.clone());
     let latency_ms = ctx.latency_ms();
     let session_id = ctx.session_id.clone();
+    let usage_request_id = ctx.usage_request_id.clone();
 
     tokio::spawn(async move {
         log_usage_internal(
@@ -876,6 +878,7 @@ fn spawn_log_usage(
             is_streaming,
             status_code,
             Some(session_id),
+            usage_request_id,
         )
         .await;
     });
@@ -921,6 +924,12 @@ async fn log_usage_internal(
     } else {
         model
     };
+
+    // Antigravity 的成功请求不在这里记：会话日志导入（`agy:<会话>:<步>`）已经记了一份，
+    // 这里再记就算两遍。代理这一份要等能和会话日志按 `labels.cascade_id` 对上再接（第二期）。
+    if app_type == crate::app_config::AppType::Agy.as_str() {
+        return;
+    }
 
     let dedup_scope = super::usage::parser::dedup_scope_for_app(app_type, provider_id);
     let request_id = usage.dedup_request_id(dedup_scope);
@@ -1413,6 +1422,52 @@ mod tests {
             Decimal::from_str(&total_cost).unwrap(),
             Decimal::from_str("4").unwrap()
         );
+        Ok(())
+    }
+
+    /// Antigravity 只记能和会话日志对上 ID 的成功请求（genai 的 `labels`），而且要有 Token；
+    /// 别的留给会话导入，免得记两遍或把会话里的那一步挡掉。
+    #[tokio::test]
+    async fn agy_usage_is_logged_only_under_the_session_log_id() -> Result<(), AppError> {
+        let db = Arc::new(Database::memory()?);
+        let state = build_state(db.clone());
+        let usage = TokenUsage {
+            input_tokens: 10,
+            output_tokens: 2,
+            ..Default::default()
+        };
+        for (id, usage) in [
+            (None, usage.clone()),
+            (Some("agy:s:2"), TokenUsage::default()),
+            (Some("agy:s:4"), usage),
+        ] {
+            log_usage_internal(
+                &state,
+                "packy",
+                rust_decimal::Decimal::ONE,
+                "agy",
+                "gemini-4-argon",
+                "gemini-4-argon",
+                "gemini-4-argon",
+                usage,
+                10,
+                None,
+                true,
+                200,
+                Some("session".into()),
+                id.map(str::to_string),
+            )
+            .await;
+        }
+        let conn = crate::database::lock_conn!(db.conn);
+        let ids: Vec<String> = conn
+            .prepare("SELECT request_id FROM proxy_request_logs")
+            .and_then(|mut stmt| {
+                stmt.query_map([], |row| row.get(0))?
+                    .collect::<Result<_, _>>()
+            })
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        assert_eq!(ids, ["agy:s:4"]);
         Ok(())
     }
 

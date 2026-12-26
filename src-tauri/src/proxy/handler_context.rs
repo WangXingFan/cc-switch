@@ -73,6 +73,9 @@ pub struct RequestContext {
     pub optimizer_config: OptimizerConfig,
     /// Copilot 优化器配置
     pub copilot_optimizer_config: CopilotOptimizerConfig,
+    /// 用量记录用这个 ID，不按响应现算。Antigravity 的 genai 请求由 `labels` 拼出
+    /// `agy:<会话>:<步骤>`，和会话日志导入的 ID 一样，两边才不会各记一份。
+    pub usage_request_id: Option<String>,
 }
 
 impl RequestContext {

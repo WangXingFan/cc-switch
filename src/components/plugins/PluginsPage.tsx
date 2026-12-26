@@ -73,6 +73,8 @@ import {
   PLUGIN_LOGIN_COMMAND,
   PLUGIN_NEEDS_TERMINAL_CONFIRM,
   PLUGIN_UPDATE_NEEDS_REINSTALL,
+  PLUGIN_UPDATE_NEEDS_REINSTALL,
+  PLUGIN_UPDATE_UNSUPPORTED_SOURCE,
   pluginsApi,
   type PluginActionOutcome,
   type PluginApp,
@@ -354,6 +356,10 @@ export function PluginsPage({ apps, initialApp }: PluginsPageProps) {
         failure: t("pluginsPage.toast.toggleFailed", {
           name: pluginLabel(entry),
         }),
+        describeError: (error) =>
+          error === PLUGIN_UPDATE_NEEDS_REINSTALL
+            ? t("pluginsPage.toast.updateNeedsReinstall")
+            : undefined,
       },
     );
 

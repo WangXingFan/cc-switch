@@ -17,6 +17,24 @@ export const subscriptionKeys = {
   quota: (appId: AppId) => [...subscriptionKeys.all, "quota", appId] as const,
 };
 
+export const agyAuthStatusQuery = queryOptions({
+  queryKey: ["managed-auth-status", "agy_oauth"],
+  queryFn: () => authApi.authGetStatus("agy_oauth"),
+  staleTime: 30_000,
+});
+
+/**
+ * Refresh the actual agy login and every Antigravity quota: only the account agy is
+ * signed in with can be queried, so a switch changes which one shows live numbers.
+ */
+export async function invalidateAgyLoginCaches(queryClient: QueryClient) {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: agyAuthStatusQuery.queryKey }),
+    queryClient.invalidateQueries({ queryKey: subscriptionKeys.quota("agy") }),
+    queryClient.invalidateQueries({ queryKey: ["agy_oauth", "quota"] }),
+  ]);
+}
+
 /**
  * reject 且无可展示值时的失败占位：首次查询就失败（data 为 undefined），或
  * react-query 保留的旧成功已超出 keep-last-good 窗口——合成一个失败结果，让
@@ -45,14 +63,14 @@ const QUERY_REJECTED_PLACEHOLDER: SubscriptionQuota = {
  * `scopeKey` 标识查询身份（appId / 绑定的账号 id）：身份变化时丢弃旧快照，
  * 避免用上一个账号的额度掩盖新账号的瞬时失败。
  */
-function useQuotaKeepLastGood(
-  query: UseQueryResult<SubscriptionQuota>,
+function useQuotaKeepLastGood<T extends SubscriptionQuota>(
+  query: UseQueryResult<T>,
   scopeKey: string,
   policy: QuotaPolicy,
 ) {
   const lastGoodRef = useRef<{
     key: string;
-    snap: LastGoodSnapshot<SubscriptionQuota> | null;
+    snap: LastGoodSnapshot<T> | null;
   }>({ key: scopeKey, snap: null });
   if (lastGoodRef.current.key !== scopeKey) {
     lastGoodRef.current = { key: scopeKey, snap: null };
@@ -71,10 +89,10 @@ function useQuotaKeepLastGood(
     data:
       data ??
       (query.isError
-        ? {
+        ? ({
             ...QUERY_REJECTED_PLACEHOLDER,
             error: extractErrorMessage(query.error) || null,
-          }
+          } as T)
         : undefined),
   };
 }
@@ -155,6 +173,13 @@ export function useCodexOauthQuotaByAccountId(
   });
 
   return useQuotaKeepLastGood(query, accountId ?? "default", policy);
+}
+
+let agyForceRefreshEpoch = 0;
+
+/** 授权中心「全部刷新」时调用：让下一次 Antigravity 额度重查跳过后端短时缓存。 */
+export function markAgyQuotaForceRefresh() {
+  agyForceRefreshEpoch += 1;
 }
 
 /**

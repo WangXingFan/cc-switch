@@ -457,6 +457,7 @@ fn provider_name_coalesce(log_alias: &str, provider_alias: &str) -> String {
          WHEN '_opencode_session' THEN 'OpenCode (Session)' \
          WHEN '_grok_session' THEN 'Grok Build (Session)' \
          WHEN '_agy_session' THEN 'Antigravity (Session)' \
+         WHEN '_agy_session' THEN 'Antigravity (Session)' \
          WHEN '_kimi_session' THEN 'Kimi Code (Session)' \
          WHEN '_copilot_session' THEN 'Copilot CLI (Session)' \
          WHEN '_workbuddy_session' THEN 'WorkBuddy (Session)' \
@@ -628,6 +629,314 @@ impl UsageFilter<'_> {
                     conditions.params.push(Box::new(suffix));
                 }
             }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn test_claude_thinking_pricing_matches_base_model() -> Result<(), AppError> {
+        let db = Database::memory()?;
+        let conn = lock_conn!(db.conn);
+        let opus = find_model_pricing_row(&conn, "claude-opus-4-6")?;
+        let sonnet = find_model_pricing_row(&conn, "claude-sonnet-4-6")?;
+        assert!(opus.is_some() && sonnet.is_some());
+        for model in [
+            "claude-opus-4.6-thinking",
+            "claude-opus-4-6-thinking",
+            "models/claude-opus-4.6-thinking",
+            "anthropic.claude-opus-4-6-thinking",
+        ] {
+            assert_eq!(find_model_pricing_row(&conn, model)?, opus, "{model}");
+        }
+        for model in ["claude-sonnet-4.6-thinking", "claude-sonnet-4-6-thinking"] {
+            assert_eq!(find_model_pricing_row(&conn, model)?, sonnet, "{model}");
+        }
+        // A thinking variant resolves exactly like its base ID, including bases that only
+        // have a dated row (short ID -> dated row is the normal Claude lookup).
+        for base in [
+            "claude-opus-4-1",
+            "claude-opus-4-5",
+            "claude-opus-4-6",
+            "claude-opus-4-8",
+            "claude-opus-5-5",
+            "claude-sonnet-4-5",
+            "claude-sonnet-4-6",
+            "claude-haiku-4-5",
+        ] {
+            let expected = find_model_pricing_row(&conn, base)?;
+            assert!(expected.is_some(), "{base}");
+            let dotted = format!("{}.{}", &base[..base.len() - 2], &base[base.len() - 1..]);
+            for model in [format!("{base}-thinking"), format!("{dotted}-thinking")] {
+                assert_eq!(find_model_pricing_row(&conn, &model)?, expected, "{model}");
+            }
+        }
+
+        // Other `-thinking` models are separately priced; never strip them to a base ID.
+        let kimi_thinking = query_model_pricing_exact(&conn, "kimi-k2-thinking")?;
+        assert!(kimi_thinking.is_some());
+        assert_ne!(kimi_thinking, query_model_pricing_exact(&conn, "kimi-k2")?);
+        for model in ["kimi-k2-thinking", "claude-kimi-k2-thinking"] {
+            assert_eq!(
+                find_model_pricing_row(&conn, model)?,
+                kimi_thinking,
+                "{model}"
+            );
+        }
+        assert_eq!(
+            strip_claude_thinking_suffix("claude-kimi-k2-thinking"),
+            None
+        );
+        assert_eq!(strip_claude_thinking_suffix("claude-thinking"), None);
+
+        // An exact custom thinking price still wins over the base estimate.
+        conn.execute(
+            "INSERT INTO model_pricing VALUES ('claude-opus-4-6-thinking',
+             'Custom Opus 4.6 Thinking', '9', '45', '0.9', '11.25')",
+            [],
+        )?;
+        assert_eq!(
+            find_model_pricing_row(&conn, "claude-opus-4.6-thinking")?,
+            Some(("9".into(), "45".into(), "0.9".into(), "11.25".into()))
+        );
+
+        // Unknown Claude versions stay unpriced instead of borrowing another family's price.
+        assert!(find_model_pricing_row(&conn, "claude-opus-9-9-thinking")?.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn test_claude_thinking_backfills_without_transcripts() -> Result<(), AppError> {
+        let db = Database::memory()?;
+        {
+            let conn = lock_conn!(db.conn);
+            for (id, model, cost) in [
+                ("thinking-history", "claude-opus-4.6-thinking", "0"),
+                ("already-priced", "claude-opus-4.6-thinking", "9"),
+            ] {
+                insert_usage_log(
+                    &conn,
+                    id,
+                    "agy",
+                    "_agy_session",
+                    model,
+                    "agy_session",
+                    1000,
+                    1_000_000,
+                    100_000,
+                    1_000_000,
+                    0,
+                    200,
+                    cost,
+                )?;
+            }
+            conn.execute(
+                "UPDATE proxy_request_logs SET request_model='Claude Opus 4.6 (Thinking)',
+                 input_token_semantics=?1",
+                [INPUT_TOKEN_SEMANTICS_FRESH],
+            )?;
+        }
+        // Updating the base Opus 4.6 price must reach the retained thinking row.
+        assert_eq!(
+            db.backfill_missing_usage_costs_for_model("claude-opus-4-6")?,
+            1
+        );
+        assert_eq!(db.backfill_missing_usage_costs()?, 0);
+        let conn = lock_conn!(db.conn);
+        for (id, expected) in [("thinking-history", "8.000000"), ("already-priced", "9")] {
+            let row: (String, String, String) = conn.query_row(
+                "SELECT model, request_model, total_cost_usd FROM proxy_request_logs
+                 WHERE request_id=?1",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )?;
+            assert_eq!(
+                row,
+                (
+                    "claude-opus-4.6-thinking".into(),
+                    "Claude Opus 4.6 (Thinking)".into(),
+                    expected.into(),
+                ),
+                "{id}"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn test_orchestrator_cli_worker_alias_pricing_and_orphan_backfill() -> Result<(), AppError> {
+        let db = Database::memory()?;
+        {
+            let conn = lock_conn!(db.conn);
+            let base = find_model_pricing_row(&conn, "gemini-4-hydrogen")?;
+            assert!(base.is_some());
+            for model in [
+                "gemini-flash-worker-agy",
+                "google/GEMINI-FLASH-WORKER-AGY",
+                "google.gemini-flash-worker-agy:free",
+                "gemini-flash-worker-agy-high",
+            ] {
+                assert_eq!(find_model_pricing_row(&conn, model)?, base, "{model}");
+            }
+            for model in [
+                "gemini-flash",
+                "gemini-flash-worker",
+                "gemini-flash-worker-agy-preview",
+                "gemini-pro-orchestrator",
+            ] {
+                assert!(find_model_pricing_row(&conn, model)?.is_none(), "{model}");
+            }
+
+            conn.execute(
+                "INSERT INTO model_pricing VALUES ('gemini-flash-worker-agy',
+                 'Custom Hydrogen Worker', '3', '12', '0.2', '0')",
+                [],
+            )?;
+            for model in [
+                "gemini-flash-worker-agy",
+                "google.gemini-flash-worker-agy:free",
+                "claude-gemini-flash-worker-agy",
+                "gemini-flash-worker-agy-high",
+                "google.gemini-flash-worker-agy-high",
+            ] {
+                assert_eq!(
+                    find_model_pricing_row(&conn, model)?,
+                    Some(("3".into(), "12".into(), "0.2".into(), "0".into())),
+                    "{model}"
+                );
+            }
+            conn.execute(
+                "INSERT INTO model_pricing VALUES ('gemini-flash-worker-agy-high',
+                 'Custom Hydrogen Worker High', '4', '16', '0.3', '0')",
+                [],
+            )?;
+            for model in [
+                "gemini-flash-worker-agy-high",
+                "models/gemini-flash-worker-agy-high",
+                "google.gemini-flash-worker-agy-high:free",
+                "claude-gemini-flash-worker-agy-high",
+            ] {
+                assert_eq!(
+                    find_model_pricing_row(&conn, model)?,
+                    Some(("4".into(), "16".into(), "0.3".into(), "0".into())),
+                    "{model}"
+                );
+            }
+            assert_eq!(
+                find_model_pricing_row(&conn, "google.gemini-flash-worker-agy-low")?,
+                Some(("3".into(), "12".into(), "0.2".into(), "0".into()))
+            );
+            conn.execute(
+                "DELETE FROM model_pricing WHERE model_id LIKE 'gemini-flash-worker-agy%'",
+                [],
+            )?;
+
+            // When base `gemini-4-hydrogen` is absent, neither `gemini-flash-worker-agy` nor its
+            // base fallback may prefix-match sibling `gemini-4-hydrogen-*` or `-high` entries.
+            conn.execute(
+                "DELETE FROM model_pricing WHERE model_id = 'gemini-4-hydrogen'",
+                [],
+            )?;
+            conn.execute(
+                "INSERT INTO model_pricing VALUES ('gemini-4-hydrogen-orchestrator',
+                 'Custom Hydrogen Orchestrator', '5', '20', '0.5', '0')",
+                [],
+            )?;
+            conn.execute(
+                "INSERT INTO model_pricing VALUES ('gemini-flash-worker-agy-high',
+                 'Custom Hydrogen Worker High', '4', '16', '0.3', '0')",
+                [],
+            )?;
+            assert!(find_model_pricing_row(&conn, "gemini-flash-worker-agy")?.is_none());
+            assert!(find_model_pricing_row(&conn, "google.gemini-flash-worker-agy")?.is_none());
+
+            for (id, model, cost) in [
+                ("worker-orphan", "gemini-flash-worker-agy", "0"),
+                ("unresolved-planner", "gemini-pro-orchestrator", "0"),
+                ("already-priced", "gemini-flash-worker-agy", "7"),
+            ] {
+                insert_usage_log(
+                    &conn,
+                    id,
+                    "agy",
+                    "_agy_session",
+                    model,
+                    "agy_session",
+                    1000,
+                    1_000_000,
+                    100_000,
+                    1_000_000,
+                    0,
+                    200,
+                    cost,
+                )?;
+            }
+            conn.execute(
+                "UPDATE proxy_request_logs SET input_token_semantics=?1",
+                [INPUT_TOKEN_SEMANTICS_FRESH],
+            )?;
+        }
+
+        // Sibling custom entries must never misprice bare `gemini-flash-worker-agy` rows when
+        // base `gemini-4-hydrogen` is absent.
+        assert_eq!(
+            db.backfill_missing_usage_costs_for_model("gemini-flash-worker-agy-high")?,
+            0
+        );
+        assert_eq!(
+            db.backfill_missing_usage_costs_for_model("gemini-4-hydrogen-orchestrator")?,
+            0
+        );
+        assert_eq!(db.backfill_missing_usage_costs()?, 0);
+
+        {
+            let conn = lock_conn!(db.conn);
+            conn.execute(
+                "DELETE FROM model_pricing
+                 WHERE model_id IN ('gemini-4-hydrogen-orchestrator', 'gemini-flash-worker-agy-high')",
+                [],
+            )?;
+            conn.execute(
+                "INSERT INTO model_pricing VALUES ('gemini-4-hydrogen',
+                 'Gemini 4 Hydrogen', '1.5', '7.5', '0.075', '0')",
+                [],
+            )?;
+        }
+
+        // Retained worker rows whose transcripts are gone still reprice on Hydrogen updates.
+        assert_eq!(
+            db.backfill_missing_usage_costs_for_model("gemini-4-hydrogen")?,
+            1
+        );
+        assert_eq!(db.backfill_missing_usage_costs()?, 0);
+
+        let conn = lock_conn!(db.conn);
+        let row: (String, String, String, String, String) = conn.query_row(
+            "SELECT model,request_model,input_cost_usd,output_cost_usd,cache_read_cost_usd
+             FROM proxy_request_logs WHERE request_id='worker-orphan'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )?;
+        assert_eq!(
+            row,
+            (
+                "gemini-flash-worker-agy".into(),
+                "gemini-flash-worker-agy".into(),
+                "1.500000".into(),
+                "0.750000".into(),
+                "0.075000".into(),
+            )
+        );
+        for (id, expected) in [
+            ("worker-orphan", "2.325000"),
+            ("unresolved-planner", "0"),
+            ("already-priced", "7"),
+        ] {
+            let cost: String = conn.query_row(
+                "SELECT total_cost_usd FROM proxy_request_logs WHERE request_id=?1",
+                [id],
+                |r| r.get(0),
+            )?;
+            assert_eq!(cost, expected, "{id}");
         }
         Ok(())
     }
@@ -2957,6 +3266,14 @@ fn model_pricing_candidates(model_id: &str) -> Vec<PricingCandidate> {
         if let Some(stripped) = strip_claude_thinking_suffix(&candidate) {
             push_derived(&mut queue, stripped);
         }
+        // AGY records "Claude Opus 4.6 (Thinking)" as `claude-opus-4.6-thinking`. Extended
+        // thinking is billed at the model's own rates, so price it exactly like the base
+        // Claude ID, including the usual short-ID-to-dated-row match (Sonnet 4.5 only has a
+        // dated row). Only Claude: other `-thinking` IDs (such as `kimi-k2-thinking`) are
+        // separately priced models.
+        if let Some(stripped) = strip_claude_thinking_suffix(&candidate) {
+            push_derived(&mut queue, stripped);
+        }
     }
 
     candidates
@@ -3179,6 +3496,16 @@ fn strip_gemini_flash_tiered_suffix(model_id: &str) -> Option<String> {
             .split('.')
             .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit())))
     .then(|| format!("gemini-{version}-flash"))
+}
+
+fn strip_claude_thinking_suffix(model_id: &str) -> Option<String> {
+    if !model_id.starts_with("claude-")
+        || strip_claude_desktop_non_anthropic_prefix(model_id).is_some()
+    {
+        return None;
+    }
+    let base = model_id.strip_suffix("-thinking")?;
+    (base.len() > "claude-".len()).then(|| base.to_string())
 }
 
 fn strip_claude_thinking_suffix(model_id: &str) -> Option<String> {

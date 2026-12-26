@@ -83,7 +83,7 @@ function projectAsLive() {
           settingsConfig?: Record<string, unknown>;
         };
         const settings = { ...settingsConfig };
-        if (app === "gemini") {
+        if (app === "gemini" || app === "agy") {
           settings.env = {
             ...(settingsConfig.env as Record<string, unknown>),
             GEMINI_SANDBOX: "docker",
@@ -101,13 +101,13 @@ function projectAsLive() {
   );
 }
 
-function renderForm(appId: AppId, bases: Base[]) {
+function renderForm(appId: AppId, bases: Base[], onSubmit = vi.fn()) {
   return render(
     <QueryClientProvider client={createTestQueryClient()}>
       <ProviderForm
         appId={appId}
         submitLabel="save"
-        onSubmit={vi.fn()}
+        onSubmit={onSubmit}
         onCancel={vi.fn()}
         onEditorBaseChange={(base) => bases.push(base)}
       />

@@ -7,6 +7,7 @@ const HEARTBEAT_DIM_MS = 300;
 let initialized = false;
 let heartbeatInterval: number | undefined;
 let heartbeatReset: number | undefined;
+const windowFocusListeners = new Set<() => void>();
 
 function stopHeartbeat() {
   if (heartbeatInterval !== undefined) {

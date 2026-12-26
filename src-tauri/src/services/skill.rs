@@ -587,6 +587,7 @@ impl SkillService {
                     return Ok(custom.join("skills"));
                 }
             }
+            AppType::Agy => return Ok(crate::agy_config::customizations_dir().join("skills")),
             AppType::GrokBuild => {
                 if let Some(custom) = crate::settings::get_grok_override_dir() {
                     return Ok(custom.join("skills"));
@@ -622,6 +623,7 @@ impl SkillService {
             AppType::ClaudeDesktop => home.join(".claude-desktop").join("skills"),
             AppType::Codex => home.join(".codex").join("skills"),
             AppType::Gemini => home.join(".gemini").join("skills"),
+            AppType::Agy => crate::agy_config::customizations_dir().join("skills"),
             AppType::GrokBuild => home.join(".grok").join("skills"),
             AppType::OpenCode => home.join(".config").join("opencode").join("skills"),
             AppType::OpenClaw => home.join(".openclaw").join("skills"),

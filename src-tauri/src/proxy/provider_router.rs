@@ -97,7 +97,11 @@ impl ProviderRouter {
                 let Some(provider) = all_providers.get(&provider_id).cloned() else {
                     continue;
                 };
-                if !provider_supports_failover(app_type, &provider) {
+                if !provider_supports_failover(app_type, &provider)
+                    || current_provider
+                        .as_ref()
+                        .is_some_and(|route| !same_wire_protocol(app_type, route, &provider))
+                {
                     continue;
                 }
                 total_providers += 1;
@@ -538,6 +542,68 @@ mod tests {
                 .map(|provider| provider.id.as_str())
                 .collect::<Vec<_>>(),
             vec!["fallback"]
+        );
+    }
+
+    fn agy_card(id: &str, sort: usize, settings: serde_json::Value) -> Provider {
+        let mut provider = Provider::with_id(id.to_string(), id.to_string(), settings, None);
+        provider.sort_index = Some(sort);
+        provider
+    }
+
+    /// agy 一个网关一种协议：队列里只有和路由那家同协议、能当路由的卡接请求。
+    #[tokio::test]
+    #[serial]
+    async fn agy_failover_keeps_only_routable_cards_of_the_route_protocol() {
+        let _home = temp_home();
+        let db = Arc::new(Database::memory().unwrap());
+        let genai =
+            |url: &str| json!({"env": {"GEMINI_API_KEY": "k", "GOOGLE_GEMINI_BASE_URL": url}});
+        let mut official = agy_card("google", 0, json!({"env": {}}));
+        official.category = Some("official".into());
+        let cards = [
+            agy_card(
+                "deepseek",
+                1,
+                json!({"env": {"GEMINI_API_KEY": "k",
+                    "GOOGLE_GEMINI_BASE_URL": "https://api.deepseek.com/v1"},
+                    "gateway": {"wireProtocol": "openai"}}),
+            ),
+            official,
+            agy_card(
+                "keyless",
+                2,
+                json!({"env": {"GOOGLE_GEMINI_BASE_URL": "https://k.test"}}),
+            ),
+            agy_card("rc", 3, genai("https://rc.test")),
+            agy_card("packy", 4, genai("https://packy.test")),
+        ];
+        for card in &cards {
+            db.save_provider(&AppType::Agy, card).unwrap();
+            db.add_to_failover_queue(&AppType::Agy, &card.id).unwrap();
+        }
+        db.set_current_provider(&AppType::Agy, "packy").unwrap();
+        let mut config = db.get_proxy_config_for_app(&AppType::Agy).await.unwrap();
+        config.auto_failover_enabled = true;
+        db.update_proxy_config_for_app(config).await.unwrap();
+
+        let router = ProviderRouter::new(db.clone());
+        let ids = |providers: Vec<Provider>| {
+            providers
+                .into_iter()
+                .map(|provider| provider.id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            ids(router.select_providers(&AppType::Agy).await.unwrap()),
+            ["rc", "packy"]
+        );
+
+        // 路由换到 openai 那家：只剩它自己
+        db.set_current_provider(&AppType::Agy, "deepseek").unwrap();
+        assert_eq!(
+            ids(router.select_providers(&AppType::Agy).await.unwrap()),
+            ["deepseek"]
         );
     }
 

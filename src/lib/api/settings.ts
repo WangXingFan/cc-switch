@@ -31,6 +31,14 @@ export interface WebDavSyncResult {
   status: string;
 }
 
+export interface AgyDesktopStatus {
+  supported: boolean;
+  installed: boolean;
+  version: string | null;
+  installPath: string | null;
+  dataDirExists: boolean;
+}
+
 export const settingsApi = {
   async get(): Promise<Settings> {
     return await invoke("get_settings");
@@ -68,6 +76,15 @@ export const settingsApi = {
 
   async getConfigDir(appId: AppId): Promise<string> {
     return await invoke("get_config_dir", { app: appId });
+  },
+
+  async getAgyDesktopStatus(): Promise<AgyDesktopStatus> {
+    return await invoke("get_agy_desktop_status");
+  },
+
+  /** 开着网关、会压过 CC Switch 设置的 Antigravity 系统级配置的路径；没有则为 null */
+  async getAgyAdminGatewayPath(): Promise<string | null> {
+    return await invoke("get_agy_admin_gateway_path");
   },
 
   async openConfigFolder(appId: AppId): Promise<void> {

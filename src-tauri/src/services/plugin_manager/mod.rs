@@ -17,6 +17,7 @@
 //! CLI 读的配置目录和 CC Switch 读的必须是同一份：设置里覆盖了目录时，用各应用的环境变量
 //! （`CLAUDE_CONFIG_DIR`、`CODEX_HOME`、`GROK_HOME`、`PI_CODING_AGENT_DIR`……）告诉 CLI。
 
+mod agy;
 #[cfg(test)]
 mod cli_fixtures;
 mod grok;
@@ -46,6 +47,18 @@ pub const CLI_NOT_INSTALLED: &str = "PLUGIN_CLI_NOT_INSTALLED";
 /// 时返回的错误码。CC Switch 不传 `-y` 代为同意，前端提示用户去终端里装。
 pub const NEEDS_TERMINAL_CONFIRM: &str = "PLUGIN_NEEDS_TERMINAL_CONFIRM";
 
+/// 插件目录正被同应用的其它进程占用（例如 Windows 下运行中的 Antigravity Hub / agy 会话），
+/// 无法替换或移除目录时返回的错误码，前端据此提示关闭相关进程后重试。
+pub const PLUGIN_IN_USE: &str = "PLUGIN_IN_USE";
+
+/// 插件装在 CC Switch 无法原地更新的位置（Antigravity 旧版的数字目录）时返回的错误码，
+/// 前端提示用户卸载后从「发现」重新安装。
+pub const UPDATE_NEEDS_REINSTALL: &str = "PLUGIN_UPDATE_NEEDS_REINSTALL";
+
+/// 插件不是从市场装的（例如 Antigravity 里从 GitHub 地址、本地目录装的，或从其它工具导入的），
+/// CC Switch 不知道它的上游在哪、查不了新版本时返回的错误码，前端提示用户从原安装来源更新。
+pub const UPDATE_UNSUPPORTED_SOURCE: &str = "PLUGIN_UPDATE_UNSUPPORTED_SOURCE";
+
 const LIST_TIMEOUT: Duration = Duration::from_secs(90);
 const TOGGLE_TIMEOUT: Duration = Duration::from_secs(60);
 /// 安装、更新、加市场都可能要 git clone。
@@ -63,6 +76,7 @@ pub enum PluginApp {
     Grok,
     Openclaw,
     Pi,
+    Agy,
 }
 
 impl PluginApp {
@@ -73,6 +87,7 @@ impl PluginApp {
             PluginApp::Grok => "grok",
             PluginApp::Openclaw => "openclaw",
             PluginApp::Pi => "pi",
+            PluginApp::Agy => "agy",
         }
     }
 
@@ -84,6 +99,7 @@ impl PluginApp {
             PluginApp::Grok => AppType::GrokBuild,
             PluginApp::Openclaw => AppType::OpenClaw,
             PluginApp::Pi => AppType::Pi,
+            PluginApp::Agy => AppType::Agy,
         }
     }
 }
@@ -145,12 +161,19 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginActionOutcome {
     /// 操作确实改了东西（更新时：已经是最新版为 false）。
     pub changed: bool,
     pub message: Option<String>,
+    /// 安装成功但插件仍处于停用状态（例如 Antigravity 插件需先在 `/plugin` 中配置 MCP 变量）。
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub needs_configuration: bool,
     /// 安装成功但插件仍处于停用状态（例如 Antigravity 插件需先在 `/plugin` 中配置 MCP 变量）。
     #[serde(default, skip_serializing_if = "is_false")]
     pub needs_configuration: bool,
@@ -192,6 +215,7 @@ fn validate_app_plugin_id(app: PluginApp, id: &str) -> Result<(), String> {
         PluginApp::Grok => is_name_segment(id),
         PluginApp::Openclaw => is_package_name(id),
         PluginApp::Pi => return pi::validate_source(id),
+        PluginApp::Agy => return agy::validate_installed_id(id),
     };
     if ok {
         Ok(())
@@ -203,6 +227,14 @@ fn validate_app_plugin_id(app: PluginApp, id: &str) -> Result<(), String> {
 /// 按应用校验安装参数。
 fn validate_install_plugin_id(app: PluginApp, id: &str) -> Result<(), String> {
     validate_app_plugin_id(app, id)
+}
+
+/// 按应用校验安装参数：Antigravity 目录条目是 `name@marketplace`，已安装条目是目录名。
+fn validate_install_plugin_id(app: PluginApp, id: &str) -> Result<(), String> {
+    match app {
+        PluginApp::Agy => agy::validate_install_id(id),
+        _ => validate_app_plugin_id(app, id),
+    }
 }
 
 /// 这个应用的 CLI 没有对应命令（前端本该隐藏入口）。
@@ -298,6 +330,7 @@ fn cli_context(app: PluginApp) -> (Vec<(&'static str, String)>, PathBuf) {
             let env = vec![("PI_CODING_AGENT_DIR", dir.to_string_lossy().into_owned())];
             (dir, env)
         }
+        PluginApp::Agy => (crate::agy_config::agy_dir(), Vec::new()),
     };
     // CC Switch 启动时给自己设了 RUST_BACKTRACE=1（panic_hook），子进程会继承：Codex 这类
     // Rust 写的 CLI 一报错就把整段堆栈打进 stderr，进而塞满失败提示。这里显式关掉。
@@ -914,6 +947,7 @@ pub fn list_installed(app: PluginApp) -> Result<Vec<PluginEntry>, String> {
         PluginApp::Openclaw => openclaw::list_installed(),
         PluginApp::Pi => pi::list_installed(),
 
+        PluginApp::Agy => agy::list_installed(),
         _ => run_list(app, false).map(|listing| listing.installed),
     }
 }
@@ -925,6 +959,7 @@ pub fn list_catalog(app: PluginApp) -> Result<Vec<PluginEntry>, String> {
         PluginApp::Openclaw => openclaw::list_catalog(),
         PluginApp::Pi => pi::list_catalog(),
 
+        PluginApp::Agy => agy::list_catalog(),
         _ => run_list(app, true).map(catalog_from_listing),
     }
 }
@@ -1034,6 +1069,7 @@ pub fn install_plugin(app: PluginApp, id: &str) -> Result<PluginActionOutcome, S
             }
             run_action(app, &["install", id], NETWORK_TIMEOUT)
         }
+        PluginApp::Agy => agy::install_plugin(id),
     }
 }
 

@@ -190,7 +190,16 @@ fn parse_prompt_deeplink(
     // Validate app type
     if !matches!(
         app.as_str(),
-        "claude" | "codex" | "gemini" | "grokbuild" | "opencode" | "openclaw" | "hermes" | "pi"
+        "agy"
+            | "claude"
+            | "codex"
+            | "gemini"
+            | "agy"
+            | "grokbuild"
+            | "opencode"
+            | "openclaw"
+            | "hermes"
+            | "pi"
     ) {
         return Err(AppError::InvalidInput(format!(
             "Invalid app type: must be 'claude', 'codex', 'gemini', 'grokbuild', 'opencode', 'openclaw', 'hermes', or 'pi', got '{app}'"
@@ -265,6 +274,7 @@ fn parse_mcp_deeplink(
             "claude"
                 | "codex"
                 | "gemini"
+                | "agy"
                 | "grokbuild"
                 | "grok"
                 | "opencode"
@@ -346,7 +356,7 @@ fn parse_skill_deeplink(
         directory,
         branch,
         icon: None,
-        app: Some("claude".to_string()), // Skills are Claude-only
+        app: None, // Skill links add a shared repository; app installation is a separate action.
         name: None,
         enabled: None,
         homepage: None,

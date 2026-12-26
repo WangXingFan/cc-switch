@@ -253,6 +253,10 @@ impl ProxyService {
                 Ok(config) => Self::is_grok_live_taken_over(&config),
                 Err(_) => false,
             },
+            AppType::Agy => Self::read_agy_live().is_some_and(|config| {
+                config.pointer("/gateway/apiKey").and_then(Value::as_str)
+                    == Some(PROXY_TOKEN_PLACEHOLDER)
+            }),
             _ => false,
         }
     }
@@ -265,6 +269,8 @@ impl ProxyService {
             AppType::Codex => Self::is_codex_live_taken_over(config),
             AppType::Gemini => Self::is_gemini_live_taken_over(config),
             AppType::GrokBuild => Self::is_grok_live_taken_over(config),
+            // agy 的行和 Gemini CLI 同形（`env.GEMINI_API_KEY`）
+            AppType::Agy => Self::is_gemini_live_taken_over(config),
             _ => false,
         }
     }
@@ -387,6 +393,12 @@ impl ProxyService {
 
         let env_map = read_gemini_env().map_err(|e| format!("读取 Gemini env 失败: {e}"))?;
         Ok(env_to_json(&env_map))
+    }
+
+    /// `~/.gemini/config/config.json`；没有或读不出来都当作没有。
+    fn read_agy_live() -> Option<Value> {
+        let text = std::fs::read_to_string(crate::agy_config::gateway_config_path()).ok()?;
+        serde_json::from_str(&text).ok()
     }
 
     fn read_grok_live(&self) -> Result<Value, String> {
