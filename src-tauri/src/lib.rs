@@ -1,6 +1,3 @@
-mod agy_config;
-#[cfg(test)]
-mod agy_smoke_tests;
 mod app_config;
 mod app_store;
 mod auto_launch;
@@ -15,7 +12,6 @@ mod commands;
 mod config;
 mod database;
 mod deeplink;
-mod desktop_app;
 mod error;
 mod gemini_config;
 mod gemini_mcp;
@@ -42,8 +38,6 @@ mod session_manager;
 mod settings;
 mod store;
 mod sync_utils;
-#[cfg(test)]
-mod test_support;
 #[cfg(test)]
 mod test_support;
 
@@ -1279,13 +1273,6 @@ pub fn run() {
                 let app_config_dir = crate::config::get_app_config_dir();
                 let xai_oauth_manager = XaiOAuthManager::new(app_config_dir);
                 app.manage(XaiOAuthState(Arc::new(RwLock::new(xai_oauth_manager))));
-            // Antigravity 官方账号（授权中心加号、切 agy 的全局登录）
-            {
-                use crate::services::agy_account::AgyAccountManager;
-                let manager = AgyAccountManager::new(crate::config::get_app_config_dir());
-                app.manage(commands::AgyAccountState(Arc::new(manager)));
-            }
-
                 log::info!("✓ XaiOAuthManager initialized");
             }
 
@@ -1812,15 +1799,6 @@ pub fn run() {
             // Window theme control
             commands::set_window_theme,
             // Generic managed auth commands
-            commands::agy_account_quota,
-            commands::agy_account_last_quota,
-            commands::agy_account_import_current,
-            commands::agy_account_open_login_terminal,
-            commands::agy_account_open_desktop,
-            commands::agy_account_submit_paste,
-            commands::get_agy_desktop_status,
-            commands::get_agy_admin_gateway_path,
-            commands::get_agy_models,
             commands::auth_start_login,
             commands::auth_poll_for_account,
             commands::auth_cancel_login,
@@ -2037,11 +2015,6 @@ pub fn run() {
 /// 把接上代理的客户端都指回直连（模式和代理路由保留，下次启动再接上），再停止代理。
 /// 客户端不能一直指着代理：开机自启默认关闭，CC Switch 一关客户端就连不上了。
 pub async fn cleanup_before_exit(app_handle: &tauri::AppHandle) {
-    // 「添加账号」登到一半就退出：写回被临时清空的 agy 登录
-    if let Some(agy) = app_handle.try_state::<commands::AgyAccountState>() {
-        agy.0.abandon_pending_logins().await;
-    }
-
     if let Some(state) = app_handle.try_state::<store::AppState>() {
         crate::mode::controller::detach_all(state.inner()).await;
         log::info!("退出清理完成：客户端已指回直连，代理已停止");

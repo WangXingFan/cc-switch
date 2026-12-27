@@ -14,7 +14,6 @@ const SESSION_PROVIDER_APPS: Record<string, AppId> = {
   "OpenCode (Session)": "opencode",
   "Grok Build (Session)": "grokbuild",
   "Pi (Session)": "pi",
-  "Antigravity (Session)": "agy",
 };
 
 /**

@@ -8,5 +8,4 @@ export type AppId =
   | "opencode"
   | "openclaw"
   | "hermes"
-  | "pi"
-  | "agy";
+  | "pi";

@@ -3,7 +3,6 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import CodexConfigEditor from "@/components/providers/forms/CodexConfigEditor";
 import GeminiConfigEditor from "@/components/providers/forms/GeminiConfigEditor";
-import { AgyConfigEditor } from "@/components/providers/forms/AgyConfigEditor";
 
 vi.mock("@/components/common/FullScreenPanel", () => ({
   FullScreenPanel: ({

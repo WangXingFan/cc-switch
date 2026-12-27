@@ -1,10 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { DeepLinkImportRequest, deeplinkApi } from "@/lib/api/deeplink";
-import {
-  agyLinkModels,
-  parseDeepLinkConfigPreview,
-} from "@/utils/deepLinkConfigPreview";
+import { parseDeepLinkConfigPreview } from "@/utils/deepLinkConfigPreview";
 import {
   Dialog,
   DialogContent,
@@ -237,11 +234,6 @@ export function DeepLinkImportDialog() {
     [request],
   );
 
-  const agyModels = useMemo(
-    () => (request?.app === "agy" ? agyLinkModels(request) : []),
-    [request],
-  );
-
   /**
    * env 行：值经 `maskValue` 脱敏，键命中加载器控制变量时标记。
    *
@@ -457,33 +449,6 @@ export function DeepLinkImportDialog() {
                         </div>
                       )}
                     </>
-                  ) : agyModels.length > 0 ? (
-                    // Antigravity 的链接可以带多个模型，第一个是默认模型
-                    <div className="grid grid-cols-3 items-start gap-4">
-                      <div className="font-medium text-sm text-fg-2">
-                        {t("deeplink.model")}
-                      </div>
-                      <ul className="col-span-2 space-y-2 text-sm">
-                        {agyModels.map((model) => (
-                          <li key={model.id}>
-                            <div className="font-mono break-all">
-                              {model.id}
-                            </div>
-                            {model.displayName && (
-                              <div className="text-xs text-fg-2 break-all">
-                                {model.displayName}
-                              </div>
-                            )}
-                            {model.levels.length > 0 && (
-                              <div className="text-xs text-fg-2">
-                                {t("provider.form.agy.effortVariants")}:{" "}
-                                {model.levels.join(" / ")}
-                              </div>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
                   ) : (
                     <>
                       {/* Codex 和 Gemini 使用通用 model 字段 */}
@@ -594,16 +559,9 @@ export function DeepLinkImportDialog() {
                           )}
 
                           {/* Gemini config */}
-                          {(parsedConfig.type === "gemini" ||
-                            parsedConfig.type === "agy") &&
+                          {parsedConfig.type === "gemini" &&
                             parsedConfig.env && (
                               <div className="space-y-1.5">
-                                {parsedConfig.model && (
-                                  <EnvRow
-                                    envKey="model"
-                                    value={parsedConfig.model}
-                                  />
-                                )}
                                 {Object.entries(parsedConfig.env).map(
                                   ([key, value]) => (
                                     <EnvRow

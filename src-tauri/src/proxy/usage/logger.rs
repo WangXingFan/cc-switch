@@ -151,10 +151,8 @@ impl<'a> UsageLogger<'a> {
 
         let (request_id, replace_session_log, collision) = match existing {
             None => (log.request_id.clone(), false, false),
-            // 会话日志先导入了同一个请求（Antigravity 的 genai 请求和会话导入共用
-            // `agy:<会话>:<步骤>`）：以代理这份为准，带着真实的供应商替换掉。
             Some((data_source, _existing_semantic))
-                if matches!(data_source.as_deref(), Some("session_log" | "agy_session")) =>
+                if data_source.as_deref() == Some("session_log") =>
             {
                 (log.request_id.clone(), true, false)
             }

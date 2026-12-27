@@ -354,10 +354,6 @@ export function PluginsPage({ apps, initialApp }: PluginsPageProps) {
         failure: t("pluginsPage.toast.toggleFailed", {
           name: pluginLabel(entry),
         }),
-        describeError: (error) =>
-          error === PLUGIN_UPDATE_NEEDS_REINSTALL
-            ? t("pluginsPage.toast.updateNeedsReinstall")
-            : undefined,
       },
     );
 

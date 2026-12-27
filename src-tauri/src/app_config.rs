@@ -16,8 +16,6 @@ pub struct McpApps {
     #[serde(default)]
     pub grokbuild: bool,
     #[serde(default)]
-    pub agy: bool,
-    #[serde(default)]
     pub opencode: bool,
     #[serde(default)]
     pub hermes: bool,
@@ -31,7 +29,6 @@ impl McpApps {
             AppType::Codex => self.codex,
             AppType::Gemini => self.gemini,
             AppType::GrokBuild => self.grokbuild,
-            AppType::Agy => self.agy,
             AppType::OpenCode => self.opencode,
             AppType::OpenClaw => false, // OpenClaw doesn't support MCP
             AppType::Hermes => self.hermes,
@@ -47,7 +44,6 @@ impl McpApps {
             AppType::Codex => self.codex = enabled,
             AppType::Gemini => self.gemini = enabled,
             AppType::GrokBuild => self.grokbuild = enabled,
-            AppType::Agy => self.agy = enabled,
             AppType::OpenCode => self.opencode = enabled,
             AppType::OpenClaw => {} // OpenClaw doesn't support MCP, ignore
             AppType::Hermes => self.hermes = enabled,
@@ -68,12 +64,8 @@ impl McpApps {
         if self.gemini {
             apps.push(AppType::Gemini);
         }
-        if self.agy {
-            apps.push(AppType::Agy);
-        }
         if self.grokbuild {
             apps.push(AppType::GrokBuild);
-            apps.push(AppType::Agy);
         }
         if self.opencode {
             apps.push(AppType::OpenCode);
@@ -90,7 +82,6 @@ impl McpApps {
             && !self.codex
             && !self.gemini
             && !self.grokbuild
-            && !self.agy
             && !self.opencode
             && !self.hermes
     }
@@ -108,8 +99,6 @@ pub struct SkillApps {
     #[serde(default)]
     pub grokbuild: bool,
     #[serde(default)]
-    pub agy: bool,
-    #[serde(default)]
     pub opencode: bool,
     #[serde(default)]
     pub hermes: bool,
@@ -125,7 +114,6 @@ impl SkillApps {
             AppType::Codex => self.codex,
             AppType::Gemini => self.gemini,
             AppType::GrokBuild => self.grokbuild,
-            AppType::Agy => self.agy,
             AppType::OpenCode => self.opencode,
             AppType::Hermes => self.hermes,
             AppType::Pi => self.pi,
@@ -141,7 +129,6 @@ impl SkillApps {
             AppType::Codex => self.codex = enabled,
             AppType::Gemini => self.gemini = enabled,
             AppType::GrokBuild => self.grokbuild = enabled,
-            AppType::Agy => self.agy = enabled,
             AppType::OpenCode => self.opencode = enabled,
             AppType::Hermes => self.hermes = enabled,
             AppType::Pi => self.pi = enabled,
@@ -162,12 +149,8 @@ impl SkillApps {
         if self.gemini {
             apps.push(AppType::Gemini);
         }
-        if self.agy {
-            apps.push(AppType::Agy);
-        }
         if self.grokbuild {
             apps.push(AppType::GrokBuild);
-            apps.push(AppType::Agy);
         }
         if self.opencode {
             apps.push(AppType::OpenCode);
@@ -187,7 +170,6 @@ impl SkillApps {
             && !self.codex
             && !self.gemini
             && !self.grokbuild
-            && !self.agy
             && !self.opencode
             && !self.hermes
             && !self.pi
@@ -383,8 +365,6 @@ pub struct PromptRoot {
     #[serde(default)]
     pub grokbuild: PromptConfig,
     #[serde(default)]
-    pub agy: PromptConfig,
-    #[serde(default)]
     pub opencode: PromptConfig,
     #[serde(default)]
     pub openclaw: PromptConfig,
@@ -411,7 +391,6 @@ pub enum AppType {
     Codex,
     Gemini,
     GrokBuild,
-    Agy,
     OpenCode,
     OpenClaw,
     Hermes,
@@ -426,7 +405,6 @@ impl AppType {
             AppType::Codex => "codex",
             AppType::Gemini => "gemini",
             AppType::GrokBuild => "grokbuild",
-            AppType::Agy => "agy",
             AppType::OpenCode => "opencode",
             AppType::OpenClaw => "openclaw",
             AppType::Hermes => "hermes",
@@ -449,7 +427,7 @@ impl AppType {
     pub fn supports_local_proxy(&self) -> bool {
         matches!(
             self,
-            AppType::Claude | AppType::Codex | AppType::Gemini | AppType::GrokBuild | AppType::Agy
+            AppType::Claude | AppType::Codex | AppType::Gemini | AppType::GrokBuild
         )
     }
 
@@ -461,7 +439,6 @@ impl AppType {
             AppType::Codex,
             AppType::Gemini,
             AppType::GrokBuild,
-            AppType::Agy,
             AppType::OpenCode,
             AppType::OpenClaw,
             AppType::Hermes,
@@ -481,7 +458,6 @@ impl FromStr for AppType {
             "claude-desktop" | "claude_desktop" | "claudedesktop" => Ok(AppType::ClaudeDesktop),
             "codex" => Ok(AppType::Codex),
             "gemini" => Ok(AppType::Gemini),
-            "agy" | "antigravity" | "antigravity-cli" => Ok(AppType::Agy),
             "grokbuild" | "grok-build" | "grok_build" | "grok" => Ok(AppType::GrokBuild),
             "opencode" => Ok(AppType::OpenCode),
             "openclaw" => Ok(AppType::OpenClaw),
@@ -489,8 +465,8 @@ impl FromStr for AppType {
             "pi" => Ok(AppType::Pi),
             other => Err(AppError::localized(
                 "unsupported_app",
-                format!("不支持的应用标识: '{other}'。可选值: claude, claude-desktop, codex, gemini, grokbuild, agy, opencode, openclaw, hermes, pi。"),
-                format!("Unsupported app id: '{other}'. Allowed: claude, claude-desktop, codex, gemini, grokbuild, agy, opencode, openclaw, hermes, pi."),
+                format!("不支持的应用标识: '{other}'。可选值: claude, claude-desktop, codex, gemini, grokbuild, opencode, openclaw, hermes, pi。"),
+                format!("Unsupported app id: '{other}'. Allowed: claude, claude-desktop, codex, gemini, grokbuild, opencode, openclaw, hermes, pi."),
             )),
         }
     }
@@ -527,7 +503,6 @@ impl CommonConfigSnippets {
             AppType::Codex => self.codex.as_ref(),
             AppType::Gemini => self.gemini.as_ref(),
             AppType::GrokBuild => None,
-            AppType::Agy => None,
             AppType::OpenCode => self.opencode.as_ref(),
             AppType::OpenClaw => self.openclaw.as_ref(),
             AppType::Hermes => self.hermes.as_ref(),
@@ -543,7 +518,6 @@ impl CommonConfigSnippets {
             AppType::Codex => self.codex = snippet,
             AppType::Gemini => self.gemini = snippet,
             AppType::GrokBuild => {}
-            AppType::Agy => {}
             AppType::OpenCode => self.opencode = snippet,
             AppType::OpenClaw => self.openclaw = snippet,
             AppType::Hermes => self.hermes = snippet,
@@ -589,7 +563,6 @@ impl Default for MultiAppConfig {
         apps.insert("codex".to_string(), ProviderManager::default());
         apps.insert("gemini".to_string(), ProviderManager::default());
         apps.insert("grokbuild".to_string(), ProviderManager::default());
-        apps.insert("agy".to_string(), ProviderManager::default());
         apps.insert("opencode".to_string(), ProviderManager::default());
         apps.insert("openclaw".to_string(), ProviderManager::default());
         apps.insert("hermes".to_string(), ProviderManager::default());
@@ -756,7 +729,6 @@ impl MultiAppConfig {
         Self::auto_import_prompt_if_exists(&mut config, AppType::Codex)?;
         Self::auto_import_prompt_if_exists(&mut config, AppType::Gemini)?;
         Self::auto_import_prompt_if_exists(&mut config, AppType::GrokBuild)?;
-        Self::auto_import_prompt_if_exists(&mut config, AppType::Agy)?;
         Self::auto_import_prompt_if_exists(&mut config, AppType::OpenCode)?;
         Self::auto_import_prompt_if_exists(&mut config, AppType::OpenClaw)?;
         Self::auto_import_prompt_if_exists(&mut config, AppType::Hermes)?;
@@ -781,7 +753,6 @@ impl MultiAppConfig {
             || !self.prompts.codex.prompts.is_empty()
             || !self.prompts.gemini.prompts.is_empty()
             || !self.prompts.grokbuild.prompts.is_empty()
-            || !self.prompts.agy.prompts.is_empty()
             || !self.prompts.opencode.prompts.is_empty()
             || !self.prompts.openclaw.prompts.is_empty()
             || !self.prompts.hermes.prompts.is_empty()
@@ -797,7 +768,6 @@ impl MultiAppConfig {
             AppType::Codex,
             AppType::Gemini,
             AppType::GrokBuild,
-            AppType::Agy,
             AppType::OpenCode,
             AppType::OpenClaw,
             AppType::Hermes,
@@ -872,7 +842,6 @@ impl MultiAppConfig {
             AppType::Codex => &mut config.prompts.codex.prompts,
             AppType::Gemini => &mut config.prompts.gemini.prompts,
             AppType::GrokBuild => &mut config.prompts.grokbuild.prompts,
-            AppType::Agy => &mut config.prompts.agy.prompts,
             AppType::OpenCode => &mut config.prompts.opencode.prompts,
             AppType::OpenClaw => &mut config.prompts.openclaw.prompts,
             AppType::Hermes => &mut config.prompts.hermes.prompts,
@@ -919,7 +888,6 @@ impl MultiAppConfig {
                 AppType::Codex => &self.mcp.codex.servers,
                 AppType::Gemini => &self.mcp.gemini.servers,
                 AppType::GrokBuild => continue,
-                AppType::Agy => continue,
                 AppType::OpenCode => &self.mcp.opencode.servers,
                 AppType::OpenClaw => continue, // OpenClaw MCP is still in development, skip
                 AppType::Hermes => continue,   // Hermes didn't exist in v3.6.x, skip

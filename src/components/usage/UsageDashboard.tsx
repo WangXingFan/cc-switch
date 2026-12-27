@@ -859,7 +859,8 @@ export function UsageDashboard({
         idPrefix="usage-tab"
         controls="usage-tabpanel"
         trailing={tabTrailing}
-      />      <div
+      />
+      <div
         role="tabpanel"
         id="usage-tabpanel"
         aria-labelledby={`usage-tab-${tab}`}

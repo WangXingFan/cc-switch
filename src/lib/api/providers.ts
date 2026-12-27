@@ -23,8 +23,6 @@ export interface SwitchResult {
 
 export interface OpenTerminalOptions {
   cwd?: string;
-  /** Linux 上本次启动使用 agy 当前登录。 */
-  agyUseCurrentLogin?: boolean;
 }
 
 export interface ClaudeDesktopStatus {

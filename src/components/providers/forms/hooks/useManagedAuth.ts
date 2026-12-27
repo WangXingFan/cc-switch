@@ -29,10 +29,6 @@ export function useManagedAuth(
   const [deviceCode, setDeviceCode] =
     useState<ManagedAuthDeviceCodeResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [lastCompletedLogin, setLastCompletedLogin] = useState<{
-    account: ManagedAuthStatus["accounts"][number];
-    created: boolean;
-  } | null>(null);
 
   const pollingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(
     null,
@@ -171,10 +167,6 @@ export function useManagedAuth(
             activeDeviceCodeRef.current = null;
             flowGenerationRef.current += 1;
             const completionGeneration = flowGenerationRef.current;
-            setLastCompletedLogin({
-              account: newAccount,
-              created: true,
-            });
             setPollingState("success");
             await refetchStatus();
             await queryClient.invalidateQueries({ queryKey });
@@ -376,7 +368,6 @@ export function useManagedAuth(
     pollingState,
     deviceCode,
     error,
-    lastCompletedLogin,
     isPolling: pollingState === "polling",
     isAddingAccount: startLoginMutation.isPending || pollingState === "polling",
     isRemovingAccount: removeAccountMutation.isPending,

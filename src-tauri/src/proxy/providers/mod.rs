@@ -12,7 +12,6 @@
 //! - `transform`: 格式转换
 
 mod adapter;
-pub mod agy;
 mod auth;
 mod claude;
 mod codex;

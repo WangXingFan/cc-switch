@@ -59,14 +59,6 @@ export const PLUGIN_APP_FEATURES: Record<PluginApp, PluginAppFeatures> = {
     restartNote: "session",
   },
   // 官方与合作伙伴目录由 gstatic 托管，没有自定义市场；安装和更新走 `agy plugin install`
-  // 官方与合作伙伴目录由 gstatic 托管，没有自定义市场；安装和更新走 `agy plugin install`
-  agy: {
-    marketplaces: false,
-    refresh: true,
-    update: true,
-    confirmInstall: false,
-    restartNote: "session",
-  },
 };
 
 /** 工具没装时后端返回的错误码。 */
@@ -77,10 +69,6 @@ export const PLUGIN_NEEDS_TERMINAL_CONFIRM = "PLUGIN_NEEDS_TERMINAL_CONFIRM";
 
 /** 插件装在 CC Switch 无法原地更新的位置（Antigravity 旧版的数字目录）时后端返回的错误码。 */
 export const PLUGIN_UPDATE_NEEDS_REINSTALL = "PLUGIN_UPDATE_NEEDS_REINSTALL";
-
-/** 插件不是从市场装的（Antigravity 里从 GitHub 地址、本地目录装的或从其它工具导入的），CC Switch 查不了上游版本时后端返回的错误码。 */
-export const PLUGIN_UPDATE_UNSUPPORTED_SOURCE =
-  "PLUGIN_UPDATE_UNSUPPORTED_SOURCE";
 
 /** CLI 要求先登录账号（MiniMax Code 未登录时安装插件）；原样来自 CLI 的 stderr。 */
 export const PLUGIN_AUTH_REQUIRED = "PLUGIN_AUTH_REQUIRED";
@@ -95,7 +83,6 @@ export const PLUGIN_CLI_NAME: Record<PluginApp, string> = {
   grokbuild: "grok",
   openclaw: "openclaw",
   pi: "pi",
-  agy: "agy",
 };
 
 /** 各 CLI 的登录命令，提示用户去终端登录时用。 */

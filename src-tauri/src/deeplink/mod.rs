@@ -40,7 +40,7 @@ pub struct DeepLinkImportRequest {
     pub resource: String,
 
     // ============ Common fields ============
-    /// Target application (e.g. claude/codex/gemini/agy) - for provider and prompt
+    /// Target application (claude/codex/gemini) - for provider, prompt, skill
     #[serde(skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
     /// Resource name
@@ -88,7 +88,7 @@ pub struct DeepLinkImportRequest {
     pub description: Option<String>,
 
     // ============ MCP-specific fields ============
-    /// Target applications for MCP (comma-separated: "claude,codex,gemini,agy")
+    /// Target applications for MCP (comma-separated: "claude,codex,gemini")
     #[serde(skip_serializing_if = "Option::is_none")]
     pub apps: Option<String>,
 

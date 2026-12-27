@@ -2,7 +2,7 @@ import type { AppId } from "@/lib/api/types";
 import { MCP_APP_IDS, APP_IDS } from "./appConfig";
 
 export const APP_IDS_WITH = {
-  plugins: ["claude", "codex", "grokbuild", "openclaw", "pi", "agy"] as const,
+  plugins: ["claude", "codex", "grokbuild", "openclaw", "pi"] as const,
   mcp: MCP_APP_IDS,
   skills: APP_IDS.filter((app) => app !== "claude-desktop"),
 } satisfies Record<string, readonly AppId[]>;

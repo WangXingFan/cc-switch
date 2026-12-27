@@ -116,8 +116,6 @@ pub struct ProxyTakeoverStatus {
     pub grokbuild: bool,
     pub opencode: bool,
     pub openclaw: bool,
-    #[serde(default)]
-    pub agy: bool,
 }
 
 /// Provider健康状态

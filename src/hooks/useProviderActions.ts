@@ -354,11 +354,6 @@ export function useProviderActions(
               messageKey = "notifications.claudeDesktopRestartRequired";
               defaultMessage = "切换成功，重启 Claude Desktop 后生效";
             }
-          } else if (activeApp === "agy") {
-            // CLI 每次启动都读 config.json；桌面版只在启动时读
-            messageKey = "notifications.agyRestartRequired";
-            defaultMessage =
-              "切换成功。新开的 agy 立即生效，Antigravity 桌面版重启后生效";
           } else if (activeApp === "opencode" || activeApp === "openclaw") {
             messageKey = "notifications.addToConfigSuccess";
             defaultMessage = "已添加到配置";

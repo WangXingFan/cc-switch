@@ -47,7 +47,6 @@ export interface ProxyTakeoverStatus {
   codex: boolean;
   gemini: boolean;
   grokbuild: boolean;
-  agy?: boolean;
   opencode: boolean;
   openclaw: boolean;
   hermes: boolean;
