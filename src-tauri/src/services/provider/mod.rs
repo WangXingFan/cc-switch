@@ -7520,3 +7520,24 @@ impl ProviderService {
         }
     }
 }
+
+pub(crate) fn initialize_dsh_profiles(state: &AppState) -> Result<(), AppError> {
+    if !crate::dsh_config::has_uninitialized_profiles()? { return Ok(()); }
+    let mut providers: indexmap::IndexMap<String, serde_json::Value> = state.db.get_all_providers("dsh")?.into_iter()
+        .filter(|(_, row)| row.meta.as_ref().and_then(|m| m.live_config_managed) == Some(true))
+        .map(|(id, row)| (id, row.settings_config)).collect();
+    // Native edits take precedence when preparing a newly created Desktop profile.
+    providers.extend(crate::dsh_config::get_providers()?);
+    let mut servers = indexmap::IndexMap::new();
+    {
+        let conn = crate::database::lock_conn!(state.db.conn);
+        let mut stmt = conn.prepare("SELECT id, server_config FROM mcp_servers WHERE enabled_dsh = 1")?;
+        let rows = stmt.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))?;
+        for row in rows {
+            let (id, config) = row?;
+            let config = serde_json::from_str(&config).map_err(|e| AppError::Config(format!("Cannot initialize DSH MCP '{id}': {e}")))?;
+            servers.insert(id, config);
+        }
+    }
+    crate::dsh_config::initialize_profiles(&providers, &servers)
+}

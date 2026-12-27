@@ -13,6 +13,7 @@ pub(super) fn read(app: &AppType) -> Result<IndexMap<String, Value>, AppError> {
 
 pub(super) fn list(state: &AppState, app: &AppType) -> Result<IndexMap<String, Provider>, AppError> {
     let _guard = futures::executor::block_on(state.proxy_service.lock_switch_for_app(app.as_str()));
+    if *app == AppType::Dsh { super::initialize_dsh_profiles(state)?; }
     let mut saved = state.db.get_all_providers(app.as_str())?;
     match read(app) {
         Ok(native) => for (id, config) in native {
@@ -62,7 +63,7 @@ fn mutate<T>(app: &AppType, id: &str, config: Option<Value>, create: bool, commi
     }
 }
 
-pub(super) fn save(state: &AppState, app: &AppType, original: Option<&str>, provider: Provider, add_to_live: bool, update: bool) -> Result<bool, AppError> {
+pub(super) fn save(state: &AppState, app: &AppType, original: Option<&str>, mut provider: Provider, add_to_live: bool, update: bool) -> Result<bool, AppError> {
     let _guard = futures::executor::block_on(state.proxy_service.lock_switch_for_app(app.as_str()));
     if original.is_some_and(|id| id != provider.id) {
         return Err(AppError::InvalidInput("Remove the native provider before changing its key".into()));
@@ -76,6 +77,7 @@ pub(super) fn save(state: &AppState, app: &AppType, original: Option<&str>, prov
     if update != existing.is_some() { return Err(AppError::InvalidInput("Provider already exists or was removed; refresh the list".into())); }
     let native = read(app)?;
     if !update && native.contains_key(&provider.id) { return Err(AppError::InvalidInput("This provider key is already in the native configuration".into())); }
+    provider.meta.get_or_insert_with(Default::default).live_config_managed = Some(add_to_live || native.contains_key(&provider.id));
     let commit = || state.db.save_provider(app.as_str(), &provider).map(|_| true);
     if add_to_live || (update && native.contains_key(&provider.id)) {
         mutate(app, &provider.id, Some(provider.settings_config.clone()), !update, commit)

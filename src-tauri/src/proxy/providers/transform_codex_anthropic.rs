@@ -229,6 +229,8 @@ pub fn responses_request_to_anthropic(
     body: Value,
     default_max_tokens: u64,
 ) -> Result<Value, ProxyError> {
+    let mut body = body;
+    super::codex::sync_codex_configuration_update_effort(&mut body);
     let mut result = json!({});
     let tool_context = build_codex_tool_context_from_request(&body);
     let model = body

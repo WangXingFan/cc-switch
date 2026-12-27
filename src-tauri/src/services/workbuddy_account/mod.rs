@@ -1550,3 +1550,7 @@ fn is_workbuddy_process_for(line: &str, edition: WorkBuddyEdition) -> bool {
 #[cfg(test)]
 fn is_workbuddy_process(line: &str) -> bool {
     is_workbuddy_process_for(line, WorkBuddyEdition::Cn)
+}
+
+#[cfg(test)]
+mod tests;

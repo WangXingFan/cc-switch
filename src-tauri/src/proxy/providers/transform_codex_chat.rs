@@ -277,6 +277,8 @@ pub fn responses_to_chat_completions_with_reasoning(
     body: Value,
     reasoning_config: Option<&CodexChatReasoningConfig>,
 ) -> Result<Value, ProxyError> {
+    let mut body = body;
+    super::codex::sync_codex_configuration_update_effort(&mut body);
     let mut result = json!({});
     let tool_context = build_codex_tool_context_from_request(&body);
     let model = body.get("model").and_then(Value::as_str).unwrap_or("");

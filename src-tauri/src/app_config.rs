@@ -203,8 +203,6 @@ impl SkillApps {
     pub fn only(app: &AppType) -> Self {
         let mut apps = Self::default();
         apps.set_enabled_for(app, true);
-        if self.dsh { apps.push(AppType::Dsh); }
-        if self.workbuddy { apps.push(AppType::WorkBuddy); }
         apps
     }
 
@@ -219,8 +217,6 @@ impl SkillApps {
                 apps.set_enabled_for(&app, true);
             }
         }
-        if self.dsh { apps.push(AppType::Dsh); }
-        if self.workbuddy { apps.push(AppType::WorkBuddy); }
         apps
     }
 }

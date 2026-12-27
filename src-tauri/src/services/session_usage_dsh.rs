@@ -368,7 +368,7 @@ fn sync_file(
                 request.reasoning_effort,
             ],
         )?;
-        Database::apply_session_peak_pricing(&tx, &request.request_id, priced_as, None, None)?;
+
         result.imported += 1;
     }
     update_dsh_sync_state(&tx, key, modified, size, next_offset, &parser_state)?;
