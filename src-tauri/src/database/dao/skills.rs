@@ -23,7 +23,8 @@ impl Database {
             .prepare(
                 "SELECT id, name, description, directory, repo_owner, repo_name, repo_branch,
                         readme_url, enabled_claude, enabled_codex, enabled_gemini, enabled_grokbuild,
-                        enabled_opencode, enabled_hermes, installed_at, content_hash, updated_at, enabled_agy
+                        enabled_opencode, enabled_hermes, installed_at, content_hash, updated_at,
+                        repo_host, enabled_agy
                  FROM skills ORDER BY name ASC",
             )
             .map_err(|e| AppError::Database(e.to_string()))?;
@@ -35,6 +36,7 @@ impl Database {
                     name: row.get(1)?,
                     description: row.get(2)?,
                     directory: row.get(3)?,
+                    repo_host: row.get(17)?,
                     repo_owner: row.get(4)?,
                     repo_name: row.get(5)?,
                     repo_branch: row.get(6)?,
@@ -47,7 +49,7 @@ impl Database {
                         opencode: row.get(12)?,
                         hermes: row.get(13)?,
                         pi: false,
-                        agy: row.get(17)?,
+                        agy: row.get(18)?,
                     },
                     installed_at: row.get(14)?,
                     content_hash: row.get(15)?,
@@ -71,7 +73,8 @@ impl Database {
             .prepare(
                 "SELECT id, name, description, directory, repo_owner, repo_name, repo_branch,
                         readme_url, enabled_claude, enabled_codex, enabled_gemini, enabled_grokbuild,
-                        enabled_opencode, enabled_hermes, installed_at, content_hash, updated_at, enabled_agy
+                        enabled_opencode, enabled_hermes, installed_at, content_hash, updated_at,
+                        repo_host, enabled_agy
                  FROM skills WHERE id = ?1",
             )
             .map_err(|e| AppError::Database(e.to_string()))?;
@@ -82,6 +85,7 @@ impl Database {
                 name: row.get(1)?,
                 description: row.get(2)?,
                 directory: row.get(3)?,
+                repo_host: row.get(17)?,
                 repo_owner: row.get(4)?,
                 repo_name: row.get(5)?,
                 repo_branch: row.get(6)?,
@@ -94,7 +98,7 @@ impl Database {
                     opencode: row.get(12)?,
                     hermes: row.get(13)?,
                     pi: false,
-                    agy: row.get(17)?,
+                    agy: row.get(18)?,
                 },
                 installed_at: row.get(14)?,
                 content_hash: row.get(15)?,
@@ -116,8 +120,8 @@ impl Database {
             "INSERT OR REPLACE INTO skills
              (id, name, description, directory, repo_owner, repo_name, repo_branch,
               readme_url, enabled_claude, enabled_codex, enabled_gemini, enabled_grokbuild, enabled_opencode, enabled_hermes,
-              installed_at, content_hash, updated_at, enabled_agy)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
+              installed_at, content_hash, updated_at, repo_host, enabled_agy)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
             params![
                 skill.id,
                 skill.name,
@@ -136,6 +140,7 @@ impl Database {
                 skill.installed_at,
                 skill.content_hash,
                 skill.updated_at,
+                skill.repo_host,
                 skill.apps.agy,
             ],
         )
@@ -162,8 +167,8 @@ impl Database {
                      readme_url = ?7,
                      installed_at = ?8,
                      content_hash = ?9,
-                     updated_at = ?10
-                 WHERE id = ?11 AND installed_at = ?12",
+                     updated_at = ?10, repo_host = ?11
+                 WHERE id = ?12 AND installed_at = ?13",
                 params![
                     skill.name,
                     skill.description,
@@ -175,6 +180,7 @@ impl Database {
                     skill.installed_at,
                     skill.content_hash,
                     skill.updated_at,
+                    skill.repo_host,
                     skill.id,
                     skill.installed_at,
                 ],
@@ -236,13 +242,14 @@ impl Database {
         let conn = lock_conn!(self.conn);
         let mut stmt = conn
             .prepare(
-                "SELECT owner, name, branch, enabled FROM skill_repos ORDER BY owner ASC, name ASC",
+                "SELECT owner, name, branch, enabled, host FROM skill_repos ORDER BY owner ASC, name ASC",
             )
             .map_err(|e| AppError::Database(e.to_string()))?;
 
         let repo_iter = stmt
             .query_map([], |row| {
                 Ok(SkillRepo {
+                    host: row.get(4)?,
                     owner: row.get(0)?,
                     name: row.get(1)?,
                     branch: row.get(2)?,
@@ -261,12 +268,39 @@ impl Database {
     /// 保存 Skill 仓库
     pub fn save_skill_repo(&self, repo: &SkillRepo) -> Result<(), AppError> {
         let conn = lock_conn!(self.conn);
-        conn.execute(
-            "INSERT OR REPLACE INTO skill_repos (owner, name, branch, enabled) VALUES (?1, ?2, ?3, ?4)",
-            params![repo.owner, repo.name, repo.branch, repo.enabled],
+        let saved = conn.execute(
+            "INSERT INTO skill_repos (owner, name, branch, enabled, host) VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(owner, name) DO UPDATE SET branch = excluded.branch, enabled = excluded.enabled
+             WHERE skill_repos.host = excluded.host COLLATE NOCASE",
+            params![repo.owner, repo.name, repo.branch, repo.enabled, repo.host],
         )
         .map_err(|e| AppError::Database(e.to_string()))?;
+        if saved == 0 {
+            return Err(AppError::Message(format!(
+                "Skill repository {}/{} already exists on another host",
+                repo.owner, repo.name
+            )));
+        }
         Ok(())
+    }
+
+    /// 当仓库配置分支仍为发现启动时的哨兵值（空串或 HEAD）且同主机/仍启用时，回写解析出的真实分支。
+    pub fn update_skill_repo_branch(
+        &self,
+        host: &str,
+        owner: &str,
+        name: &str,
+        expected_branch: &str,
+        resolved_branch: &str,
+    ) -> Result<bool, AppError> {
+        let conn = lock_conn!(self.conn);
+        let affected = conn
+            .execute(
+                "UPDATE skill_repos SET branch = ?1 WHERE host = ?2 AND owner = ?3 AND name = ?4 AND branch = ?5 AND enabled = 1",
+                params![resolved_branch, host, owner, name, expected_branch],
+            )
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        Ok(affected > 0)
     }
 
     /// 删除 Skill 仓库
@@ -319,6 +353,7 @@ mod tests {
             name: name.to_string(),
             description: Some(format!("{name} description")),
             directory: format!("{name}-directory"),
+            repo_host: None,
             repo_owner: Some("owner".to_string()),
             repo_name: Some("repo".to_string()),
             repo_branch: Some("main".to_string()),
@@ -328,6 +363,50 @@ mod tests {
             content_hash: Some(format!("{name}-hash")),
             updated_at: 2,
         }
+    }
+
+    #[test]
+    fn repo_and_skill_hosts_round_trip() {
+        let db = Database::memory().expect("memory db");
+
+        db.save_skill_repo(&SkillRepo {
+            host: "gitlab.example.com:8443".to_string(),
+            owner: "group/subgroup".to_string(),
+            name: "skills".to_string(),
+            branch: "main".to_string(),
+            enabled: true,
+        })
+        .expect("save gitlab repo");
+        let repos = db.get_skill_repos().expect("get repos");
+        assert_eq!(repos.len(), 1);
+        assert_eq!(repos[0].host, "gitlab.example.com:8443");
+        assert_eq!(repos[0].owner, "group/subgroup");
+
+        let mut alias = repos[0].clone();
+        alias.host = "gitea.example.com".into();
+        assert!(db.save_skill_repo(&alias).is_err());
+        assert_eq!(db.get_skill_repos().unwrap()[0].host, repos[0].host);
+
+        let mut gitlab_skill = skill("group/subgroup/skills:demo", "demo", SkillApps::default());
+        gitlab_skill.repo_host = Some("gitlab.example.com:8443".to_string());
+        db.save_skill(&gitlab_skill).expect("save gitlab skill");
+        db.save_skill(&skill("owner/repo:plain", "plain", SkillApps::default()))
+            .expect("save github skill");
+
+        let stored = db.get_all_installed_skills().expect("get skills");
+        assert_eq!(
+            stored[&gitlab_skill.id].repo_host.as_deref(),
+            Some("gitlab.example.com:8443")
+        );
+        assert_eq!(stored["owner/repo:plain"].repo_host, None);
+        assert_eq!(
+            db.get_installed_skill(&gitlab_skill.id)
+                .expect("get skill")
+                .expect("skill exists")
+                .repo_host
+                .as_deref(),
+            Some("gitlab.example.com:8443")
+        );
     }
 
     #[test]

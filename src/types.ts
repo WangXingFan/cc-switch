@@ -282,7 +282,12 @@ export type ClaudeApiFormat =
 // - "openai_responses": OpenAI Responses API 格式，直接透传
 // - "openai_chat": OpenAI Chat Completions 格式，需要本地路由转换
 // - "anthropic": native Anthropic Messages format, needs local routing to convert to Responses
-export type CodexApiFormat = "openai_responses" | "openai_chat" | "anthropic";
+// - "gemini_native": Gemini Native generateContent format, needs local routing to convert to Responses
+export type CodexApiFormat =
+  | "openai_responses"
+  | "openai_chat"
+  | "anthropic"
+  | "gemini_native";
 
 // Codex 用工具的方式（目录行的 `tool_mode`）：直接调用每个工具，或只给一个 exec 工具、
 // 由模型写代码调用其余工具。不选就跟随生成目录的默认值。
@@ -441,6 +446,9 @@ export interface FetchedExchangeRates {
 // 存储在本地 ~/.cc-switch/settings.json，不随数据库同步
 export interface Settings {
   officialQuotaManualOnly?: boolean;
+  privacyFilter?: { enabled: boolean; filterToolResults: boolean };
+  quotaPaceDisplay?: "all" | "main" | "tray" | "off";
+  trayStyle?: "menu" | "panel";
   usageDisplay?: UsageDisplaySettings;
   sessionContentSearchEnabled?: boolean;
   // ===== 设备级 UI 设置 =====
@@ -1008,6 +1016,8 @@ export interface OpenClawModel {
   contextWindow?: number;
   maxTokens?: number; // 最大输出 token 数
   compat?: {
+    supportsReasoningEffort?: boolean;
+    supportedReasoningEfforts?: string[];
     maxTokensField?: string; // 最大输出 token 请求字段名（如 "max_tokens"）
   };
 }
@@ -1021,6 +1031,7 @@ export interface OpenClawDefaultModel {
 // OpenClaw 模型目录条目（agents.defaults.models 中的值）
 export interface OpenClawModelCatalogEntry {
   alias?: string;
+  params?: Record<string, unknown>;
 }
 
 export interface OpenClawHealthWarning {

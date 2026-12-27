@@ -23,6 +23,7 @@ export interface CodingPlanProviderEntry {
     | "minimax"
     | "zenmux"
     | "volcengine"
+    | "openkodo"
     | "opencode_go";
   /** UsageScriptModal 下拉显示用 */
   label: string;
@@ -79,6 +80,13 @@ export const CODING_PLAN_PROVIDERS: readonly CodingPlanProviderEntry[] = [
     id: "opencode_go",
     label: "OpenCode Go",
     pattern: /opencode\.ai\/zen\/go/i,
+  },
+  {
+    // OpenKodo（GET https://api.openkodo.ai/api/plugin/usage，Bearer 推理 Key）。
+    // 旧域名 api.openkodo.dev 仍在服务，同一套账号。
+    id: "openkodo",
+    label: "OpenKodo",
+    pattern: /^https:\/\/api\.openkodo\.(?:ai|dev)(?=[:/?#]|$)/i,
   },
 ] as const;
 

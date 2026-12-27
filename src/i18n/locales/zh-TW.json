@@ -171,7 +171,10 @@
         "oauthHint": "Google 官方使用 OAuth 個人驗證，無需填寫 API Key。首次使用時會自動開啟瀏覽器進行登入。",
         "apiKeyPlaceholder": "請輸入 Gemini API Key"
       },
-      "agy": {},
+      "agy": {
+        "limitsHelp": "agy 只認得 Gemini、GPT、Claude 系列的上下文，其他模型（如 DeepSeek、Kimi、Qwen）必須填上下文視窗，否則一對話就報錯；只填上下文時輸出只有 4096 tokens。填輸出上限要同時填上下文視窗，上下文至少是輸出的 2 倍。從清單選模型時會自動補上已知的值。",
+        "imageInputHelp": "agy 只讓模型 ID 裡含 gemini、claude、gpt 的模型讀圖片，其餘模型讀圖會報「目前模型不支援」。上游模型能看圖就打開它；從列表選模型時，已知能看圖的會自動打開。"
+      },
       "managedAccount": {},
       "claudeAccount": {
         "plan": {}
@@ -304,7 +307,8 @@
     "officialBlockedByProxy": "本地路由模式下不能切換至官方供應商，使用路由存取官方 API 可能導致帳號被封鎖",
     "proxyOfficialWarning": "目前供應商 {{name}} 是官方供應商，建議切換至第三方供應商後再使用本地路由",
     "proxyReasonClaudeDesktop": "使用 Claude Desktop 本機路由模式",
-    "codexHistorySplit": {}
+    "codexHistorySplit": {},
+    "proxyReasonGeminiNative": "使用 Gemini Native API 格式"
   },
   "confirm": {
     "deleteProvider": "刪除供應商",
@@ -347,7 +351,38 @@
   },
   "settings": {
     "title": "設定",
-    "general": "通用",
+    "general": {
+      "appearance": "外觀",
+      "quotaDisplay": "額度顯示",
+      "quotaDisplayLeft": "剩餘",
+      "quotaDisplayUsed": "已用",
+      "density": "介面密度",
+      "densityHelp": "舒適的字級更大、控制項更高；緊湊維持原來的尺寸。",
+      "densityComfortable": "舒適",
+      "densityCompact": "緊湊",
+      "zoom": "介面縮放",
+      "zoomHelp": "也可以按 {{shortcut}} + / {{shortcut}} − 調整，{{shortcut}} 0 復原。",
+      "quotaDisplayHelp": "供應商卡片、授權中心和系統匣裡，各檔額度寫還剩多少還是已經用了多少。餘額和 Credits 始終寫剩下的。",
+      "quotaPaceDisplay": "額度消耗節奏",
+      "quotaPaceDisplayAll": "全部顯示",
+      "quotaPaceDisplayTray": "僅系統匣",
+      "quotaPaceDisplayMain": "僅主介面",
+      "quotaPaceDisplayOff": "關閉",
+      "quotaPaceDisplayHelp": "控制依週期時間推算的消耗快慢標籤（寬裕/正常/偏快/極快）和進度條時間基準線顯示在哪些地方。",
+      "sidebarAndHeader": "側欄與頁首",
+      "visibleApps": "在側欄顯示哪些應用",
+      "goToApps": "前往「應用」",
+      "updates": "各應用的新版本",
+      "checkToolUpdates": "啟動時檢查各應用的新版本",
+      "checkToolUpdatesHelp": "開啟後，每次啟動 CC Switch 會查一次已安裝的命令列應用有沒有新版本，查到了就在側欄「應用」上顯示一個圓點。不會自動升級。",
+      "windowAndTerminal": "視窗與終端機",
+      "trayStyle": "系統匣樣式",
+      "trayStylePanel": "面板",
+      "trayStyleMenu": "選單",
+      "trayStyleHelp": "左鍵可開啟快捷面板或系統選單，右鍵一律顯示系統選單。",
+      "minimizeToTrayHelp": "開啟時，點關閉按鈕只隱藏視窗，CC Switch 留在系統匣裡繼續執行（輕量模式在系統匣選單裡）；關閉時點關閉按鈕直接結束。",
+      "terminalHelp": "點供應商卡片上的「開啟終端機」時用哪個終端機。選的終端機無法使用時，改用系統預設終端機。"
+    },
     "tabGeneral": "通用",
     "tabAuth": "驗證",
     "tabAdvanced": "進階",
@@ -451,7 +486,13 @@
           "trace": "全部日誌，最詳細"
         }
       },
-      "privacyFilter": {}
+      "privacyFilter": {
+        "title": "隱私過濾器",
+        "description": "開啟後，代理轉發請求前會把使用者輸入和系統提示中的個人資訊（電子郵件、手機號碼、身分證、銀行卡、IP）和金鑰（API Key、Token、密碼、私鑰等）替換為 [電子郵件]、[金鑰] 等佔位符；關閉後請求原樣轉發。佔位符跟隨介面語言。本機規則比對，替換不可逆，作用於路由模式；直連模式下請求不經過 CC Switch，不會被過濾。模型回覆、思考區塊、工具呼叫參數和圖片不受影響；工具結果預設不處理，可用下方子開關開啟。迴環位址（如 127.0.0.1）不算 IP。移植自 packyme/privacy-filter。",
+        "enabled": "啟用隱私過濾",
+        "filterToolResults": "同時過濾工具結果",
+        "filterToolResultsDescription": "檔案內容、命令輸出等工具結果也會被替換。模型只能看到佔位符：Edit / apply_patch 可能因對不上原文而失敗，整檔重寫時佔位符可能被寫回你的真實檔案。請確認能接受後再開啟。"
+      }
     },
     "language": "介面語言",
     "languageHint": "切換後立即預覽介面語言，儲存後永久生效。",
@@ -1574,7 +1615,8 @@
       "xycai": "XycAi 企業級 Token 工廠：200+ 全球模型一鍵接入，SLA 自動賠付，異常快取 100% 退還！",
       "9527code": "9527 CODE 是企業級滿血 AI 中轉平台，為 Claude Code、Codex 等主流模型提供高速穩定的中轉服務。持續營運一年，服務穩定性達 99.9%，提供 7×24 小時人工技術支援。新人福利聯絡客服贈送體驗額度，推薦返現無上限！",
       "soleapi": "SoleAPI 是面向開發者與企業的 AI 模型閘道，一個 API Key 直達 Claude、GPT、Gemini 等 30+ 主流模型，原生相容 OpenAI 與 Anthropic 協定，智慧選路毫秒級故障切換，可用性 99.99%，7×24 技術支援。透過專屬連結註冊即送體驗額度，邀請好友儲值持續返現！",
-      "fluxa": "FluxA 與百度智能雲聯合推出 AgenticPlan，讓 AI Agent 能自主購買、管理和使用模型、API 與工具。內含百度千帆 TokenPlan，低至 6 折，可使用 DeepSeek V4、GLM 5.2、Kimi 等旗艦模型，並獲贈 FluxA AgentMarket API 呼叫額度，解鎖搜尋、資料抓取、社群媒體、金融、加密、生圖、影片等 1000+ 付費 API。"
+      "fluxa": "FluxA 與百度智能雲聯合推出 AgenticPlan，讓 AI Agent 能自主購買、管理和使用模型、API 與工具。內含百度千帆 TokenPlan，低至 6 折，可使用 DeepSeek V4、GLM 5.2、Kimi 等旗艦模型，並獲贈 FluxA AgentMarket API 呼叫額度，解鎖搜尋、資料抓取、社群媒體、金融、加密、生圖、影片等 1000+ 付費 API。",
+      "modelgo": "ModelGo 是一站式 AI 模型聚合平台，一個 API Key 即可呼叫 Claude、GPT、Gemini、DeepSeek 等熱門模型，相容 OpenAI 和 Anthropic 協定，呼叫費用逐筆可查。透過此連結註冊即享 5 折 DeepSeek V4.1 Flash 1214 最新版，首次儲值最高還可享 25 美元獎勵！"
     },
     "presets": {
       "ucloud": "優雲智算",
@@ -1699,7 +1741,16 @@
     "upstreamStreamModeAuto": "不改（預設）",
     "upstreamStreamModeStream": "改成串流（上游只接受串流時用）",
     "upstreamStreamModeNonStream": "改成非串流（上游串流出錯時用）",
-    "upstreamStreamModeHelp": "只改 CC Switch 發給這家供應商的請求，用戶端收到的格式不變。改成非串流後，要等整段回答生成完才開始顯示，回答很長時可能逾時。"
+    "upstreamStreamModeHelp": "只改 CC Switch 發給這家供應商的請求，用戶端收到的格式不變。改成非串流後，要等整段回答生成完才開始顯示，回答很長時可能逾時。",
+    "modelMetadataSourceBoth": "預設和 {{source}}",
+    "tokenLimits": {
+      "contextWindow": "上下文視窗",
+      "maxOutputTokens": "最大輸出 Token",
+      "contextPlaceholder": "例如 128000",
+      "outputPlaceholder": "例如 32000"
+    },
+    "uniqueModelId": "模型 ID 不可空白或重複",
+    "invalidToml": "config.toml 格式錯誤，請檢查編輯器提示"
   },
   "copilot": {
     "authSection": "GitHub Copilot 驗證",
@@ -1739,7 +1790,9 @@
     "deploymentGitHubCom": "GitHub.com",
     "deploymentEnterprise": "GitHub Enterprise Server",
     "enterpriseDomainPlaceholder": "例如：company.ghe.com",
-    "form": {},
+    "form": {
+      "tokenLimitTooLarge": "不能超過 {{max}}"
+    },
     "quota": {}
   },
   "codexOauth": {
@@ -1973,7 +2026,8 @@
     "catalogToolModeHint": "Codex 怎麼把工具交給這個模型。預設：GPT 模型跟隨 Codex 自帶的設定，其他模型直接呼叫。直接呼叫：每個工具單獨發給上游；上游不認得 Code Mode 的 exec 工具時選它。Code Mode：只發 exec 等少數幾個工具，其餘工具由模型寫程式碼呼叫；MCP 工具太多、超過上游的數量上限時選它。Code Mode 要求上游支援自訂（custom）工具，DeepSeek、xAI 的官方介面不支援。聚合模式下也生效。改完需要重新啟動 Codex，並開新對話。",
     "toolModeDefault": "預設",
     "toolModeDirect": "直接呼叫",
-    "toolModeCode": "Code Mode"
+    "toolModeCode": "Code Mode",
+    "upstreamFormatGeminiNative": "Gemini Native（需轉換）"
   },
   "geminiConfig": {
     "envFile": "環境變數 (.env)",
@@ -2216,13 +2270,13 @@
     "editPricing": "編輯定價",
     "pricingAdded": "定價已新增",
     "pricingUpdated": "定價已更新",
-    "importFromModelsDev": "從 models.dev 匯入",
-    "modelsDevHint": "無需手動填寫，可從 models.dev 選擇模型定價",
-    "modelsDevPickerTitle": "從 models.dev 匯入定價",
+    "importFromModelsDev": "從 {{source}} 匯入",
+    "modelsDevHint": "無需手動填寫，可從 {{source}} 選擇模型定價",
+    "modelsDevPickerTitle": "從 {{source}} 匯入定價",
     "modelsDevPickerDesc": "選擇要匯入的模型（價格單位：USD / 百萬 tokens），每次匯入一個",
     "modelsDevSearchPlaceholder": "搜尋模型或供應商（全量搜尋）...",
     "modelsDevAllProviders": "全部供應商",
-    "modelsDevLoadError": "載入 models.dev 資料失敗",
+    "modelsDevLoadError": "載入 {{source}} 資料失敗",
     "modelsDevRetry": "重試",
     "modelsDevImportButton": "匯入",
     "modelsDevImporting": "匯入中...",
@@ -2231,12 +2285,12 @@
     "modelsDevTruncated": "僅顯示前 {{shown}} 條，共 {{total}} 條結果，請縮小搜尋範圍",
     "modelsDevDefaultHint": "預設展示最新發布的 {{shown}} 個模型（共 {{total}} 個），輸入關鍵字可全量搜尋",
     "modelsDevAutoSync": {
-      "title": "自動同步 models.dev 定價",
+      "title": "自動同步 {{source}} 定價",
       "description": "開啟後，CC Switch 會在啟動時定期擷取所選模型的最新價格，並儲存到本機定價檔案。",
       "enabled": "已開啟",
       "disabled": "已關閉",
       "enableConfirmTitle": "開啟自動同步定價？",
-      "enableConfirmMessage": "開啟後，CC Switch 會在啟動時定期從 models.dev 更新所選模型的價格（最多每 6 小時一次）。相同模型 ID 的軟體內建價格和手動設定價格都會被覆寫。",
+      "enableConfirmMessage": "開啟後，CC Switch 會在啟動時定期從 {{source}} 更新所選模型的價格（最多每 6 小時一次）。相同模型 ID 的軟體內建價格和手動設定價格都會被覆寫。",
       "enableConfirmAction": "開啟自動同步",
       "configure": "選擇模型",
       "configureTitle": "選擇自動同步定價的模型",
@@ -2447,8 +2501,8 @@
       "configurePricing": "設定模型定價"
     },
     "pricing": {
-      "modelsDevTitle": "models.dev 同步 · {{status}}",
-      "modelsDevHelpTitle": "models.dev 同步怎麼運作",
+      "modelsDevTitle": "{{source}} 同步 · {{status}}",
+      "modelsDevHelpTitle": "{{source}} 同步怎麼運作",
       "modelsDevHelp": "啟動時擷取所選模型的最新價格，最多每 6 小時一次；可以自動包含常用模型。",
       "lastSync": "上次同步 {{time}}",
       "commonIncluded": "含常用模型",
@@ -2467,15 +2521,22 @@
       "unit": "USD / 每百萬 Tokens",
       "editAria": "編輯 {{name}} 的定價",
       "deleteAria": "刪除 {{name}} 的定價",
-      "cacheWrite": "快取寫入"
+      "cacheWrite": "快取寫入",
+      "sourceLabel": "定價資料來源",
+      "modelInfoAttribution": "資料來自 ModelInfo（modelinfo.dev），以 CC BY 4.0 授權發布。"
     },
     "prevMonth": "上個月",
     "nextMonth": "下個月",
     "settings": {
       "title": "用量設定",
-      "pricingSummary": "依模型設定每百萬 Tokens 的價格，可從 models.dev 同步",
+      "pricingSummary": "依模型設定每百萬 Tokens 的價格，可從 models.dev / modelinfo.dev 同步",
       "managePricing": "管理定價…"
-    }
+    },
+    "reasoningEffort": "思考強度",
+    "fastMode": "Fast 模式",
+    "longContext": "長上下文",
+    "longContextRate": "輸入、快取 ×2，輸出 ×1.5",
+    "longContextHint": "這次請求的輸入（含快取）超過 272K token，按長上下文價計費"
   },
   "usageScript": {
     "title": "設定用量查詢",
@@ -3153,7 +3214,7 @@
       "allBranchesFailed": "所有分支下載失敗，嘗試了：{{branches}}",
       "httpError": "HTTP 錯誤 {{status}}",
       "http403": "GitHub 存取受限，可能是請求頻率過高",
-      "http404": "儲存庫或分支不存在，請檢查位址",
+      "http404": "儲存庫或分支不存在，請檢查位址；私有儲存庫需要先在「管理技能儲存庫」中設定存取權杖",
       "http429": "請求過於頻繁，請等待後重試",
       "parseMetadataFailed": "解析技能中繼資料失敗",
       "getHomeDirFailed": "無法取得使用者主目錄",
@@ -3170,13 +3231,20 @@
         "checkPermission": "請檢查目錄權限",
         "uninstallFirst": "請先解除安裝已安裝的同名技能",
         "checkZipContent": "請確認 ZIP 檔案包含有效的技能目錄（含 SKILL.md 檔案）"
-      }
+      },
+      "http401Token": "存取權杖無效或已過期，請在「管理技能儲存庫」中重新設定",
+      "http403Token": "存取權杖沒有讀取這個儲存庫的權限，或請求過於頻繁",
+      "http404Token": "儲存庫或分支不存在，或存取權杖無權讀取這個儲存庫",
+      "httpAuthRequired": "這個站點需要登入才能讀取，請在「管理技能儲存庫」中為它設定存取權杖",
+      "invalidTokenHost": "站點無效：{{host}}。只填主機名稱，例如 gitlab.example.com",
+      "invalidRepoToken": "權杖格式不正確：只能包含字母、數字和 - _ . ~ + / =，最長 {{limit}} 個字元",
+      "repoTokenStorageFailed": "無法讀寫 {{host}} 的存取權杖，請檢查系統的憑證儲存區是否可用"
     },
     "repo": {
       "title": "管理技能儲存庫",
-      "description": "新增或刪除 GitHub 技能儲存庫來源",
+      "description": "新增或刪除 GitHub / GitLab / Gitea 技能儲存庫來源",
       "url": "儲存庫 URL",
-      "urlPlaceholder": "owner/name 或 https://github.com/owner/name",
+      "urlPlaceholder": "owner/name、https://github.com/owner/name 或 https://gitlab.com/group/project",
       "branch": "分支",
       "branchPlaceholder": "main",
       "path": "技能路徑",
@@ -3190,7 +3258,21 @@
       "removeSuccess": "儲存庫 {{owner}}/{{name}} 已刪除",
       "removeFailed": "刪除失敗",
       "skillCount": "識別到 {{count}} 個技能",
-      "token": {}
+      "token": {
+        "title": "存取權杖",
+        "description": "讀取私有儲存庫時使用。權杖按站點儲存在系統的憑證儲存區中（macOS 鑰匙圈、Windows 認證管理員），不隨雲端同步，只需要唯讀權限。",
+        "descriptionFile": "讀取私有儲存庫時使用。權杖按站點儲存在本機僅自己可讀的檔案中，不隨雲端同步，只需要唯讀權限。",
+        "host": "站點",
+        "hostPlaceholder": "github.com 或 gitlab.example.com",
+        "value": "權杖",
+        "valuePlaceholder": "貼上存取權杖",
+        "save": "儲存權杖",
+        "empty": "尚未設定存取權杖",
+        "removeAria": "刪除 {{host}} 的存取權杖",
+        "missingFields": "請填寫站點和權杖"
+      },
+      "hostConflict": "{{host}} 上已有相同路徑的儲存庫。請先移除原儲存庫，再更換主機。",
+      "httpsOnly": "GitLab / Gitea 儲存庫僅支援 https 位址"
     },
     "search": "搜尋技能",
     "searchPlaceholder": "搜尋技能名稱或儲存庫名稱...",
@@ -4031,7 +4113,9 @@
   },
   "backgroundTask": {
     "updateCheckFailed": {},
-    "modelsDevSyncFailed": {}
+    "modelsDevSyncFailed": {
+      "description": "CC Switch 會定期從 {{source}} 取得模型價格，用來計算用量費用，這次沒有成功：{{detail}}。不影響其他功能。"
+    }
   },
   "appsPage": {
     "installHint": {}
@@ -4072,7 +4156,9 @@
       "targetRoomy": "寬裕 · {{target}}%",
       "targetNormal": "正常 · {{target}}%",
       "targetAhead": "偏快 · {{target}}%",
-      "targetFast": "極快 · {{target}}%"
+      "targetFast": "極快 · {{target}}%",
+      "notStarted": "週期尚未開始，額度未使用",
+      "runsOutIn": "約 {{time}} 用完"
     }
   },
   "appMatrix": {
@@ -4120,7 +4206,9 @@
     "toast": {},
     "installTo": {},
     "discover": {},
-    "repos": {},
+    "repos": {
+      "openAria": "在瀏覽器開啟 {{repo}}"
+    },
     "import": {},
     "restore": {},
     "repoFail": {}
@@ -4174,5 +4262,19 @@
   "qoder": {
     "empty": {},
     "official": {}
+  },
+  "tray": {
+    "week": "近 7 天",
+    "search": "搜尋供應商"
+  },
+  "toolCopies": {
+    "title": "管理安裝版本",
+    "hint": "僅變更 CC Switch 的偏好，不修改系統 PATH。只可解除安裝位置明確的 npm 副本。",
+    "reset": "跟隨 PATH",
+    "select": "優先使用",
+    "update": "升級",
+    "remove": "解除安裝",
+    "install": "預設安裝",
+    "npm": "透過 npm 安裝"
   }
 }

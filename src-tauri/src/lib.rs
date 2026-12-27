@@ -44,8 +44,11 @@ mod test_support;
 #[cfg(test)]
 mod agy_smoke_tests;
 mod sync_utils;
+#[cfg(test)]
+mod test_support;
 
 mod tray;
+mod tray_panel;
 mod usage_events;
 mod usage_script;
 
@@ -390,6 +393,8 @@ async fn update_tray_menu(
     match tray::create_tray_menu(&app, state.inner()) {
         Ok(new_menu) => {
             if let Some(tray) = app.tray_by_id(tray::TRAY_ID) {
+                tray.set_show_menu_on_left_click(!tray_panel::enabled())
+                    .map_err(|e| e.to_string())?;
                 tray.set_menu(Some(new_menu))
                     .map_err(|e| format!("更新托盘菜单失败: {e}"))?;
                 return Ok(true);
@@ -492,6 +497,7 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         // 拦截窗口关闭：根据设置决定是否最小化到托盘
         .on_window_event(|window, event| {
+            if window.label() != "main" {return;}
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 // 数据库版本过新的恢复模式下没有托盘可唤回，关闭即退出，避免应用隐身后台
                 let in_db_recovery = crate::init_status::get_init_error()
@@ -1168,12 +1174,24 @@ pub fn run() {
             log::info!("✓ Deep-link URL handler registered");
 
             // 创建动态托盘菜单
+            if crate::settings::get_settings().privacy_filter.enabled {
+                tauri::async_runtime::spawn_blocking(crate::proxy::privacy_filter::warm_up);
+            }
             let menu = tray::create_tray_menu(app.handle(), &app_state)?;
 
             // 构建托盘
             let mut tray_builder = TrayIconBuilder::with_id(tray::TRAY_ID)
                 .tooltip("CC Switch") // 鼠标悬停提示
-                .on_tray_icon_event(|tray, event| match event {
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {button: tauri::tray::MouseButton::Left,
+                        button_state: tauri::tray::MouseButtonState::Up, position, ..} = &event {
+                        if tray_panel::enabled() {
+                            if let Err(error) = tray_panel::show(tray.app_handle(), position.x, position.y) {
+                                log::error!("Tray panel: {error}");
+                            }
+                        }
+                    }
+                    match event {
                     // 鼠标悬停/点击到托盘图标时，后台异步刷新用量缓存，
                     // 让用户下一次（或快速打开菜单的那一刻）看到较新的数字。
                     // refresh_all_usage_in_tray 内部有 10 秒防抖。
@@ -1184,12 +1202,13 @@ pub fn run() {
                         });
                     }
                     _ => log::debug!("unhandled event {event:?}"),
+                    }
                 })
                 .menu(&menu)
                 .on_menu_event(|app, event| {
                     tray::handle_tray_menu_event(app, &event.id.0);
                 })
-                .show_menu_on_left_click(true);
+                .show_menu_on_left_click(!tray_panel::enabled());
 
             // 使用平台对应的托盘图标（macOS 使用模板图标适配深浅色）
             #[cfg(target_os = "macos")]
@@ -1625,6 +1644,7 @@ pub fn run() {
             commands::import_from_deeplink,
             commands::import_from_deeplink_unified,
             update_tray_menu,
+            tray_panel::tray_panel_open_main,
             // Environment variable management
             commands::check_env_conflicts,
             commands::delete_env_vars,
@@ -1654,6 +1674,9 @@ pub fn run() {
             commands::get_skill_repos,
             commands::add_skill_repo,
             commands::remove_skill_repo,
+            commands::get_skill_repo_tokens,
+            commands::set_skill_repo_token,
+            commands::delete_skill_repo_token,
             commands::install_skills_from_zip,
             // Auto launch
             commands::set_auto_launch,
@@ -1709,7 +1732,7 @@ pub fn run() {
             commands::get_request_detail,
             commands::get_model_pricing,
             commands::update_model_pricing,
-            commands::update_model_pricing_batch,
+            commands::fetch_models_dev, commands::fetch_modelinfo_dev,
             commands::delete_model_pricing,
             commands::get_models_dev_sync_config,
             commands::save_models_dev_sync_config,
@@ -1742,6 +1765,7 @@ pub fn run() {
             commands::get_tool_versions,
             commands::run_tool_lifecycle_action,
             commands::probe_tool_installations,
+            commands::manage_tool_copy,
             // Provider terminal
             commands::open_provider_terminal,
             // Universal Provider management

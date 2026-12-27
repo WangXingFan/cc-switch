@@ -494,6 +494,7 @@ function ProviderFormFull({
   );
 
   // 软校验：收集"业务约束"类问题（空值/缺项），由用户决定是否仍要保存
+  const [saveErrors, setSaveErrors] = useState<string[]>([]);
   const [softIssues, setSoftIssues] = useState<string[] | null>(null);
   const [pendingFormValues, setPendingFormValues] =
     useState<ProviderFormData | null>(null);
@@ -670,17 +671,19 @@ function ProviderFormFull({
   const initialCodexApiFormat: CodexApiFormat =
     initialData?.meta?.apiFormat === "openai_chat"
       ? "openai_chat"
-      : initialData?.meta?.apiFormat === "anthropic"
-        ? "anthropic"
-        : initialData?.meta?.apiFormat === "openai_responses"
-          ? "openai_responses"
-          : (codexApiFormatFromWireApi(
-              extractCodexWireApi(
-                typeof initialData?.settingsConfig?.config === "string"
-                  ? initialData.settingsConfig.config
-                  : "",
-              ),
-            ) ?? "openai_responses");
+      : initialData?.meta?.apiFormat === "gemini_native"
+        ? "gemini_native"
+        : initialData?.meta?.apiFormat === "anthropic"
+          ? "anthropic"
+          : initialData?.meta?.apiFormat === "openai_responses"
+            ? "openai_responses"
+            : (codexApiFormatFromWireApi(
+                extractCodexWireApi(
+                  typeof initialData?.settingsConfig?.config === "string"
+                    ? initialData.settingsConfig.config
+                    : "",
+                ),
+              ) ?? "openai_responses");
 
   const [localCodexApiFormat, setLocalCodexApiFormat] =
     useState<CodexApiFormat>(initialCodexApiFormat);
@@ -707,8 +710,11 @@ function ProviderFormFull({
         : "",
     );
 
-  const { configError: codexConfigError, debouncedValidate } =
-    useCodexTomlValidation();
+  const {
+    configError: codexConfigError,
+    debouncedValidate,
+    validateToml,
+  } = useCodexTomlValidation();
 
   const handleCodexConfigChange = useCallback(
     (value: string) => {
@@ -1177,13 +1183,124 @@ function ProviderFormFull({
           localProxyBodyOverride,
         )
       : {};
-    if (overridesResult.error) {
-      toast.error(
+    const errors: string[] = [];
+    let firstField = "";
+    const fail = (field: string, message: string) => {
+      firstField ||= field;
+      errors.push(message);
+    };
+    const providerKey =
+      appId === "opencode" && !isAnyOmoCategory
+        ? opencodeForm.opencodeProviderKey
+        : appId === "openclaw"
+          ? openclawForm.openclawProviderKey
+          : appId === "hermes"
+            ? hermesForm.hermesProviderKey
+            : undefined;
+    if (providerKey !== undefined) {
+      const label = appId === "hermes" ? "hermes.form." : appId + ".";
+      const selector = "#" + appId + "-key";
+      if (!providerKey.trim()) fail(selector, t(label + "providerKeyRequired"));
+      else if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(providerKey))
+        fail(selector, t(label + "providerKeyInvalid"));
+      else if (isProviderKeyLockStateLoading)
+        fail(
+          selector,
+          t("providerForm.providerKeyStatusLoading", {
+            defaultValue: "正在加载供应商标识状态，请稍后再试",
+          }),
+        );
+      else if (
+        !isProviderKeyLocked &&
+        additiveExistingProviderKeys.includes(providerKey)
+      )
+        fail(selector, t(label + "providerKeyDuplicate"));
+    }
+    if (!values.name.trim()) {
+      const message = t("providerForm.fillSupplierName", {
+        defaultValue: "请填写供应商名称",
+      });
+      form.setError("name", { type: "required", message });
+      fail('input[name="name"]', message);
+    }
+    const rows =
+      appId === "openclaw"
+        ? openclawForm.openclawModels
+        : appId === "hermes"
+          ? hermesForm.hermesModels
+          : [];
+    const ids = new Set<string>();
+    rows.forEach((row, index) => {
+      const id = row.id.trim();
+      if (!id || ids.has(id))
+        fail(
+          '[data-model-index="' + index + '"]',
+          "#" + (index + 1) + " · " + t("providerForm.uniqueModelId"),
+        );
+      ids.add(id);
+    });
+    if (
+      appId === "opencode" &&
+      document.querySelector("#provider-form [data-invalid-model]")
+    ) {
+      fail("[data-invalid-model]", t("providerForm.uniqueModelId"));
+    }
+    if (appId === "codex" && !validateToml(codexConfig ?? "")) {
+      fail(".cm-content", t("providerForm.invalidToml"));
+    }
+    const validateObject = (raw: string, filename: string) => {
+      try {
+        const value: unknown = JSON.parse(raw);
+        if (value && typeof value === "object" && !Array.isArray(value)) return;
+      } catch {
+        /* reported with the file name below */
+      }
+      fail(
+        ".cm-content",
+        filename +
+          " · " +
+          t("common.invalidJson", { defaultValue: "JSON 格式错误" }),
+      );
+    };
+    if (
+      appId === "codex" &&
+      !isCodexOfficialManagedOauthBound &&
+      !wasCodexOfficialManagedOauthBound
+    )
+      validateObject(codexAuth, "auth.json");
+    if (appId === "gemini" && geminiConfig.trim())
+      validateObject(geminiConfig, "settings.json");
+    if (overridesResult.error)
+      fail(
+        ".cm-content",
         t("providerForm.localProxyRequestOverridesInvalid", {
-          defaultValue: `本地代理请求覆盖格式错误：${overridesResult.error}`,
+          defaultValue: "本地代理请求覆盖格式错误：{{error}}",
           error: overridesResult.error,
         }),
       );
+    const costMultiplier = pricingConfig.costMultiplier?.trim();
+    if (
+      pricingConfig.enabled &&
+      costMultiplier &&
+      !isNonNegativeDecimalString(costMultiplier)
+    ) {
+      fail(
+        "[aria-invalid=true]",
+        t("settings.globalProxy.defaultCostMultiplierInvalid", {
+          defaultValue: "成本倍率必须为非负数",
+        }),
+      );
+    }
+    setSaveErrors(errors);
+    if (errors.length) {
+      requestAnimationFrame(() => {
+        const container = document.getElementById("provider-form");
+        const invalid =
+          container?.querySelector<HTMLElement>(firstField) ??
+          container?.querySelector<HTMLElement>("[role=alert]");
+        invalid?.focus();
+        invalid?.scrollIntoView?.({ block: "center" });
+      });
       return;
     }
 
@@ -1203,114 +1320,22 @@ function ProviderFormFull({
       }
     }
 
-    // 供应商名空：A 类
-    if (!values.name.trim()) {
-      issues.push(
-        t("providerForm.fillSupplierName", {
-          defaultValue: "请填写供应商名称",
-        }),
-      );
-    }
-
-    const costMultiplier = pricingConfig.costMultiplier?.trim();
     if (
-      pricingConfig.enabled &&
-      costMultiplier &&
-      !isNonNegativeDecimalString(costMultiplier)
+      appId === "opencode" &&
+      !isAnyOmoCategory &&
+      !Object.keys(opencodeForm.opencodeModels).length
     ) {
-      toast.error(
-        t("settings.globalProxy.defaultCostMultiplierInvalid", {
-          defaultValue: "成本倍率必须为非负数",
+      issues.push(t("opencode.modelsRequired"));
+    }
+    if (
+      (appId === "openclaw" && !openclawForm.openclawBaseUrl.trim()) ||
+      (appId === "hermes" && !hermesForm.hermesBaseUrl.trim())
+    ) {
+      issues.push(
+        t("providerForm.endpointRequired", {
+          defaultValue: "非官方供应商请填写 API 端点",
         }),
       );
-      return;
-    }
-
-    // opencode / openclaw / hermes: providerKey 相关
-    // A 类（空）归到 issues；B 类（正则不合法 / 重复 / 状态加载中）仍硬拒绝
-    const keyPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-
-    if (appId === "opencode" && !isAnyOmoCategory) {
-      // providerKey 是 opencode / openclaw / hermes 的主键 ID，空或格式不合法
-      // 都属于完整性约束，保留硬拒绝（mutations 层也会 throw，软化只会让错误更晦涩）
-      if (!opencodeForm.opencodeProviderKey.trim()) {
-        toast.error(t("opencode.providerKeyRequired"));
-        return;
-      }
-      if (!keyPattern.test(opencodeForm.opencodeProviderKey)) {
-        toast.error(t("opencode.providerKeyInvalid"));
-        return;
-      }
-      if (isProviderKeyLockStateLoading) {
-        toast.error(
-          t("providerForm.providerKeyStatusLoading", {
-            defaultValue: "正在加载供应商标识状态，请稍后再试",
-          }),
-        );
-        return;
-      }
-      if (
-        !isProviderKeyLocked &&
-        additiveExistingProviderKeys.includes(opencodeForm.opencodeProviderKey)
-      ) {
-        toast.error(t("opencode.providerKeyDuplicate"));
-        return;
-      }
-      if (Object.keys(opencodeForm.opencodeModels).length === 0) {
-        issues.push(t("opencode.modelsRequired"));
-      }
-    }
-
-    if (appId === "openclaw") {
-      if (!openclawForm.openclawProviderKey.trim()) {
-        toast.error(t("openclaw.providerKeyRequired"));
-        return;
-      }
-      if (!keyPattern.test(openclawForm.openclawProviderKey)) {
-        toast.error(t("openclaw.providerKeyInvalid"));
-        return;
-      }
-      if (isProviderKeyLockStateLoading) {
-        toast.error(
-          t("providerForm.providerKeyStatusLoading", {
-            defaultValue: "正在加载供应商标识状态，请稍后再试",
-          }),
-        );
-        return;
-      }
-      if (
-        !isProviderKeyLocked &&
-        additiveExistingProviderKeys.includes(openclawForm.openclawProviderKey)
-      ) {
-        toast.error(t("openclaw.providerKeyDuplicate"));
-        return;
-      }
-    }
-
-    if (appId === "hermes") {
-      if (!hermesForm.hermesProviderKey.trim()) {
-        toast.error(t("hermes.form.providerKeyRequired"));
-        return;
-      }
-      if (!keyPattern.test(hermesForm.hermesProviderKey)) {
-        toast.error(t("hermes.form.providerKeyInvalid"));
-        return;
-      }
-      if (isProviderKeyLockStateLoading) {
-        toast.error(
-          t("providerForm.providerKeyStatusLoading", {
-            defaultValue: "正在加载供应商标识状态，请稍后再试",
-          }),
-        );
-        return;
-      }
-      if (
-        !isProviderKeyLocked &&
-        additiveExistingProviderKeys.includes(hermesForm.hermesProviderKey)
-      ) {
-        toast.error(t("hermes.form.providerKeyDuplicate"));
-        return;
-      }
     }
 
     // OAuth 未登录：B 类（token 根本不存在，保存了也没法建立）
@@ -1612,7 +1637,8 @@ function ProviderFormFull({
         }
         settingsConfig = JSON.stringify(configObj);
       } catch (err) {
-        settingsConfig = values.settingsConfig.trim();
+        setSaveErrors([String(err)]);
+        return;
       }
     } else if (appId === "gemini") {
       try {
@@ -1624,7 +1650,8 @@ function ProviderFormFull({
         };
         settingsConfig = JSON.stringify(combined);
       } catch (err) {
-        settingsConfig = values.settingsConfig.trim();
+        setSaveErrors([String(err)]);
+        return;
       }
     } else if (
       appId === "opencode" &&
@@ -2223,9 +2250,20 @@ function ProviderFormFull({
       <Form {...form}>
         <form
           id="provider-form"
-          onSubmit={form.handleSubmit(handleSubmit)}
+          onSubmit={form.handleSubmit(handleSubmit, () => setSaveErrors([]))}
           className="space-y-6 glass rounded-xl p-6 border border-white/10"
         >
+          {saveErrors.length > 0 && (
+            <ul
+              role="alert"
+              tabIndex={-1}
+              className="list-inside list-disc rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
+            >
+              {saveErrors.map((message, i) => (
+                <li key={i}>{message}</li>
+              ))}
+            </ul>
+          )}
           {!initialData && (
             <ProviderPresetSelector
               selectedPresetId={selectedPresetId}

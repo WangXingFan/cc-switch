@@ -5,6 +5,28 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.20.9] - 2026-12-24
+
+This preview release completes the first two selected upstream feature batches while retaining the fork's multi-key rotation, NewAPI balances, global shortcuts, and custom providers.
+
+### Added
+
+- **Proxy and billing**: Gemini Native API support, request reasoning controls, detailed billing tiers, selectable model pricing sources, and updated provider/model presets.
+- **Provider configuration**: Token limit shorthand, aggregated form validation, duplicate model ID protection, enhanced quota displays, and Claude Desktop advanced settings.
+- **Privacy and Skills**: Request privacy filtering and private GitHub, GitLab, and Gitea Skills repositories with local host credentials and repository discovery caching.
+- **Accounts and desktop tools**: Individual managed Codex account cards, an optional tray quick panel, and CLI installation selection with per-install upgrade controls.
+
+### Fixed
+
+- Preserve Gemini session deduplication after usage archival, align current model pricing and catalog capabilities, and retain unfinished IME edits when renaming OpenCode models.
+- Prevent same-path Skills repositories on different hosts from silently replacing each other.
+
+### Notes
+
+- Managed official account cards apply to Codex. CLI installation preferences affect CC Switch and do not change the system PATH.
+- This release provides Windows x64 MSI and portable ZIP downloads as a prerelease; Linux opens the tray quick panel from the menu.
+- Stack, Antigravity, and other new-client integrations are outside these two batches.
+
 ## [3.20.8] - 2026-11-30
 
 ### Changed

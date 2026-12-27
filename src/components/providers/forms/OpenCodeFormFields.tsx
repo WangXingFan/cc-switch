@@ -1,7 +1,7 @@
+import { TokenLimitInput } from "./shared/TokenLimitInput";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { FormLabel } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { ImeSafeInput } from "@/components/ui/ime-safe-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,10 +37,12 @@ import type { ProviderCategory, OpenCodeModel } from "@/types";
  */
 function ModelIdInput({
   modelId,
+  models,
   onChange,
   placeholder,
 }: {
   modelId: string;
+  models: Record<string, OpenCodeModel>;
   onChange: (newId: string) => void;
   placeholder?: string;
 }) {
@@ -51,19 +53,49 @@ function ModelIdInput({
     setLocalValue(modelId);
   }, [modelId]);
 
+  const { t } = useTranslation();
+  const next = localValue.trim();
+  const conflict =
+    !next ||
+    (next !== modelId && Object.prototype.hasOwnProperty.call(models, next));
+  const [committed, setCommitted] = useState(false);
+  useEffect(() => {
+    if (committed && !conflict && next !== modelId) {
+      setCommitted(false);
+      onChange(next);
+    }
+  }, [committed, conflict, next, modelId, onChange]);
   return (
-    <ImeSafeInput
-      value={localValue}
-      onValueChange={setLocalValue}
-      onBlur={(event) => {
-        const nextValue = event.currentTarget.value;
-        if (nextValue !== modelId && nextValue.trim()) {
-          onChange(nextValue);
-        }
-      }}
-      placeholder={placeholder}
-      className="flex-1"
-    />
+    <div className="min-w-0 flex-1">
+      <ImeSafeInput
+        value={localValue}
+        onValueChange={(value) => {
+          setCommitted(false);
+          setLocalValue(value);
+        }}
+        aria-invalid={conflict}
+        data-invalid-model={conflict || undefined}
+        onBlur={(event) => {
+          // A pending IME composition may have committed only to the DOM at blur.
+          const value = event.currentTarget.value.trim();
+          setLocalValue(value);
+          setCommitted(true);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            event.currentTarget.blur();
+          }
+        }}
+        placeholder={placeholder}
+        className={conflict ? "border-destructive" : ""}
+      />
+      {conflict && (
+        <p className="mt-1 text-xs text-destructive">
+          {t("providerForm.uniqueModelId")}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -272,7 +304,12 @@ export function OpenCodeFormFields({
 
   // Update model ID (key)
   const handleModelIdChange = (oldKey: string, newKey: string) => {
-    if (oldKey === newKey || !newKey.trim()) return;
+    if (
+      oldKey === newKey ||
+      !newKey.trim() ||
+      Object.prototype.hasOwnProperty.call(models, newKey)
+    )
+      return;
     const newModels: Record<string, OpenCodeModel> = {};
     for (const [k, v] of Object.entries(models)) {
       if (k === oldKey) {
@@ -718,6 +755,7 @@ export function OpenCodeFormFields({
                   <div className="flex gap-1 flex-1">
                     <ModelIdInput
                       modelId={key}
+                      models={models}
                       onChange={(newId) => handleModelIdChange(key, newId)}
                       placeholder={t("opencode.modelId", {
                         defaultValue: "Model ID",
@@ -769,18 +807,12 @@ export function OpenCodeFormFields({
                               defaultValue: "Context",
                             })}
                           </FormLabel>
-                          <Input
+                          <TokenLimitInput
+                            kind="context"
                             id={`opencode-${key}-limit-context`}
-                            type="number"
-                            min={0}
-                            step={1}
                             value={model.limit?.context ?? ""}
-                            onChange={(e) =>
-                              handleModelLimitChange(
-                                key,
-                                "context",
-                                e.target.value,
-                              )
+                            onChange={(value) =>
+                              handleModelLimitChange(key, "context", value)
                             }
                             placeholder="1048576"
                           />
@@ -794,18 +826,12 @@ export function OpenCodeFormFields({
                               defaultValue: "Output",
                             })}
                           </FormLabel>
-                          <Input
+                          <TokenLimitInput
+                            kind="output"
                             id={`opencode-${key}-limit-output`}
-                            type="number"
-                            min={0}
-                            step={1}
                             value={model.limit?.output ?? ""}
-                            onChange={(e) =>
-                              handleModelLimitChange(
-                                key,
-                                "output",
-                                e.target.value,
-                              )
+                            onChange={(value) =>
+                              handleModelLimitChange(key, "output", value)
                             }
                             placeholder="131072"
                           />

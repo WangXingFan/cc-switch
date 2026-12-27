@@ -237,6 +237,10 @@ pub enum CodexCatalogToolProfile {
     /// (the transform drops it), so it is always disabled — see
     /// `prepare_codex_config_text_with_model_catalog`.
     Anthropic,
+    /// Codex talks (through cc-switch's proxy) to a Gemini Native
+    /// `generateContent` gateway. Same tool surface constraints as `Anthropic`:
+    /// suppress freeform custom tools and disable Codex's hosted `web_search`.
+    GeminiNative,
 }
 
 impl CodexCatalogToolProfile {
@@ -249,6 +253,7 @@ impl CodexCatalogToolProfile {
     pub fn from_api_format(api_format: Option<&str>) -> Self {
         match api_format {
             Some("anthropic") => CodexCatalogToolProfile::Anthropic,
+            Some("gemini_native") => CodexCatalogToolProfile::GeminiNative,
             // Native (direct) Responses gateways reject Codex's freeform custom
             // tools (apply_patch, etc.); strip them via the NativeResponses profile.
             Some("openai_responses") => CodexCatalogToolProfile::NativeResponses,
@@ -1067,6 +1072,19 @@ pub fn extract_codex_base_url(config_text: &str) -> Option<String> {
         .map(ToString::to_string)
 }
 
+/// `wire_api` values that mean Gemini Native (`generateContent`), matched like [`CHAT_WIRE_APIS`].
+pub const GEMINI_NATIVE_WIRE_APIS: &[&str] = &[
+    "gemini_native",
+    "gemini-native",
+    "gemini",
+    "google_generative_ai",
+    "google-generative-ai",
+];
+
+pub fn is_gemini_native_wire_api(value: &str) -> bool {
+    GEMINI_NATIVE_WIRE_APIS.contains(&value.trim().to_ascii_lowercase().as_str())
+}
+
 pub fn codex_auth_has_login_material(auth: &Value) -> bool {
     let Some(obj) = auth.as_object() else {
         return false;
@@ -1301,7 +1319,18 @@ fn codex_catalog_input_modalities(
         ImageInputCapability::Unsupported => &["text"][..],
         ImageInputCapability::Supported | ImageInputCapability::Unknown => &["text", "image"][..],
     };
-    modalities.iter().map(|item| (*item).to_string()).collect()
+    let mut modalities: Vec<String> = modalities.iter().map(|item| (*item).to_string()).collect();
+    // 音频只认声明，不推断：没声明时 Codex 把音频附件当路径发成文字，请求照常成功；
+    // 声明了它才发 `input_audio`，接不了音频的上游会直接拒收。
+    let declares_audio = declared_modalities.is_some_and(|items| {
+        items
+            .iter()
+            .any(|item| item.trim().eq_ignore_ascii_case("audio"))
+    });
+    if declares_audio {
+        modalities.push("audio".to_string());
+    }
+    modalities
 }
 
 /// Canonical reasoning effort levels Codex understands, with the same
@@ -1902,11 +1931,8 @@ fn load_codex_native_responses_template() -> Value {
 /// rejection bug.
 const CODEX_DEEPSEEK_OFFICIAL_CATALOG_HOSTS: &[&str] = &["deepseek.com"];
 
-/// Bundled copy of DeepSeek's official Codex models.json — the exact file
-/// their one-click integration script writes (api-docs.deepseek.com →
-/// quick_start/agent_integrations/codex): freeform apply_patch, GPT-5 harness
-/// base_instructions, low/high/max reasoning levels, web_search supported,
-/// 1m context. Declares `minimal_client_version` 0.144.0.
+/// Catalog from DeepSeek's official Codex setup script v1.7.0
+/// (api-docs.deepseek.com/quick_start/agent_integrations/codex).
 fn load_codex_deepseek_official_catalog_models() -> Vec<Value> {
     let text = include_str!("resources/codex_deepseek_catalog_template.json");
     let catalog: Value =
@@ -2285,9 +2311,9 @@ fn codex_model_catalog_from_settings_inner(
     // no cache dependency); proxy-chat providers keep cloning Codex's gpt-5.5
     // entry so the proxy can rewrite custom<->function tools as before.
     let template = match profile {
-        CodexCatalogToolProfile::NativeResponses | CodexCatalogToolProfile::Anthropic => {
-            load_codex_native_responses_template()
-        }
+        CodexCatalogToolProfile::NativeResponses
+        | CodexCatalogToolProfile::Anthropic
+        | CodexCatalogToolProfile::GeminiNative => load_codex_native_responses_template(),
         CodexCatalogToolProfile::ProxyChat => load_codex_model_catalog_template()?,
     };
     Ok(Some(codex_model_catalog_from_specs(
@@ -2313,7 +2339,7 @@ pub(crate) fn codex_disables_web_search(
     profile: CodexCatalogToolProfile,
 ) -> bool {
     match profile {
-        CodexCatalogToolProfile::Anthropic => true,
+        CodexCatalogToolProfile::Anthropic | CodexCatalogToolProfile::GeminiNative => true,
         CodexCatalogToolProfile::NativeResponses => {
             !codex_catalog_model_specs(settings).is_empty()
                 && codex_native_gateway_rejects_web_search(config_text)
@@ -3967,12 +3993,8 @@ wire_api = "responses"
 
     #[test]
     fn deepseek_host_native_catalog_mirrors_official_entries() {
-        // DeepSeek publishes an official Codex models.json (freeform
-        // apply_patch + GPT-5 harness + low/high/max reasoning levels). For a
-        // deepseek.com native provider the generated catalog must mirror it
-        // verbatim instead of the stripped neutral template — the harness
-        // tells the model to use apply_patch, so stripping the tool while
-        // keeping the harness would be self-inconsistent.
+        // The DeepSeek native provider carries the bundled harness and tool
+        // declarations into the generated catalog.
         let settings = json!({
             "modelCatalog": {
                 "models": [
@@ -4004,9 +4026,11 @@ wire_api = "responses"
             flash
                 .get("base_instructions")
                 .and_then(|v| v.as_str())
-                .is_some_and(|s| s.starts_with("You are Codex, an agent based on GPT-5")),
-            "official GPT-5 harness must survive verbatim"
+                .is_some_and(|s| s.starts_with("You are Codex, an agent based on GPT-6")),
+            "the official Flash harness must survive catalog generation"
         );
+        assert_eq!(flash["tool_mode"], json!("code_mode_only"));
+        assert_eq!(flash["minimal_client_version"], json!("0.164.0"));
         let efforts: Vec<&str> = flash["supported_reasoning_levels"]
             .as_array()
             .expect("official reasoning levels array")
@@ -4014,9 +4038,7 @@ wire_api = "responses"
             .filter_map(|level| level.get("effort").and_then(|v| v.as_str()))
             .collect();
         assert_eq!(efforts, vec!["low", "high", "max"]);
-        // DeepSeek has no tool_search support; `true` makes Codex defer MCP
-        // tools behind tool search, so none can ever be called (#6647).
-        assert_eq!(flash.get("supports_search_tool"), Some(&json!(false)));
+        assert_eq!(flash.get("supports_search_tool"), Some(&json!(true)));
         assert_eq!(
             flash.get("web_search_tool_type").and_then(|v| v.as_str()),
             Some("text")
@@ -4033,8 +4055,10 @@ wire_api = "responses"
             Some(&json!(["text", "image"]))
         );
         assert!(
-            flash.get("model_messages").is_some(),
-            "official entries are mirrored verbatim, incl. model_messages"
+            flash["model_messages"]["instructions_template"]
+                .as_str()
+                .is_some_and(|s| s.starts_with("You are Codex, an agent based on GPT-6")),
+            "the updated Flash instructions template must survive catalog generation"
         );
         // No explicit contextWindow on the row: the official 1m window must
         // survive instead of being clobbered by the 128k default.
@@ -4053,6 +4077,7 @@ wire_api = "responses"
             pro.get("slug").and_then(|v| v.as_str()),
             Some("deepseek-v4-pro")
         );
+        assert_eq!(pro.get("supports_search_tool"), Some(&json!(false)));
         // Explicit user context window override wins…
         assert_eq!(
             pro.get("context_window").and_then(|v| v.as_u64()),
@@ -4244,7 +4269,7 @@ wire_api = "responses"
         for (model, host) in [
             ("mimo-v2.5-pro", "https://api.xiaomimimo.com/v1"),
             ("mimo-v2.5", "https://token-plan-cn.xiaomimimo.com/v1"),
-            ("LongCat-2.0", "https://api.longcat.chat/openai/v1"),
+            ("LongCat-2.5", "https://api.longcat.chat/openai/v1"),
             ("MiniMax-M3", "https://api.minimax.io/v1"),
             ("MiniMax-M3", "https://api.minimaxi.com/v1"),
             // Use an alias to exercise host detection independently of the

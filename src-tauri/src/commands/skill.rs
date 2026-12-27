@@ -11,6 +11,7 @@ use crate::services::skill::{
     SkillService, SkillStorageLocation, SkillUninstallResult, SkillUpdateInfo,
     SkillsShSearchResult,
 };
+use crate::services::skill_repo_tokens::RepoTokenList;
 use crate::store::AppState;
 use std::str::FromStr;
 use std::sync::Arc;
@@ -301,11 +302,11 @@ pub fn get_skill_repos(app_state: State<'_, AppState>) -> Result<Vec<SkillRepo>,
 
 /// 添加技能仓库
 #[tauri::command]
-pub fn add_skill_repo(repo: SkillRepo, app_state: State<'_, AppState>) -> Result<bool, String> {
-    // 整个结构体由前端反序列化而来，owner/name/branch 会被拼进归档下载 URL。
+pub fn add_skill_repo(mut repo: SkillRepo, app_state: State<'_, AppState>) -> Result<bool, String> {
+    repo.host = repo.host.trim().to_ascii_lowercase();
+    // 整个结构体由前端反序列化而来，host/owner/name/branch 会被拼进归档下载 URL。
     // 主防线在 download_repo，这里让非法值当场报错而不是沉淀进表。
-    SkillService::validate_repo_ref(&repo.owner, &repo.name, &repo.branch)
-        .map_err(|e| e.to_string())?;
+    SkillService::validate_repo(&repo).map_err(|e| e.to_string())?;
     app_state
         .db
         .save_skill_repo(&repo)
@@ -338,4 +339,48 @@ pub fn install_skills_from_zip(
     let path = std::path::Path::new(&file_path);
 
     SkillService::install_from_zip(&app_state.db, path, &app_type).map_err(|e| e.to_string())
+}
+
+// ========== 仓库访问令牌（#9666） ==========
+//
+// 令牌按主机存在本机（钥匙串或 0600 文件），不进数据库、不随同步。读写钥匙串在 macOS
+// 上会起 `security` 子进程，都放到阻塞线程里做。
+
+/// 设置了访问令牌的主机（不含令牌本身）
+#[tauri::command]
+pub async fn get_skill_repo_tokens(
+    service: State<'_, SkillServiceState>,
+) -> Result<RepoTokenList, String> {
+    let service = Arc::clone(&service.0);
+    tokio::task::spawn_blocking(move || service.repo_token_list())
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
+}
+
+/// 保存（覆盖）一台主机的访问令牌，返回规范化后的主机名
+#[tauri::command]
+pub async fn set_skill_repo_token(
+    host: String,
+    token: String,
+    service: State<'_, SkillServiceState>,
+) -> Result<String, String> {
+    let service = Arc::clone(&service.0);
+    tokio::task::spawn_blocking(move || service.set_repo_token(&host, &token))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
+}
+
+/// 删除一台主机的访问令牌，返回规范化后的主机名
+#[tauri::command]
+pub async fn delete_skill_repo_token(
+    host: String,
+    service: State<'_, SkillServiceState>,
+) -> Result<String, String> {
+    let service = Arc::clone(&service.0);
+    tokio::task::spawn_blocking(move || service.delete_repo_token(&host))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }

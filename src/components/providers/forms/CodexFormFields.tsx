@@ -1,3 +1,4 @@
+import { TokenLimitInput } from "./shared/TokenLimitInput";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -475,6 +476,7 @@ export function CodexFormFields({
   // 思考能力随 Chat 格式显示（仅 Chat Completions 转换路径用得上）；模型映射常驻
   //（填了才生成 catalog）。两者都已与「路由接管」概念解耦。
   const isChatFormat = apiFormat === "openai_chat";
+  const isGeminiNativeFormat = apiFormat === "gemini_native";
   const isAnthropicFormat = apiFormat === "anthropic";
   // Grok Build 复用本表单，但语义与 Codex 有差异（无模型映射、协议由 TOML 的
   // api_backend 声明、请求体也不是 Codex 发出的）——提示文案按 appId 分流，
@@ -500,6 +502,7 @@ export function CodexFormFields({
     catalogModels.length > 0 ||
     apiFormat === "openai_responses" ||
     isAnthropicFormat ||
+    isGeminiNativeFormat ||
     supportsThinking ||
     supportsEffort ||
     promptCacheRouting !== "auto" ||
@@ -649,6 +652,7 @@ export function CodexFormFields({
     codexBaseUrl,
     modelFetchApiKey,
     isFullUrl,
+    isGeminiNativeFormat,
     customUserAgent,
     isXaiOauthPreset,
     isXaiOauthAuthenticated,
@@ -976,6 +980,9 @@ export function CodexFormFields({
                           defaultValue: "Responses（原生）",
                         })}
                       </SelectItem>
+                      <SelectItem value="gemini_native">
+                        Gemini Native (generateContent)
+                      </SelectItem>
                       <SelectItem value="anthropic">
                         {t("codexConfig.upstreamFormatAnthropic", {
                           defaultValue: "Anthropic Messages（需开启路由）",
@@ -1065,17 +1072,11 @@ export function CodexFormFields({
                         defaultValue: "最大输出 tokens",
                       })}
                     </FormLabel>
-                    <Input
+                    <TokenLimitInput
+                      kind="output"
                       id="codex-anthropic-max-output-tokens"
-                      type="number"
-                      min={1}
-                      inputMode="numeric"
                       value={maxOutputTokens}
-                      onChange={(event) =>
-                        onMaxOutputTokensChange(
-                          event.target.value.replace(/[^\d]/g, ""),
-                        )
-                      }
+                      onChange={(value) => onMaxOutputTokensChange(value)}
                       placeholder={t("codexConfig.maxOutputTokensPlaceholder", {
                         defaultValue: "留空则使用默认 8192",
                       })}
@@ -1289,7 +1290,7 @@ export function CodexFormFields({
                         })}
                       </span>
                       <span>
-                        {t("codexConfig.catalogColumnContext", {
+                        {t("providerForm.tokenLimits.contextWindow", {
                           defaultValue: "上下文窗口",
                         })}
                       </span>
@@ -1356,17 +1357,12 @@ export function CodexFormFields({
                             />
                           )}
                         </div>
-                        <Input
-                          type="number"
-                          min={1}
-                          inputMode="numeric"
+                        <TokenLimitInput
+                          kind="context"
                           value={row.contextWindow ?? ""}
-                          onChange={(event) =>
+                          onChange={(value) =>
                             handleUpdateCatalogRow(index, {
-                              contextWindow: event.target.value.replace(
-                                /[^\d]/g,
-                                "",
-                              ),
+                              contextWindow: value,
                             })
                           }
                           placeholder={t(
@@ -1375,7 +1371,7 @@ export function CodexFormFields({
                               defaultValue: "例如: 128000",
                             },
                           )}
-                          aria-label={t("codexConfig.catalogColumnContext", {
+                          ariaLabel={t("codexConfig.catalogColumnContext", {
                             defaultValue: "上下文窗口",
                           })}
                         />

@@ -46,6 +46,7 @@ pub(super) fn repair(
         .token_events
         .iter()
         .skip(replay_prefix)
+        .chain(&parsed.usage_record_events)
         .filter(|event| {
             event.line_offset <= offset
                 && (event.fast || event.delta.input > codex_pricing::LONG_CONTEXT_THRESHOLD)
@@ -56,7 +57,11 @@ pub(super) fn repair(
         let conn = lock_conn!(db.conn);
         let tx = conn.unchecked_transaction()?;
         for event in batch {
-            let Some(suffix) = event.event_index.map(|idx| idx.to_string()) else {
+            let Some(suffix) = event
+                .event_index
+                .map(|idx| idx.to_string())
+                .or_else(|| event.request_suffix.clone())
+            else {
                 continue;
             };
             let Some(timestamp) = event
@@ -81,13 +86,13 @@ pub(super) fn repair(
             tx.prepare_cached(
                 "UPDATE proxy_request_logs SET input_cost_usd=?1, output_cost_usd=?2,
                     cache_read_cost_usd=?3, cache_creation_cost_usd=?4,
-                    total_cost_usd=?5, cost_multiplier=?6
+                    total_cost_usd=?5, cost_multiplier=?6, pricing_tier=?17
                  WHERE request_id=?7 AND app_type='codex' AND data_source='codex_session'
                     AND model=?8 AND created_at=?9 AND input_tokens=?10 AND output_tokens=?11
                     AND cache_read_tokens=?12 AND cache_creation_tokens=?13
-                    AND pricing_model IS NULL
+                    AND input_token_semantics=?14 AND pricing_model IS NULL
                     AND CAST(cost_multiplier AS REAL)=1
-                    AND CAST(total_cost_usd AS REAL) IN (0, CAST(?14 AS REAL), CAST(?15 AS REAL))",
+                    AND CAST(total_cost_usd AS REAL) IN (0, CAST(?15 AS REAL), CAST(?16 AS REAL))",
             )?
             .execute(rusqlite::params![
                 costs[0],
@@ -103,8 +108,10 @@ pub(super) fn repair(
                 usage.output_tokens,
                 usage.cache_read_tokens,
                 usage.cache_creation_tokens,
+                INPUT_TOKEN_SEMANTICS_TOTAL,
                 legacy[4],
-                standard[4]
+                standard[4],
+                codex_pricing::pricing_tier("codex", model, event.fast, usage.input_tokens)
             ])?;
         }
         tx.commit()?;

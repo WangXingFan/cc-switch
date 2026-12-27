@@ -19,7 +19,6 @@ impl EnvVars {
         std::env::set_var(key, value);
         self
     }
-
     pub(crate) fn remove(mut self, key: &'static str) -> Self {
         self.0.push((key, std::env::var_os(key)));
         std::env::remove_var(key);
@@ -37,7 +36,6 @@ impl Drop for EnvVars {
         }
     }
 }
-
 /// A temporary directory as `CC_SWITCH_TEST_HOME`, with settings reloaded from
 /// it. On drop the previous home comes back and settings are reloaded again.
 pub(crate) struct TestHome {

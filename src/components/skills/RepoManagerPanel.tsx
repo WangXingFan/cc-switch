@@ -1,3 +1,13 @@
+import {
+  GITHUB_HOST,
+  repoWebUrl,
+  parseRepoUrl,
+  isInsecureRepoUrl,
+} from "./repoUrl";
+import {
+  RepoTokenSection,
+  type RepoTokenSectionProps,
+} from "./RepoTokenSection";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -14,6 +24,7 @@ interface RepoManagerPanelProps {
   onAdd: (repo: SkillRepo) => Promise<void>;
   onRemove: (owner: string, name: string) => Promise<void>;
   onClose: () => void;
+  tokens?: Omit<RepoTokenSectionProps, "knownHosts">;
 }
 
 export function RepoManagerPanel({
@@ -22,8 +33,12 @@ export function RepoManagerPanel({
   onAdd,
   onRemove,
   onClose,
+  tokens,
 }: RepoManagerPanelProps) {
   const { t } = useTranslation();
+  const knownHosts = [
+    ...new Set(repos.map((repo) => repo.host || GITHUB_HOST)),
+  ];
   const [repoUrl, setRepoUrl] = useState("");
   const [branch, setBranch] = useState("");
   const [error, setError] = useState("");
@@ -31,37 +46,41 @@ export function RepoManagerPanel({
   const getSkillCount = (repo: SkillRepo) =>
     skills.filter(
       (skill) =>
+        (skill.repoHost || GITHUB_HOST) === (repo.host || GITHUB_HOST) &&
         skill.repoOwner === repo.owner &&
         skill.repoName === repo.name &&
         (skill.repoBranch || "main") === (repo.branch || "main"),
     ).length;
 
-  const parseRepoUrl = (
-    url: string,
-  ): { owner: string; name: string } | null => {
-    let cleaned = url.trim();
-    cleaned = cleaned.replace(/^https?:\/\/github\.com\//, "");
-    cleaned = cleaned.replace(/\.git$/, "");
-
-    const parts = cleaned.split("/");
-    if (parts.length === 2 && parts[0] && parts[1]) {
-      return { owner: parts[0], name: parts[1] };
-    }
-
-    return null;
-  };
-
   const handleAdd = async () => {
     setError("");
 
     const parsed = parseRepoUrl(repoUrl);
+    if (isInsecureRepoUrl(repoUrl)) {
+      setError(t("skills.repo.httpsOnly"));
+      return;
+    }
     if (!parsed) {
       setError(t("skills.repo.invalidUrl"));
       return;
     }
 
+    const conflict = repos.find(
+      (repo) =>
+        repo.owner === parsed.owner &&
+        repo.name === parsed.name &&
+        (repo.host || GITHUB_HOST) !== (parsed.host || GITHUB_HOST),
+    );
+    if (conflict) {
+      setError(
+        t("skills.repo.hostConflict", { host: conflict.host || GITHUB_HOST }),
+      );
+      return;
+    }
+
     try {
       await onAdd({
+        ...(parsed.host ? { host: parsed.host } : {}),
         owner: parsed.owner,
         name: parsed.name,
         branch: branch || "main",
@@ -75,9 +94,9 @@ export function RepoManagerPanel({
     }
   };
 
-  const handleOpenRepo = async (owner: string, name: string) => {
+  const handleOpenRepo = async (repo: SkillRepo) => {
     try {
-      await settingsApi.openExternal(`https://github.com/${owner}/${name}`);
+      await settingsApi.openExternal(repoWebUrl(repo));
     } catch (error) {
       console.error("Failed to open URL:", error);
     }
@@ -153,6 +172,7 @@ export function RepoManagerPanel({
               >
                 <div>
                   <div className="text-sm font-medium text-foreground">
+                    {repo.host && repo.host !== GITHUB_HOST && repo.host + "/"}
                     {repo.owner}/{repo.name}
                   </div>
                   <div className="mt-1 text-xs text-muted-foreground">
@@ -169,7 +189,7 @@ export function RepoManagerPanel({
                     variant="ghost"
                     size="icon"
                     type="button"
-                    onClick={() => handleOpenRepo(repo.owner, repo.name)}
+                    onClick={() => handleOpenRepo(repo)}
                     title={t("common.view", { defaultValue: "查看" })}
                     className="hover:bg-black/5 dark:hover:bg-white/5"
                   >
@@ -191,6 +211,7 @@ export function RepoManagerPanel({
           </div>
         )}
       </div>
+      {tokens && <RepoTokenSection {...tokens} knownHosts={knownHosts} />}
     </FullScreenPanel>
   );
 }

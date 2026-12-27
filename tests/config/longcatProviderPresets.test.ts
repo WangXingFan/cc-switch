@@ -6,8 +6,8 @@ import { hermesProviderPresets } from "@/config/hermesProviderPresets";
 import { openclawProviderPresets } from "@/config/openclawProviderPresets";
 import { opencodeProviderPresets } from "@/config/opencodeProviderPresets";
 
-const LONGCAT_MODEL = "LongCat-2.0";
-const LONGCAT_DISPLAY_NAME = "LongCat 2.0";
+const LONGCAT_MODEL = "LongCat-2.5";
+const LONGCAT_DISPLAY_NAME = "LongCat 2.5";
 const LONGCAT_OPENAI_BASE_URL = "https://api.longcat.chat/openai/v1";
 const LONGCAT_BRAND = "LongCat";
 const FLASH_VARIANT = "Flash";
@@ -15,6 +15,8 @@ const CHAT_SUFFIX = "Chat";
 const REMOVED_LONGCAT_NAMES = [
   `${LONGCAT_BRAND}-${FLASH_VARIANT}-${CHAT_SUFFIX}`,
   `${LONGCAT_BRAND} ${FLASH_VARIANT} ${CHAT_SUFFIX}`,
+  `${LONGCAT_BRAND}-2.0`,
+  `${LONGCAT_BRAND} 2.0`,
   `${LONGCAT_MODEL}-Preview`,
   `${LONGCAT_DISPLAY_NAME} Preview`,
 ];
@@ -41,7 +43,7 @@ describe("Longcat provider presets", () => {
     });
   });
 
-  it("uses the official LongCat 2.0 model for Claude Desktop routes", () => {
+  it("uses the official LongCat 2.5 model for Claude Desktop routes", () => {
     const preset = findLongcatPreset(claudeDesktopProviderPresets);
 
     expect(
@@ -57,7 +59,7 @@ describe("Longcat provider presets", () => {
     ]);
   });
 
-  it("uses the official LongCat 2.0 model for Hermes", () => {
+  it("uses the official LongCat 2.5 model for Hermes", () => {
     const preset = findLongcatPreset(hermesProviderPresets);
 
     expect(preset.settingsConfig.models).toEqual([
@@ -69,7 +71,7 @@ describe("Longcat provider presets", () => {
     });
   });
 
-  it("uses the official LongCat 2.0 model for OpenCode", () => {
+  it("uses the official LongCat 2.5 model for OpenCode", () => {
     const preset = findLongcatPreset(opencodeProviderPresets);
 
     expect(preset.settingsConfig.options?.baseURL).toBe(
@@ -89,7 +91,7 @@ describe("Longcat provider presets", () => {
     });
   });
 
-  it("uses the official LongCat 2.0 model for OpenClaw", () => {
+  it("uses the official LongCat 2.5 model for OpenClaw", () => {
     const preset = findLongcatPreset(openclawProviderPresets);
 
     expect(preset.settingsConfig.baseUrl).toBe(LONGCAT_OPENAI_BASE_URL);
@@ -104,9 +106,9 @@ describe("Longcat provider presets", () => {
         id: LONGCAT_MODEL,
         name: LONGCAT_DISPLAY_NAME,
         reasoning: false,
-        input: ["text"],
+        input: ["text", "image"],
         contextWindow: 1048576,
-        maxTokens: 131072,
+        maxTokens: 262144,
         compat: { maxTokensField: "max_tokens" },
       }),
     ]);
@@ -118,7 +120,7 @@ describe("Longcat provider presets", () => {
     });
   });
 
-  it("uses the official LongCat 2.0 model for Codex", () => {
+  it("uses the official LongCat 2.5 model for Codex", () => {
     const preset = findLongcatPreset(codexProviderPresets);
 
     expect(preset.config).toContain(`model = "${LONGCAT_MODEL}"`);

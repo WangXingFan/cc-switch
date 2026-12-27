@@ -24,6 +24,7 @@ import {
   syncModelsDevPricingOnStartup,
 } from "./lib/modelsDevAutoSync";
 import { initializeWindowActivity } from "@/lib/windowActivity";
+import { TrayPanel } from "./components/TrayPanel";
 
 installGlobalErrorHandlers();
 
@@ -86,6 +87,16 @@ try {
 }
 
 async function bootstrap() {
+  if (window.location.search.includes("tray-panel")) {
+    ReactDOM.createRoot(document.getElementById("root")!).render(
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider defaultTheme="system" storageKey="cc-switch-theme">
+          <TrayPanel />
+        </ThemeProvider>
+      </QueryClientProvider>,
+    );
+    return;
+  }
   // 启动早期主动查询后端初始化错误，避免事件竞态
   try {
     const initError = (await invoke(

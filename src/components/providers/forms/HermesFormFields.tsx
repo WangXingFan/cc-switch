@@ -1,3 +1,4 @@
+import { TokenLimitInput } from "./shared/TokenLimitInput";
 import { useTranslation } from "react-i18next";
 import { useState, useRef, useCallback, useMemo } from "react";
 import { FormLabel } from "@/components/ui/form";
@@ -333,6 +334,7 @@ export function HermesFormFields({
                     <div className="flex min-w-0 flex-1 items-center gap-1">
                       <ImeSafeInput
                         id={`hermes-model-id-${modelKey}`}
+                        data-model-index={index}
                         value={model.id}
                         onValueChange={(value) =>
                           handleModelChange(index, "id", value)
@@ -390,25 +392,21 @@ export function HermesFormFields({
                           htmlFor={`hermes-model-context-${modelKey}`}
                           className="text-xs font-normal text-muted-foreground"
                         >
-                          {t("hermes.form.contextLength", {
-                            defaultValue: "上下文长度",
+                          {t("providerForm.tokenLimits.contextWindow", {
+                            defaultValue: "上下文窗口",
                           })}
                         </Label>
-                        <Input
+                        <TokenLimitInput
+                          kind="context"
                           id={`hermes-model-context-${modelKey}`}
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          value={model.context_length ?? ""}
-                          onChange={(e) => {
-                            const value = e.target.value.replace(/[^\d]/g, "");
+                          value={model.context_length}
+                          onChange={(value) =>
                             handleModelChange(
                               index,
                               "context_length",
-                              value ? parseInt(value, 10) : undefined,
-                            );
-                          }}
-                          placeholder="200000"
+                              value ? Number(value) : undefined,
+                            )
+                          }
                         />
                       </div>
                     </div>

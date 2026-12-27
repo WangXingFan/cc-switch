@@ -28,6 +28,17 @@ interface PiThinkingProfile {
  * defaults" choice.
  */
 export const piThinkingProfiles = {
+  minimaxM31: {
+    map: {
+      off: null,
+      minimal: null,
+      low: "low",
+      medium: "medium",
+      high: "high",
+      xhigh: "xhigh",
+      max: "max",
+    },
+  },
   xhighAndMax: {
     map: {
       xhigh: "xhigh",

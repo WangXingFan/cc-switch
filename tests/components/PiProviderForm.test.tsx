@@ -531,10 +531,10 @@ describe("PiProviderForm", () => {
     });
 
     expect(
-      screen.queryByLabelText("pi.form.contextWindow"),
+      screen.queryByLabelText("providerForm.tokenLimits.contextWindow"),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByLabelText("pi.form.maxTokens"),
+      screen.queryByLabelText("providerForm.tokenLimits.maxOutputTokens"),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByLabelText("pi.form.reasoning"),
@@ -552,18 +552,24 @@ describe("PiProviderForm", () => {
     await user.click(screen.getByLabelText("pi.form.reasoning"));
     expect(
       screen
-        .getByLabelText("pi.form.maxTokens")
+        .getByLabelText("providerForm.tokenLimits.maxOutputTokens")
         .compareDocumentPosition(
           screen.getByText("pi.form.thinkingLevelsLabel"),
         ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
     await user.click(screen.getByLabelText("pi.form.imageInput"));
-    fireEvent.change(screen.getByLabelText("pi.form.contextWindow"), {
-      target: { value: "128000.5" },
-    });
-    fireEvent.change(screen.getByLabelText("pi.form.maxTokens"), {
-      target: { value: "16384.25" },
-    });
+    fireEvent.change(
+      screen.getByLabelText("providerForm.tokenLimits.contextWindow"),
+      {
+        target: { value: "128000.5" },
+      },
+    );
+    fireEvent.change(
+      screen.getByLabelText("providerForm.tokenLimits.maxOutputTokens"),
+      {
+        target: { value: "16384.25" },
+      },
+    );
     await user.click(screen.getByRole("button", { name: "Save model limits" }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
@@ -574,8 +580,8 @@ describe("PiProviderForm", () => {
           name: "limited-model",
           reasoning: true,
           input: ["text", "image"],
-          contextWindow: 128000.5,
-          maxTokens: 16384.25,
+          contextWindow: 128000,
+          maxTokens: 16384,
         },
       ],
     );
@@ -616,9 +622,12 @@ describe("PiProviderForm", () => {
       name: "展开或收起模型详情",
     });
     await user.click(toggle);
-    fireEvent.change(screen.getByLabelText("pi.form.contextWindow"), {
-      target: { value: "-1" },
-    });
+    fireEvent.change(
+      screen.getByLabelText("providerForm.tokenLimits.contextWindow"),
+      {
+        target: { value: "0" },
+      },
+    );
     await user.click(toggle);
     await user.click(
       screen.getByRole("button", { name: "Save invalid limits" }),
@@ -628,7 +637,9 @@ describe("PiProviderForm", () => {
       "pi.form.positiveNumberRequired",
     );
     await waitFor(() =>
-      expect(screen.getByLabelText("pi.form.contextWindow")).toHaveFocus(),
+      expect(
+        screen.getByLabelText("providerForm.tokenLimits.contextWindow"),
+      ).toHaveFocus(),
     );
   });
 
@@ -670,12 +681,18 @@ describe("PiProviderForm", () => {
     await user.click(
       screen.getByRole("button", { name: "展开或收起模型详情" }),
     );
-    fireEvent.change(screen.getByLabelText("pi.form.contextWindow"), {
-      target: { value: "128000" },
-    });
-    fireEvent.change(screen.getByLabelText("pi.form.maxTokens"), {
-      target: { value: "16384" },
-    });
+    fireEvent.change(
+      screen.getByLabelText("providerForm.tokenLimits.contextWindow"),
+      {
+        target: { value: "128000" },
+      },
+    );
+    fireEvent.change(
+      screen.getByLabelText("providerForm.tokenLimits.maxOutputTokens"),
+      {
+        target: { value: "16384" },
+      },
+    );
 
     await user.click(screen.getByRole("button", { name: "Add header" }));
     const headerName = screen.getByLabelText("Header");
@@ -776,15 +793,19 @@ describe("PiProviderForm", () => {
     });
 
     expect(
-      screen.queryByLabelText("pi.form.contextWindow"),
+      screen.queryByLabelText("providerForm.tokenLimits.contextWindow"),
     ).not.toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: "展开或收起模型详情" }),
     );
     expect(screen.getByLabelText("pi.form.reasoning")).not.toBeChecked();
     expect(screen.getByLabelText("pi.form.imageInput")).not.toBeChecked();
-    expect(screen.getByLabelText("pi.form.contextWindow")).toHaveValue(null);
-    expect(screen.getByLabelText("pi.form.maxTokens")).toHaveValue(null);
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.contextWindow"),
+    ).toHaveValue("");
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.maxOutputTokens"),
+    ).toHaveValue("");
 
     await user.click(screen.getByRole("button", { name: "Save Pi provider" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -792,12 +813,18 @@ describe("PiProviderForm", () => {
     );
     expect(onSubmit).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText("pi.form.contextWindow"), {
-      target: { value: "128000" },
-    });
-    fireEvent.change(screen.getByLabelText("pi.form.maxTokens"), {
-      target: { value: "16384" },
-    });
+    fireEvent.change(
+      screen.getByLabelText("providerForm.tokenLimits.contextWindow"),
+      {
+        target: { value: "128000" },
+      },
+    );
+    fireEvent.change(
+      screen.getByLabelText("providerForm.tokenLimits.maxOutputTokens"),
+      {
+        target: { value: "16384" },
+      },
+    );
     await user.click(screen.getByRole("button", { name: "Save Pi provider" }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     const submitted = onSubmit.mock.calls[0][0];
@@ -860,9 +887,12 @@ describe("PiProviderForm", () => {
     await user.click(
       screen.getByRole("button", { name: "展开或收起模型详情" }),
     );
-    fireEvent.change(screen.getByLabelText("pi.form.maxTokens"), {
-      target: { value: "777" },
-    });
+    fireEvent.change(
+      screen.getByLabelText("providerForm.tokenLimits.maxOutputTokens"),
+      {
+        target: { value: "777" },
+      },
+    );
     await user.click(screen.getByRole("button", { name: "Add header" }));
     const headerName = screen.getByLabelText("Header");
     fireEvent.change(headerName, { target: { value: "user-agent" } });
@@ -897,8 +927,12 @@ describe("PiProviderForm", () => {
     expect(screen.getByLabelText("pi.form.modelName")).toHaveValue(
       "remote-model-b",
     );
-    expect(screen.getByLabelText("pi.form.maxTokens")).toHaveValue(777);
-    expect(screen.getByLabelText("pi.form.contextWindow")).toHaveValue(null);
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.maxOutputTokens"),
+    ).toHaveValue("777");
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.contextWindow"),
+    ).toHaveValue("");
   });
 
   it("ignores a stale model-list response after the request config changes", async () => {
@@ -1031,8 +1065,12 @@ describe("PiProviderForm", () => {
       screen.getByRole("button", { name: "展开或收起模型详情" }),
     );
     expect(screen.getByLabelText("pi.form.reasoning")).not.toBeChecked();
-    expect(screen.getByLabelText("pi.form.contextWindow")).toHaveValue(null);
-    expect(screen.getByLabelText("pi.form.maxTokens")).toHaveValue(null);
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.contextWindow"),
+    ).toHaveValue("");
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.maxOutputTokens"),
+    ).toHaveValue("");
   });
 
   it("keeps unknown fetched models on Pi defaults when the endpoint changes", async () => {
@@ -1084,8 +1122,12 @@ describe("PiProviderForm", () => {
       screen.getByRole("button", { name: "展开或收起模型详情" }),
     );
     expect(screen.getByLabelText("pi.form.reasoning")).not.toBeChecked();
-    expect(screen.getByLabelText("pi.form.contextWindow")).toHaveValue(null);
-    expect(screen.getByLabelText("pi.form.maxTokens")).toHaveValue(null);
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.contextWindow"),
+    ).toHaveValue("");
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.maxOutputTokens"),
+    ).toHaveValue("");
   });
 
   it("does not enrich an id-only legacy model from fetched ownership data", async () => {
@@ -1195,8 +1237,12 @@ describe("PiProviderForm", () => {
     );
     expect(screen.getByLabelText("pi.form.reasoning")).not.toBeChecked();
     expect(screen.getByLabelText("pi.form.imageInput")).not.toBeChecked();
-    expect(screen.getByLabelText("pi.form.contextWindow")).toHaveValue(null);
-    expect(screen.getByLabelText("pi.form.maxTokens")).toHaveValue(null);
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.contextWindow"),
+    ).toHaveValue("");
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.maxOutputTokens"),
+    ).toHaveValue("");
     expect(
       screen.queryByRole("button", { name: "pi.form.restoreModelAutofill" }),
     ).not.toBeInTheDocument();
@@ -1603,8 +1649,12 @@ describe("PiProviderForm", () => {
     );
     expect(screen.getByLabelText("pi.form.reasoning")).not.toBeChecked();
     expect(screen.getByLabelText("pi.form.imageInput")).not.toBeChecked();
-    expect(screen.getByLabelText("pi.form.contextWindow")).toHaveValue(null);
-    expect(screen.getByLabelText("pi.form.maxTokens")).toHaveValue(null);
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.contextWindow"),
+    ).toHaveValue("");
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.maxOutputTokens"),
+    ).toHaveValue("");
     expect(JSON.parse(configEditor.value).nativeField).toEqual({ keep: true });
   });
 
@@ -1644,8 +1694,12 @@ describe("PiProviderForm", () => {
     );
     expect(screen.getByLabelText("pi.form.reasoning")).not.toBeChecked();
     expect(screen.getByLabelText("pi.form.imageInput")).not.toBeChecked();
-    expect(screen.getByLabelText("pi.form.contextWindow")).toHaveValue(null);
-    expect(screen.getByLabelText("pi.form.maxTokens")).toHaveValue(null);
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.contextWindow"),
+    ).toHaveValue("");
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.maxOutputTokens"),
+    ).toHaveValue("");
     expect(
       screen.queryByRole("button", { name: "pi.form.restoreModelAutofill" }),
     ).not.toBeInTheDocument();
@@ -1686,8 +1740,12 @@ describe("PiProviderForm", () => {
     await user.click(
       screen.getByRole("button", { name: "展开或收起模型详情" }),
     );
-    expect(screen.getByLabelText("pi.form.contextWindow")).toHaveValue(null);
-    expect(screen.getByLabelText("pi.form.maxTokens")).toHaveValue(777);
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.contextWindow"),
+    ).toHaveValue("");
+    expect(
+      screen.getByLabelText("providerForm.tokenLimits.maxOutputTokens"),
+    ).toHaveValue("777");
     expect(
       screen.queryByRole("button", { name: "pi.form.restoreModelAutofill" }),
     ).not.toBeInTheDocument();
@@ -1746,12 +1804,18 @@ describe("PiProviderForm", () => {
     await user.click(
       screen.getByRole("button", { name: "展开或收起模型详情" }),
     );
-    fireEvent.change(screen.getByLabelText("pi.form.contextWindow"), {
-      target: { value: "128000" },
-    });
-    fireEvent.change(screen.getByLabelText("pi.form.maxTokens"), {
-      target: { value: "16384" },
-    });
+    fireEvent.change(
+      screen.getByLabelText("providerForm.tokenLimits.contextWindow"),
+      {
+        target: { value: "128000" },
+      },
+    );
+    fireEvent.change(
+      screen.getByLabelText("providerForm.tokenLimits.maxOutputTokens"),
+      {
+        target: { value: "16384" },
+      },
+    );
     await user.click(screen.getByRole("button", { name: "Save JSON model" }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
