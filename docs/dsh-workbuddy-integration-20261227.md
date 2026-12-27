@@ -28,4 +28,4 @@
 
 ## 验证
 
-编译、格式化、前后端测试和界面预览全部交给 GitHub Actions。最终 CI 运行及结果在通过后补充。
+编译、格式化、前后端测试和界面预览全部交给 [Upstream Maintenance](https://github.com/WangXingFan/cc-switch/actions/workflows/selected-feature-port.yml?query=branch%3Afeat%2Fdsh-workbuddy-20261227) 工作流。前端覆盖 2,278 项测试；后端覆盖 Windows / Linux 的库测试与全部集成测试。预览工件包含 DSH、WorkBuddy 供应商表单和认证页，并回归热力图、WebDAV、S3 页面。账号和界面预览使用模拟数据，真实官方账号登录及额度查询需在对应客户端中使用。

@@ -84,7 +84,8 @@ pub async fn save_settings(
         if app == crate::app_config::AppType::WorkBuddy {
             crate::mcp::workbuddy::sync_enabled(state.inner()).map_err(|e| e.to_string())?;
         } else {
-            crate::services::mcp::McpService::sync_enabled_for_app(state.inner(), &app).map_err(|e| e.to_string())?;
+            crate::services::mcp::McpService::sync_enabled_for_app(state.inner(), &app)
+                .map_err(|e| e.to_string())?;
         }
         crate::services::skill::SkillService::sync_to_app(&state.db, &app)
             .map_err(|e| e.to_string())?;

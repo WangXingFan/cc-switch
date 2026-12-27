@@ -454,9 +454,6 @@ pub struct WorkBuddyAccountManager {
     reauth_outcome: Mutex<Option<(Instant, WorkBuddyReauthOutcome)>>,
 }
 
-/// Saved IDs for the tray, without reading or updating the client's live login.
-
-
 impl WorkBuddyAccountManager {
     pub fn new(data_dir: PathBuf) -> Self {
         Self::with_source(
@@ -508,8 +505,6 @@ impl WorkBuddyAccountManager {
     fn lock(&self) -> std::sync::MutexGuard<'_, StoreFile> {
         self.store.lock_recover()
     }
-
-    
 
     /// 列出指定版本的账号，只刷新该版本已收录的号（客户端可能刷新 token）；没收录过的登录由用户
     /// 显式收录。用户主动发起的新登录和重新登录照常在这里了结。只写 CC Switch 自己的

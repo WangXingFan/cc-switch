@@ -671,9 +671,6 @@ pub(crate) fn package_detail_requests(
     requests
 }
 
-/// [`parse_packages`] 给别的模块用：错误换成一句话。
-
-
 /// 当天 0 点到 23:59:59（本地时间，同 WorkBuddy 的 `buildSlicePeriodRange`）。
 pub(super) fn slice_period(day: chrono::NaiveDate) -> (String, String) {
     (

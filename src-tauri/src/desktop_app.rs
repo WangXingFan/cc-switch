@@ -290,7 +290,6 @@ mod tests {
     }
 
     #[cfg(target_os = "macos")]
-
     #[test]
     fn windows_detection_matches_registry_and_ignores_ide_or_stale_entries() {
         for name in [
