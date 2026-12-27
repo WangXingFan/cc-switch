@@ -78,9 +78,6 @@ export const PLUGIN_NEEDS_TERMINAL_CONFIRM = "PLUGIN_NEEDS_TERMINAL_CONFIRM";
 /** 插件装在 CC Switch 无法原地更新的位置（Antigravity 旧版的数字目录）时后端返回的错误码。 */
 export const PLUGIN_UPDATE_NEEDS_REINSTALL = "PLUGIN_UPDATE_NEEDS_REINSTALL";
 
-/** 插件装在 CC Switch 无法原地更新的位置（Antigravity 旧版的数字目录）时后端返回的错误码。 */
-export const PLUGIN_UPDATE_NEEDS_REINSTALL = "PLUGIN_UPDATE_NEEDS_REINSTALL";
-
 /** 插件不是从市场装的（Antigravity 里从 GitHub 地址、本地目录装的或从其它工具导入的），CC Switch 查不了上游版本时后端返回的错误码。 */
 export const PLUGIN_UPDATE_UNSUPPORTED_SOURCE =
   "PLUGIN_UPDATE_UNSUPPORTED_SOURCE";
@@ -96,19 +93,6 @@ export const PLUGIN_CLI_NAME: Record<PluginApp, string> = {
   claude: "claude",
   codex: "codex",
   grokbuild: "grok",
-  openclaw: "openclaw",
-  pi: "pi",
-};
-
-/** 插件目录正被同应用的其它进程占用（例如 Windows 下运行中的 Antigravity / agy 会话），无法替换或移除目录。 */
-export const PLUGIN_IN_USE = "PLUGIN_IN_USE";
-
-/** 各应用对应的 CLI 命令名，用于错误提示文案。 */
-export const PLUGIN_CLI_NAME: Record<PluginApp, string> = {
-  claude: "claude",
-  codex: "codex",
-  grokbuild: "grok",
-  mcode: "mcode",
   openclaw: "openclaw",
   pi: "pi",
   agy: "agy",
@@ -155,8 +139,6 @@ export interface PluginMarketplace {
 export interface PluginActionOutcome {
   changed: boolean;
   message?: string | null;
-  /** 安装后默认处于停用状态，需先在应用交互界面完成配置（如 Antigravity 的 `/plugin`） */
-  needsConfiguration?: boolean;
   /** 安装后默认处于停用状态，需先在应用交互界面完成配置（如 Antigravity 的 `/plugin`） */
   needsConfiguration?: boolean;
 }

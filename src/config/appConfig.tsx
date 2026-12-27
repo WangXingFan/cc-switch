@@ -96,6 +96,7 @@ export const MCP_APP_IDS: McpAppId[] = [
   "grokbuild",
   "opencode",
   "hermes",
+  "agy",
 ];
 
 export function isMcpAppId(appId: string): appId is McpAppId {

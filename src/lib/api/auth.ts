@@ -3,7 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 export type ManagedAuthProvider =
   | "github_copilot"
   | "codex_oauth"
-  | "xai_oauth";
+  | "xai_oauth"
+  | "agy_oauth";
 
 export const CODEX_OAUTH_DUPLICATE_ACCOUNT_ERROR =
   "codex_oauth_duplicate_account";
@@ -20,6 +21,9 @@ export interface ManagedAuthAccount {
   reauth_required?: boolean;
   /** xAI-only: the refresh credential is invalid and the account is unusable. */
   requires_reauth: boolean;
+  /** Claude official only: plan (pro / max / team / enterprise). */
+  plan?: string | null;
+  rate_limit_tier?: string | null;
 }
 
 export interface ManagedAuthStatus {
@@ -28,6 +32,8 @@ export interface ManagedAuthStatus {
   default_account_id: string | null;
   migration_error?: string | null;
   accounts: ManagedAuthAccount[];
+  /** agy-only: current keychain login has not been collected into the account list. */
+  uncollected_login?: string | null;
 }
 
 export interface ManagedAuthDeviceCodeResponse {
@@ -37,6 +43,8 @@ export interface ManagedAuthDeviceCodeResponse {
   verification_uri: string;
   expires_in: number;
   interval: number;
+  browser_opened?: boolean;
+  login_surface?: "acp" | "terminal" | "desktop" | null;
 }
 
 export async function authStartLogin(
@@ -117,6 +125,25 @@ export async function authLogout(
   });
 }
 
+export async function agyAccountOpenLoginTerminal(): Promise<void> {
+  return invoke("agy_account_open_login_terminal");
+}
+
+export async function agyAccountOpenDesktop(): Promise<void> {
+  return invoke("agy_account_open_desktop");
+}
+
+export async function agyAccountSubmitPaste(
+  flowId: string,
+  value: string,
+): Promise<void> {
+  return invoke("agy_account_submit_paste", { flowId, value });
+}
+
+export async function agyAccountImportCurrent(): Promise<ManagedAuthAccount> {
+  return invoke<ManagedAuthAccount>("agy_account_import_current");
+}
+
 export const authApi = {
   authStartLogin,
   authPollForAccount,
@@ -126,4 +153,8 @@ export const authApi = {
   authRemoveAccount,
   authSetDefaultAccount,
   authLogout,
+  agyAccountOpenLoginTerminal,
+  agyAccountOpenDesktop,
+  agyAccountSubmitPaste,
+  agyAccountImportCurrent,
 };
