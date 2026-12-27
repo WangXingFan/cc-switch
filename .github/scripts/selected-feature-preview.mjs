@@ -100,7 +100,7 @@ try {
     if (view === "dsh" || view === "workbuddy") {
       await page.getByRole("button", { name: "添加供应商", exact: true }).click();
       await page.getByLabel("供应商标识", { exact: true }).waitFor();
-      await page.getByLabel("名称", { exact: true }).fill(view === "dsh" ? "DeepSeek Gateway" : "WorkBuddy Gateway");
+      await page.locator("#native-name").fill(view === "dsh" ? "DeepSeek Gateway" : "WorkBuddy Gateway");
       await page.getByLabel("供应商标识", { exact: true }).fill("preview-gateway");
       await page.getByLabel(view === "dsh" ? "Base URL" : "完整请求地址", { exact: true }).fill(view === "dsh" ? "https://api.deepseek.com/v1" : "https://api.deepseek.com/v1/chat/completions");
       await page.getByRole("button", { name: "添加模型", exact: true }).click();

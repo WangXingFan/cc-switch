@@ -317,7 +317,15 @@ impl Provider {
                 str_at(settings.get("apiKey")),
             ),
             // Pi custom providers use the native models.json field names.
-            AppType::Pi | AppType::Dsh | AppType::WorkBuddy => (
+            AppType::Dsh => (
+                str_at(settings.pointer("/options/baseURL")),
+                str_at(settings.pointer("/options/apiKey")),
+            ),
+            AppType::WorkBuddy => (
+                str_at(settings.get("url")).trim_end_matches("/chat/completions").to_string(),
+                str_at(settings.get("apiKey")),
+            ),
+            AppType::Pi => (
                 crate::pi_config::provider_base_url(settings).unwrap_or_default(),
                 str_at(settings.get("apiKey")),
             ),

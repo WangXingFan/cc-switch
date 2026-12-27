@@ -7195,7 +7195,11 @@ impl ProviderService {
 
                 Ok((api_key, base_url))
             }
-            AppType::OpenClaw | AppType::Hermes | AppType::Pi | AppType::Dsh | AppType::WorkBuddy => {
+            AppType::Dsh | AppType::WorkBuddy => {
+                let (base_url, api_key) = provider.resolve_usage_credentials(app_type);
+                Ok((api_key, base_url))
+            }
+            AppType::OpenClaw | AppType::Hermes | AppType::Pi => {
                 // These native formats use apiKey and baseUrl directly on the object.
                 let api_key = provider
                     .settings_config

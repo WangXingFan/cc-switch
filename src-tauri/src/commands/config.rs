@@ -135,7 +135,9 @@ pub async fn get_config_status(
 
             Ok(ConfigStatus { exists, path })
         }
-        AppType::Pi | AppType::Dsh | AppType::WorkBuddy => {
+        AppType::Dsh => Ok(ConfigStatus { exists: crate::dsh_config::config_path().exists(), path: crate::dsh_config::data_dir().to_string_lossy().into_owned() }),
+        AppType::WorkBuddy => Ok(ConfigStatus { exists: crate::workbuddy_config::config_path().exists(), path: crate::workbuddy_config::data_dir().to_string_lossy().into_owned() }),
+        AppType::Pi => {
             let config_path = crate::pi_config::get_pi_models_path().map_err(|e| e.to_string())?;
             let path = crate::pi_config::get_pi_agent_dir()
                 .map_err(|e| e.to_string())?
