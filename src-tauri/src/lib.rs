@@ -1753,6 +1753,7 @@ pub fn run() {
             commands::delete_session,
             commands::delete_sessions,
             commands::launch_session_terminal,
+            commands::get_dsh_desktop_status,
             commands::dsh_account_status,
             commands::dsh_account_sign_out,
             commands::dsh_account_login_start,

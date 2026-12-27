@@ -672,7 +672,7 @@ fn npm_install_command_for(tool: &str) -> Option<&'static str> {
         "opencode" => Some("npm i -g opencode-ai@latest"),
         "openclaw" => Some("npm i -g openclaw@latest"),
         "pi" => Some("npm i -g @earendil-works/pi-coding-agent@latest"),
-        "dsh" => Some("npm i -g deepseek-harness@latest"),
+        "dsh" => Some("npm i -g @deepseek-ai/dsh@latest --engine-strict --allow-scripts=@deepseek-ai/dsh-subprocess-local,koffi,node-pty,protobufjs"),
         _ => None,
     }
 }
@@ -1008,7 +1008,7 @@ async fn get_single_tool_version_impl(
         }
         "openclaw" => fetch_npm_latest_for_tool(&client, "openclaw", tool, local).await,
         "hermes" => fetch_hermes_latest_version(&client, local).await,
-        "dsh" => fetch_npm_latest_for_tool(&client, "deepseek-harness", tool, local).await,
+        "dsh" => fetch_npm_latest_for_tool(&client, "@deepseek-ai/dsh", tool, local).await,
         "pi" => {
             fetch_npm_latest_for_tool(&client, "@earendil-works/pi-coding-agent", tool, local).await
         }
@@ -2799,7 +2799,7 @@ fn npm_package_for(tool: &str) -> Option<&'static str> {
         "opencode" => Some("opencode-ai"),
         "openclaw" => Some("openclaw"),
         "pi" => Some("@earendil-works/pi-coding-agent"),
-        "dsh" => Some("deepseek-harness"),
+        "dsh" => Some("@deepseek-ai/dsh"),
         _ => None,
     }
 }
@@ -3929,6 +3929,7 @@ enum UpdateCommand {
 }
 
 fn resolve_update_command(tool: &str, installs: &[ToolInstallation]) -> UpdateCommand {
+    if default_install(installs).is_some_and(|install| is_dsh_bundled(tool, &install.path) || is_dsh_bundled(tool, &install.real.to_string_lossy())) { return UpdateCommand::Unmanaged; }
     if tool == "pi" {
         if let Some(install) = default_install(installs) {
             let real = install.real.to_string_lossy();
@@ -4106,6 +4107,7 @@ fn selected_update(tool: &str, installs: &[ToolInstallation]) -> UpdateCommand {
 
 // Only offer removal when the package belongs to this exact global prefix.
 fn npm_removal(tool: &str, install: &ToolInstallation) -> Option<String> {
+    if is_dsh_bundled(tool, &install.path) || is_dsh_bundled(tool, &install.real.to_string_lossy()) { return None; }
     let pkg = installed_npm_package(tool, &install.path, &install.real.to_string_lossy())?;
     let dir = Path::new(&install.path).parent()?;
     if !dir.is_absolute() || matches!(install.source.as_str(), "volta" | "bun" | "pnpm" | "scoop") {
@@ -8748,4 +8750,10 @@ mod maintenance_tests {
         assert!(command.contains("--allow-scripts=@opencode/cli"));
         assert!(!command.contains("opencode-ai"));
     }
+}
+
+fn is_dsh_bundled(tool: &str, path: &str) -> bool {
+    if tool != "dsh" { return false; }
+    let normalized = path.replace('\\', "/").to_ascii_lowercase();
+    normalized.contains("/resources/runtime/cli/bin/") && std::path::Path::new(path).parent().is_some_and(|dir| dir.join("command-manager.js").is_file())
 }

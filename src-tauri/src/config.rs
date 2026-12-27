@@ -909,3 +909,55 @@ pub(crate) fn load_json_or_set_aside<T: serde::de::DeserializeOwned + Default>(
     }
     T::default()
 }
+
+pub(crate) fn resolve_symlink_target(path: &Path) -> PathBuf {
+    // 与 Linux 的 MAXSYMLINKS 一致，防止链接成环时死循环。
+    const MAX_HOPS: usize = 40;
+    let mut current = path.to_path_buf();
+    for _ in 0..MAX_HOPS {
+        let is_link = fs::symlink_metadata(&current)
+            .map(|meta| meta.file_type().is_symlink())
+            .unwrap_or(false);
+        if !is_link {
+            return current;
+        }
+        let Ok(target) = fs::read_link(&current) else {
+            return current;
+        };
+        current = if target.is_absolute() {
+            target
+        } else {
+            match current.parent() {
+                Some(parent) => join_link_target(parent, &target),
+                None => target,
+            }
+        };
+    }
+    log::warn!("软链接层数过多，按原路径写入: {}", path.display());
+    path.to_path_buf()
+}
+fn join_link_target(parent: &Path, target: &Path) -> PathBuf {
+    if !target
+        .components()
+        .any(|component| matches!(component, std::path::Component::ParentDir))
+    {
+        return parent.join(target);
+    }
+    let Ok(mut resolved) = fs::canonicalize(parent) else {
+        return parent.join(target);
+    };
+    for component in target.components() {
+        match component {
+            std::path::Component::ParentDir => {
+                // 已走过的段里也可能有目录软链，回退前先解析成真实路径。
+                if let Ok(real) = fs::canonicalize(&resolved) {
+                    resolved = real;
+                }
+                resolved.pop();
+            }
+            std::path::Component::CurDir => {}
+            other => resolved.push(other.as_os_str()),
+        }
+    }
+    resolved
+}

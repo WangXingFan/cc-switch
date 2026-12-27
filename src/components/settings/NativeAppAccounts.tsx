@@ -22,6 +22,7 @@ export function NativeAppAccounts({ app }: { app: "dsh" | "workbuddy" }) {
   const [pendingRemove, setPendingRemove] = useState<string>();
   const settings = useQuery({ queryKey: ["settings"], queryFn: () => settingsApi.get() });
   const dsh = useQuery({ queryKey: ["nativeDshAccount"], queryFn: () => invoke<DshStatus>("dsh_account_status", { remote: !settings.data?.officialQuotaManualOnly }), enabled: app === "dsh" && !!settings.data });
+  const desktop = useQuery({ queryKey: ["nativeDshDesktop"], queryFn: () => invoke<{ installed: boolean; installPath?: string; version?: string }>("get_dsh_desktop_status"), enabled: app === "dsh" });
   const wb = useQuery({ queryKey: ["nativeWorkbuddyAccounts"], queryFn: () => invoke<WbStatus>("workbuddy_accounts"), enabled: app === "workbuddy", refetchInterval: app === "workbuddy" ? 10000 : false });
   useEffect(() => { flowRef.current = flow; }, [flow]);
   useEffect(() => () => { if (flowRef.current) void invoke("dsh_account_login_cancel", { flowId: flowRef.current }); }, []);
@@ -52,6 +53,7 @@ export function NativeAppAccounts({ app }: { app: "dsh" | "workbuddy" }) {
     {app === "workbuddy" && <div className="space-y-2"><Label htmlFor="workbuddy-edition">{t("nativeApps.edition", "版本")}</Label><select id="workbuddy-edition" className="h-9 w-full rounded-md border bg-background px-3" value={settings.data?.workbuddyEdition ?? "cn"} disabled={busy} onChange={e => void saveSettings({ workbuddyEdition: e.target.value as "cn" | "global" })}><option value="cn">WorkBuddy（国内版）</option><option value="global">WorkBuddy AI（国际版）</option></select></div>}
     <div className="space-y-2"><Label htmlFor={`native-dir-${app}`}>{t("nativeApps.configDir", "自定义配置目录（留空使用默认目录）")}</Label><Input id={`native-dir-${app}`} key={directory + String(settings.data?.[directory] ?? "")} defaultValue={settings.data?.[directory] ?? ""} onBlur={e => { if (e.target.value !== (settings.data?.[directory] ?? "")) void saveSettings({ [directory]: e.target.value.trim() || undefined }); }} /></div>
     {app === "dsh" ? <>
+      <p className="break-all text-sm text-muted-foreground">{t("nativeApps.desktop", "桌面版")}: {desktop.data?.installed ? `${desktop.data.version ?? ""} ${desktop.data.installPath ?? ""}` : t("nativeApps.desktopMissing", "未检测到，可与命令行版共用账号和配置")}</p>
       {dsh.isLoading ? <p>{t("common.loading", "加载中…")}</p> : <p className="text-sm">{dsh.data?.signedIn ? `${dsh.data.profile?.name ?? dsh.data.profile?.contact ?? t("nativeApps.signedIn", "已登录")}${dsh.data.expired ? ` · ${t("nativeApps.expired", "登录已过期")}` : ""}` : t("nativeApps.signedOut", "尚未登录官方账号")}</p>}
       {!!dsh.data?.wallets.length && <p className="text-sm">{dsh.data.wallets.map(w => `${w.balance} ${w.currency}`).join(" · ")}</p>}
       {(dsh.error || dsh.data?.error) && <p role="alert" className="text-sm text-destructive">{String(dsh.error ?? dsh.data?.error)}</p>}

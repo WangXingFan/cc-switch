@@ -93,7 +93,11 @@ pub(super) fn enable(state: &AppState, app: &AppType, id: &str) -> Result<Switch
 
 pub(super) fn remove(state: &AppState, app: &AppType, id: &str) -> Result<(), AppError> {
     let _guard = futures::executor::block_on(state.proxy_service.lock_switch_for_app(app.as_str()));
-    mutate(app, id, None, false, || Ok(()))
+    let native = read(app)?;
+    let mut provider = state.db.get_provider_by_id(id, app.as_str())?.ok_or_else(|| AppError::InvalidInput("Provider not found".into()))?;
+    if let Some(config) = native.get(id) { provider.settings_config = config.clone(); }
+    provider.meta.get_or_insert_with(Default::default).live_config_managed = Some(false);
+    mutate(app, id, None, false, || state.db.save_provider(app.as_str(), &provider))
 }
 
 pub(super) fn delete(state: &AppState, app: &AppType, id: &str) -> Result<(), AppError> {

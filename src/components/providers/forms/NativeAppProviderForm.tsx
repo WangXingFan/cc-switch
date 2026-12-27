@@ -23,7 +23,7 @@ export function NativeAppProviderForm(props: ProviderFormProps) {
   const [api, setApi] = useState(String(initial.api ?? "openai-completions"));
   const [models, setModels] = useState<Model[]>(() => {
     if (dsh) return Object.entries((initial.models ?? {}) as Record<string, any>).map(([id, m]) => ({ id, name: m.name, context: String(m.limit?.context ?? ""), output: String(m.limit?.output ?? ""), reasoning: m.reasoning }));
-    return wbModels.map(m => ({ id: String(m.id ?? ""), name: String(m.name ?? "") }));
+    return wbModels.map(m => ({ id: String(m.id ?? ""), name: String(m.name ?? ""), context: String(m.maxInputTokens ?? ""), output: String(m.maxOutputTokens ?? ""), reasoning: m.supportsReasoning as boolean | undefined }));
   });
   const [raw, setRaw] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,7 +42,7 @@ export function NativeAppProviderForm(props: ProviderFormProps) {
         modalities: { input: ["text"], output: ["text"] },
       }]))
     };
-    return { ...initial, url, apiKey, models: models.map(m => ({ ...wbModels.find(old => old.id === m.id), id: m.id.trim(), vendor: name, ...(m.name ? { name: m.name } : {}) })) };
+    return { ...initial, url, apiKey, models: models.map(m => ({ ...wbModels.find(old => old.id === m.id), id: m.id.trim(), vendor: name, ...(m.context ? { maxInputTokens: Number(m.context) } : {}), ...(m.output ? { maxOutputTokens: Number(m.output) } : {}), ...(m.reasoning !== undefined ? { supportsReasoning: m.reasoning } : {}), ...(m.name ? { name: m.name } : {}) })) };
   };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -63,11 +63,11 @@ export function NativeAppProviderForm(props: ProviderFormProps) {
       if (!preset) return;
       const config = preset.settingsConfig;
       setName(preset.name); setKey((preset.providerKey || preset.name).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, ""));
-      setUrl(dsh ? config.baseUrl : `${config.baseUrl.replace(/\/$/, "")}/${config.api === "anthropic-messages" ? "messages" : "chat/completions"}`);
+      setUrl(dsh ? config.baseUrl : `${config.baseUrl.replace(/\/$/, "")}/chat/completions`);
       setApi(config.api); setApiKey(config.apiKey ?? "");
       setModels(config.models.map(m => ({ id: m.id, name: m.name, context: String(m.contextWindow ?? ""), output: String(m.maxTokens ?? ""), reasoning: m.reasoning })));
       setRaw(null);
-    }}><option value="">{t("nativeApps.custom", "自定义")}</option>{piProviderPresets.map((p, i) => (!dsh || ["openai-completions", "openai-responses", "anthropic-messages"].includes(p.settingsConfig.api)) && <option key={i} value={i}>{p.name}</option>)}</select></div>}
+    }}><option value="">{t("nativeApps.custom", "自定义")}</option>{piProviderPresets.map((p, i) => (dsh ? ["openai-completions", "openai-responses", "anthropic-messages"].includes(p.settingsConfig.api) : p.settingsConfig.api === "openai-completions") && <option key={i} value={i}>{p.name}</option>)}</select></div>}
     <div className="grid grid-cols-2 gap-3"><div className="space-y-2"><Label htmlFor="native-name">{t("provider.name", "名称")}</Label><Input id="native-name" value={name} onChange={e => setName(e.target.value)} required /></div><div className="space-y-2"><Label htmlFor="native-key">{t("nativeApps.providerKey", "供应商标识")}</Label><Input id="native-key" value={key} disabled={!!props.providerId} onChange={e => setKey(e.target.value)} placeholder="my-provider" required /></div></div>
     {raw === null && <>
       {dsh && <div className="space-y-2"><Label htmlFor="native-api">{t("nativeApps.protocol", "接口格式")}</Label><select id="native-api" className="h-9 w-full rounded-md border bg-background px-3" value={api} onChange={e => setApi(e.target.value)}><option value="openai-completions">OpenAI Chat Completions</option><option value="openai-responses">OpenAI Responses</option><option value="anthropic-messages">Anthropic Messages</option></select></div>}
