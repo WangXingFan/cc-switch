@@ -95,14 +95,14 @@ export function isAdditiveAppId(appId: string): appId is AdditiveAppId {
 /** Pi has no native MCP registry; do not manufacture a disabled mirror. */
 export type McpAppId = Exclude<AppId, "claude-desktop" | "openclaw" | "pi">;
 export const MCP_APP_IDS: McpAppId[] = [
-  "dsh",
-  "workbuddy",
   "claude",
   "codex",
   "gemini",
   "grokbuild",
   "opencode",
   "hermes",
+  "dsh",
+  "workbuddy",
 ];
 
 export function isMcpAppId(appId: string): appId is McpAppId {

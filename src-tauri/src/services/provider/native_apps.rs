@@ -100,3 +100,36 @@ pub(super) fn delete(state: &AppState, app: &AppType, id: &str) -> Result<(), Ap
     let _guard = futures::executor::block_on(state.proxy_service.lock_switch_for_app(app.as_str()));
     mutate(app, id, None, false, || state.db.delete_provider(app.as_str(), id))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use std::sync::Arc;
+
+    #[test]
+    #[serial_test::serial]
+    fn dsh_catalog_and_native_membership_survive_edit_remove_and_readd() {
+        let dir = tempfile::tempdir().unwrap();
+        let previous = std::env::var_os("DSH_HOME");
+        std::env::set_var("DSH_HOME", dir.path());
+        let state = AppState::new(Arc::new(crate::database::Database::memory().unwrap()));
+        let mut row = Provider::with_id("gateway".into(), "Gateway".into(), json!({
+            "name":"Gateway", "api":"openai-completions", "options":{"baseURL":"https://example.com/v1","apiKey":"test-key"},
+            "models":{"test-model":{"name":"Test","limit":{"context":128000,"output":8192}}}
+        }), None);
+        save(&state, &AppType::Dsh, None, row.clone(), true, false).unwrap();
+        assert!(read(&AppType::Dsh).unwrap().contains_key("gateway"));
+        row.settings_config["options"]["apiKey"] = json!("changed-key");
+        save(&state, &AppType::Dsh, Some("gateway"), row, false, true).unwrap();
+        assert_eq!(read(&AppType::Dsh).unwrap()["gateway"]["options"]["apiKey"], "changed-key");
+        remove(&state, &AppType::Dsh, "gateway").unwrap();
+        assert!(!read(&AppType::Dsh).unwrap().contains_key("gateway"));
+        assert!(state.db.get_provider_by_id("gateway", "dsh").unwrap().is_some());
+        enable(&state, &AppType::Dsh, "gateway").unwrap();
+        assert_eq!(read(&AppType::Dsh).unwrap()["gateway"]["options"]["apiKey"], "changed-key");
+        delete(&state, &AppType::Dsh, "gateway").unwrap();
+        assert!(state.db.get_provider_by_id("gateway", "dsh").unwrap().is_none());
+        match previous { Some(value) => std::env::set_var("DSH_HOME", value), None => std::env::remove_var("DSH_HOME") }
+    }
+}

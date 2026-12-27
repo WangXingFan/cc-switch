@@ -360,6 +360,8 @@ describe("UsageDashboard", () => {
         openclaw: true,
         hermes: true,
         pi: false,
+        dsh: false,
+        workbuddy: false,
       },
     });
     renderDashboard({ initialAppType: "gemini" });

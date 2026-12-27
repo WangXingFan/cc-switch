@@ -79,6 +79,8 @@ const createDefaultProviders = (): ProvidersByApp => ({
   openclaw: {},
   hermes: {},
   pi: {},
+  dsh: {},
+  workbuddy: {},
 });
 
 const createDefaultCurrent = (): CurrentProviderState => ({
@@ -91,6 +93,8 @@ const createDefaultCurrent = (): CurrentProviderState => ({
   openclaw: "",
   hermes: "",
   pi: "",
+  dsh: "",
+  workbuddy: "",
 });
 
 let providers = createDefaultProviders();
@@ -205,6 +209,8 @@ let mcpConfigs: McpConfigState = {
   openclaw: {},
   hermes: {},
   pi: {},
+  dsh: {},
+  workbuddy: {},
 };
 
 const cloneProviders = (value: ProvidersByApp) =>
@@ -275,6 +281,8 @@ export const resetProviderState = () => {
     openclaw: {},
     hermes: {},
     pi: {},
+  dsh: {},
+  workbuddy: {},
   };
 };
 

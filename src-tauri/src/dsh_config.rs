@@ -2549,7 +2549,7 @@ mod tests {
                 live_config_managed: Some(managed),
                 ..Default::default()
             });
-            state.db.save_provider(&AppType::Dsh, &provider).unwrap();
+            state.db.save_provider(AppType::Dsh.as_str(), &provider).unwrap();
         }
         for (id, enabled) in [("fetch", true), ("disabled", false)] {
             state
@@ -2621,7 +2621,7 @@ mod tests {
             live_config_managed: Some(true),
             ..Default::default()
         });
-        state.db.save_provider(&AppType::Dsh, &provider).unwrap();
+        state.db.save_provider(AppType::Dsh.as_str(), &provider).unwrap();
         for (id, dsh) in [("fetch", true), ("broken", dsh_enabled)] {
             state
                 .db

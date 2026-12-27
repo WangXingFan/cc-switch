@@ -52,7 +52,7 @@ export function NativeAppProviderForm(props: ProviderFormProps) {
       const ids = models.map(m => m.id.trim());
       if (raw === null && (!ids.length || ids.some(id => !id) || new Set(ids).size !== ids.length)) throw new Error(t("nativeApps.modelRequired", "请添加不重复的模型 ID"));
       setBusy(true);
-      await props.onSubmit({ name: name.trim(), settingsConfig: JSON.stringify(config), providerKey: key.trim(), category: "custom", notes: props.initialData?.notes, websiteUrl: props.initialData?.websiteUrl, meta: props.initialData?.meta, icon: dsh ? "deepseek" : "workbuddy" });
+      await props.onSubmit({ name: name.trim(), settingsConfig: JSON.stringify(config), providerKey: key.trim(), presetCategory: "custom", notes: props.initialData?.notes, websiteUrl: props.initialData?.websiteUrl, meta: props.initialData?.meta, icon: dsh ? "deepseek" : "workbuddy" });
     } catch (error) { toast.error(String(error instanceof Error ? error.message : error)); }
     finally { setBusy(false); }
   };

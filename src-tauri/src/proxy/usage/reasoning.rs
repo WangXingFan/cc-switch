@@ -32,6 +32,25 @@ pub(crate) fn reasoning_effort(body: &Value) -> Option<String> {
 }
 
 #[cfg(test)]
+mod configuration_update_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn latest_codex_configuration_update_overrides_the_initial_effort() {
+        let body = json!({"reasoning":{"effort":"medium"},"input":[
+            {"type":"configuration_update","reasoning":{"effort":"high"}},
+            {"type":"message","role":"user","content":"continue"},
+            {"type":"configuration_update","reasoning":{"effort":"low"}}
+        ]});
+        assert_eq!(reasoning_effort(&body).as_deref(), Some("low"));
+        let mut converted = body;
+        crate::proxy::providers::codex::sync_codex_configuration_update_effort(&mut converted);
+        assert_eq!(converted["reasoning"]["effort"], "low");
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
