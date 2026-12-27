@@ -238,6 +238,7 @@ pub fn import_from_codex(config: &mut MultiAppConfig) -> Result<usize, AppError>
                         name: id.clone(),
                         server: spec_v,
                         apps: McpApps {
+                dsh: false, workbuddy: false,
                             claude: false,
                             codex: true,
                             gemini: false,

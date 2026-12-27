@@ -430,6 +430,7 @@ pub struct UsageDisplaySettings {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum WorkBuddyEdition { Cn, Global }
+impl Default for WorkBuddyEdition { fn default() -> Self { Self::Cn } }
 
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
   renderAccountQuota: vi.fn(),
 }));
 
+vi.mock("@/components/settings/NativeAppAccounts", () => ({
+  NativeAppAccounts: () => <div />,
+}));
+
 vi.mock("@/components/providers/forms/hooks/useCodexOauth", () => ({
   useCodexOauth: mocks.useCodexOauth,
 }));

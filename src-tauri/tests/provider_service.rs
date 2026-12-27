@@ -161,6 +161,7 @@ command = "say"
                 "command": "echo"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: false,
                 codex: true,
                 gemini: false,
@@ -1569,6 +1570,7 @@ fn switch_codex_ignores_a_broken_claude_json() {
                 "command": "echo"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: false,
                 codex: true,
                 gemini: false,
@@ -1630,6 +1632,7 @@ fn sync_all_enabled_reports_broken_app_but_projects_the_rest() {
                 "command": "echo"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: false,
                 codex: true,
                 gemini: false,

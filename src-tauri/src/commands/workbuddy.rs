@@ -1,3 +1,4 @@
+use crate::settings::WorkBuddyEdition;
 use std::sync::Arc;
 use crate::services::workbuddy_account::{WorkBuddyAccountManager, WorkBuddyAccountStatus, WorkBuddyLiveState, WorkBuddyQuota};
 pub struct WorkBuddyAccountState(pub Arc<WorkBuddyAccountManager>);

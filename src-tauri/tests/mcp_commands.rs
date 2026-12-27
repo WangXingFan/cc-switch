@@ -403,6 +403,7 @@ command = "echo"
                 "command": "echo"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: false,
                 codex: true,
                 gemini: false,
@@ -548,6 +549,7 @@ fn set_mcp_enabled_for_codex_writes_live_config() {
                 "command": "echo"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: false,
                 codex: false, // 初始未启用
                 gemini: false,
@@ -614,6 +616,7 @@ fn enabling_codex_mcp_skips_when_codex_dir_missing() {
                 "command": "echo"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: false,
                 codex: false,
                 gemini: false,
@@ -660,6 +663,7 @@ fn upsert_mcp_server_disabling_app_removes_from_claude_live_config() {
                 "command": "echo"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: true,
                 codex: false,
                 gemini: false,
@@ -695,6 +699,7 @@ fn upsert_mcp_server_disabling_app_removes_from_claude_live_config() {
                 "command": "echo"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: false,
                 codex: false,
                 gemini: false,
@@ -829,6 +834,7 @@ fn enabling_gemini_mcp_skips_when_gemini_dir_missing() {
                 "url": "https://example.com/sse"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: false,
                 codex: false,
                 gemini: false,
@@ -885,6 +891,7 @@ fn enabling_claude_mcp_skips_when_claude_config_absent() {
                 "command": "echo"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: false,
                 codex: false,
                 gemini: false,
@@ -941,6 +948,7 @@ fn explicit_default_claude_dir_keeps_default_split_mcp_path() {
                 "command": "echo"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: true,
                 codex: false,
                 gemini: false,
@@ -998,6 +1006,7 @@ fn custom_claude_dir_writes_mcp_inside_config_dir() {
                 "command": "echo"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: true,
                 codex: false,
                 gemini: false,
@@ -1078,6 +1087,7 @@ fn custom_claude_dir_sync_does_not_copy_default_profile() {
                 "command": "custom-command"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: true,
                 codex: false,
                 gemini: false,
@@ -1218,6 +1228,7 @@ fn sync_all_enabled_removes_known_disabled_but_preserves_unknown_live_entries() 
                 "command": "echo"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: false,
                 codex: false,
                 gemini: false,
@@ -1241,6 +1252,7 @@ fn sync_all_enabled_removes_known_disabled_but_preserves_unknown_live_entries() 
                 "command": "managed"
             }),
             apps: McpApps {
+                dsh: false, workbuddy: false,
                 claude: true,
                 codex: false,
                 gemini: false,
