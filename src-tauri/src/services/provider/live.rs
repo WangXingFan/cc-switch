@@ -712,7 +712,9 @@ pub(crate) fn write_live_snapshot(app_type: &AppType, provider: &Provider) -> Re
             crate::hermes_config::set_provider(&provider.id, provider.settings_config.clone())?;
             log::debug!("Hermes provider '{}' written to live config", provider.id);
         }
-        AppType::Pi | AppType::Dsh | AppType::WorkBuddy => {
+        AppType::Dsh => crate::dsh_config::set_provider(&provider.id, provider.settings_config.clone())?,
+        AppType::WorkBuddy => crate::workbuddy_config::set_provider(&provider.id, &provider.settings_config)?,
+        AppType::Pi => {
             return Err(AppError::InvalidInput(
                 "Pi providers use the Pi provider service".to_string(),
             ));

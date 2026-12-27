@@ -449,7 +449,7 @@ export interface Settings {
   dshConfigDir?: string;
   workbuddyConfigDir?: string;
   workbuddyAiConfigDir?: string;
-  workbuddyEdition?: "china" | "international";
+  workbuddyEdition?: "cn" | "global";
   officialQuotaManualOnly?: boolean;
   privacyFilter?: { enabled: boolean; filterToolResults: boolean };
   quotaPaceDisplay?: "all" | "main" | "tray" | "off";

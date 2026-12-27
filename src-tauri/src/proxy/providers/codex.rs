@@ -2372,3 +2372,33 @@ wire_api = "responses"
         assert!(!provider_needs_responses_namespace_flatten(&other));
     }
 }
+
+pub(crate) fn codex_configuration_update_effort(body: &JsonValue) -> Option<&str> {
+    body.get("input")?
+        .as_array()?
+        .iter()
+        .rev()
+        .filter(|item| item.get("type").and_then(JsonValue::as_str) == Some("configuration_update"))
+        .filter_map(|item| item.pointer("/reasoning/effort")?.as_str())
+        .find(|effort| !effort.trim().is_empty())
+}
+
+pub(crate) fn sync_codex_configuration_update_effort(body: &mut JsonValue) -> bool {
+    let Some(effort) = codex_configuration_update_effort(body).map(str::to_owned) else {
+        return false;
+    };
+    if body
+        .pointer("/reasoning/effort")
+        .and_then(JsonValue::as_str)
+        == Some(effort.as_str())
+    {
+        return false;
+    }
+    match body.get_mut("reasoning").and_then(JsonValue::as_object_mut) {
+        Some(reasoning) => {
+            reasoning.insert("effort".to_string(), JsonValue::String(effort));
+        }
+        None => body["reasoning"] = serde_json::json!({ "effort": effort }),
+    }
+    true
+}

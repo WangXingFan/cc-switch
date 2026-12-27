@@ -307,7 +307,7 @@ impl McpService {
     ) -> Result<(), AppError> {
         if matches!(
             app,
-            AppType::OpenClaw | AppType::ClaudeDesktop | AppType::Pi | AppType::Dsh | AppType::WorkBuddy
+            AppType::OpenClaw | AppType::ClaudeDesktop | AppType::Pi
         ) {
             return Ok(());
         }

@@ -429,7 +429,7 @@ pub struct UsageDisplaySettings {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum WorkBuddyEdition { China, International }
+pub enum WorkBuddyEdition { Cn, Global }
 
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1690,8 +1690,8 @@ mod tests {
 pub fn get_workbuddy_override_dir(edition: WorkBuddyEdition) -> Option<std::path::PathBuf> {
     let settings = get_settings();
     let value = match edition {
-        WorkBuddyEdition::China => settings.workbuddy_config_dir,
-        WorkBuddyEdition::International => settings.workbuddy_ai_config_dir,
+        WorkBuddyEdition::Cn => settings.workbuddy_config_dir,
+        WorkBuddyEdition::Global => settings.workbuddy_ai_config_dir,
     };
     value.filter(|value| !value.trim().is_empty()).map(std::path::PathBuf::from)
 }

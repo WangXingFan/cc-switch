@@ -14,6 +14,8 @@ export const SESSION_APP_IDS = [
   "hermes",
   "gemini",
   "pi",
+  "dsh",
+  "workbuddy",
   "grokbuild",
   "openclaw",
 ] as const satisfies readonly AppId[];
@@ -33,13 +35,15 @@ export const SESSION_SOURCE_PATHS: Record<SessionAppId, string[]> = {
   openclaw: ["~/.openclaw/agents/<agent>/sessions"],
   hermes: ["~/.hermes/state.db", "~/.hermes/sessions"],
   pi: ["~/.pi/agent/sessions"],
+  dsh: ["~/.dsh/sessions"],
+  workbuddy: ["~/.workbuddy/projects", "~/.workbuddy-ai/projects"],
 };
 
 export const nativeDeleteHintKey = (
   _session: SessionMeta,
 ): string | undefined => undefined;
 export const canDeleteSession = (session: SessionMeta) =>
-  Boolean(session.sourcePath);
+  Boolean(session.sourcePath) && !["dsh", "workbuddy"].includes(session.providerId);
 
 export interface SessionProjectGroup {
   key: string;

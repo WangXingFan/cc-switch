@@ -553,3 +553,5 @@ mod tests {
 }
 
 pub(crate) mod transform_codex_chat_gemini_schema;
+
+pub(crate) use codex::codex_configuration_update_effort;

@@ -21,7 +21,7 @@ export function NativeAppAccounts({ app }: { app: "dsh" | "workbuddy" }) {
   const flowRef = useRef<string>();
   const [quota, setQuota] = useState<Record<string, string>>({});
   const [pendingRemove, setPendingRemove] = useState<string>();
-  const settings = useQuery({ queryKey: ["settings"], queryFn: () => settingsApi.getSettings() });
+  const settings = useQuery({ queryKey: ["settings"], queryFn: () => settingsApi.get() });
   const dsh = useQuery({ queryKey: ["nativeDshAccount"], queryFn: () => invoke<DshStatus>("dsh_account_status", { remote: !settings.data?.officialQuotaManualOnly }), enabled: app === "dsh" && !!settings.data });
   const wb = useQuery({ queryKey: ["nativeWorkbuddyAccounts"], queryFn: () => invoke<WbStatus>("workbuddy_accounts"), enabled: app === "workbuddy", refetchInterval: app === "workbuddy" ? 10000 : false });
   useEffect(() => { flowRef.current = flow; }, [flow]);
@@ -43,14 +43,14 @@ export function NativeAppAccounts({ app }: { app: "dsh" | "workbuddy" }) {
     finally { setBusy(false); }
   };
   const wbAction = (actionName: string, accountId?: string) => action(() => invoke("workbuddy_account_action", { action: actionName, accountId }));
-  const directory = app === "dsh" ? "dshConfigDir" : settings.data?.workbuddyEdition === "international" ? "workbuddyAiConfigDir" : "workbuddyConfigDir";
+  const directory = app === "dsh" ? "dshConfigDir" : settings.data?.workbuddyEdition === "global" ? "workbuddyAiConfigDir" : "workbuddyConfigDir";
   const saveSettings = async (updates: Partial<Settings>) => {
     if (!settings.data) return;
-    await action(async () => { await settingsApi.saveSettings({ ...settings.data, ...updates }); await client.invalidateQueries({ queryKey: ["settings"] }); await client.invalidateQueries({ queryKey: ["providers", app] }); });
+    await action(async () => { await settingsApi.save({ ...settings.data, ...updates }); await client.invalidateQueries({ queryKey: ["settings"] }); await client.invalidateQueries({ queryKey: ["providers", app] }); });
   };
   return <section className="space-y-4 rounded-xl border border-border/60 bg-card/60 p-6">
     <h4 className="font-medium">{app === "dsh" ? "DeepSeek Harness" : "WorkBuddy"}</h4>
-    {app === "workbuddy" && <div className="space-y-2"><Label htmlFor="workbuddy-edition">{t("nativeApps.edition", "版本")}</Label><select id="workbuddy-edition" className="h-9 w-full rounded-md border bg-background px-3" value={settings.data?.workbuddyEdition ?? "china"} disabled={busy} onChange={e => void saveSettings({ workbuddyEdition: e.target.value as "china" | "international" })}><option value="china">WorkBuddy（国内版）</option><option value="international">WorkBuddy AI（国际版）</option></select></div>}
+    {app === "workbuddy" && <div className="space-y-2"><Label htmlFor="workbuddy-edition">{t("nativeApps.edition", "版本")}</Label><select id="workbuddy-edition" className="h-9 w-full rounded-md border bg-background px-3" value={settings.data?.workbuddyEdition ?? "cn"} disabled={busy} onChange={e => void saveSettings({ workbuddyEdition: e.target.value as "cn" | "global" })}><option value="cn">WorkBuddy（国内版）</option><option value="global">WorkBuddy AI（国际版）</option></select></div>}
     <div className="space-y-2"><Label htmlFor={`native-dir-${app}`}>{t("nativeApps.configDir", "自定义配置目录（留空使用默认目录）")}</Label><Input id={`native-dir-${app}`} key={directory + String(settings.data?.[directory] ?? "")} defaultValue={settings.data?.[directory] ?? ""} onBlur={e => { if (e.target.value !== (settings.data?.[directory] ?? "")) void saveSettings({ [directory]: e.target.value.trim() || undefined }); }} /></div>
     {app === "dsh" ? <>
       {dsh.isLoading ? <p>{t("common.loading", "加载中…")}</p> : <p className="text-sm">{dsh.data?.signedIn ? `${dsh.data.profile?.name ?? dsh.data.profile?.contact ?? t("nativeApps.signedIn", "已登录")}${dsh.data.expired ? ` · ${t("nativeApps.expired", "登录已过期")}` : ""}` : t("nativeApps.signedOut", "尚未登录官方账号")}</p>}

@@ -1,6 +1,6 @@
+#![allow(non_snake_case)]
 mod dsh;
 pub use dsh::*;
-#![allow(non_snake_case)]
 
 mod auth;
 mod balance;
