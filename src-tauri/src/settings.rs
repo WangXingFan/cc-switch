@@ -427,21 +427,17 @@ pub struct UsageDisplaySettings {
     pub rate_provider: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum WorkBuddyEdition {
+    #[default]
     Cn,
     Global,
 }
-impl Default for WorkBuddyEdition {
-    fn default() -> Self {
-        Self::Cn
-    }
-}
+
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-
 pub struct AppSettings {
     #[serde(default)]
     pub workbuddy_edition: Option<WorkBuddyEdition>,

@@ -4,7 +4,7 @@
 //! 误报「未安装」；Antigravity 和 DeepSeek Harness 则是命令行之外另有桌面版，还要显示路径和版本。
 
 use serde::Serialize;
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, test))]
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -31,41 +31,6 @@ impl DesktopAppStatus {
             install_path: install_path.map(|path| path.to_string_lossy().into_owned()),
         }
     }
-}
-
-/// 本机有没有装名为 `product_name` 的桌面应用。
-///
-/// - macOS 认 `/Applications` 和 `~/Applications` 下的应用包。
-/// - Windows 认系统「已安装的应用」列表（卸载注册表），用户改过安装位置也查得到。
-/// - Linux 没有固定的安装位置，一律返回 `false`，由调用方按配置文件判断。
-pub fn is_installed(product_name: &str) -> bool {
-    #[cfg(target_os = "macos")]
-    {
-        bundle_in(
-            &[
-                PathBuf::from("/Applications"),
-                crate::config::get_home_dir().join("Applications"),
-            ],
-            product_name,
-        )
-    }
-    #[cfg(windows)]
-    {
-        !read_uninstall_entries(product_name).is_empty()
-    }
-    #[cfg(not(any(target_os = "macos", windows)))]
-    {
-        let _ = product_name;
-        false
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn bundle_in(applications: &[PathBuf], product_name: &str) -> bool {
-    let bundle = format!("{product_name}.app");
-    applications
-        .iter()
-        .any(|dir| dir.join(&bundle).join("Contents/Info.plist").is_file())
 }
 
 /// 卸载注册表里的一项。
@@ -294,11 +259,12 @@ pub(crate) fn detect(product_name: &str, windows_dir: &str) -> Option<DetectedAp
 
 /// VS Code 系 IDE 的安装目录包含 `resources/app/product.json`，用来和同名的 Electron
 /// 桌面应用（如 Antigravity IDE 与 Antigravity）区分。
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, test))]
 pub(crate) fn is_vscode_ide(dir: &Path) -> bool {
     dir.join("resources/app/product.json").is_file()
 }
 
+#[cfg(any(windows, target_os = "macos", test))]
 pub(crate) fn sanitize_version(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
     let version = trimmed.strip_prefix(['v', 'V']).unwrap_or(trimmed);
@@ -324,32 +290,6 @@ mod tests {
     }
 
     #[cfg(target_os = "macos")]
-    #[test]
-    fn finds_the_app_bundle_in_any_applications_dir() {
-        let tmp = tempfile::tempdir().unwrap();
-        let dirs = [tmp.path().join("system"), tmp.path().join("user")];
-        // 同名前缀的另一个应用、没有 Info.plist 的空壳都不算
-        let contents = |dir: &PathBuf, app: &str| dir.join(app).join("Contents");
-        std::fs::create_dir_all(contents(&dirs[0], "WorkBuddy.app")).unwrap();
-        let other = contents(&dirs[0], "WorkBuddy AI.app");
-        std::fs::create_dir_all(&other).unwrap();
-        std::fs::write(other.join("Info.plist"), "").unwrap();
-        assert!(!bundle_in(&dirs, "WorkBuddy"));
-
-        let installed = contents(&dirs[1], "WorkBuddy.app");
-        std::fs::create_dir_all(&installed).unwrap();
-        std::fs::write(installed.join("Info.plist"), "").unwrap();
-        assert!(bundle_in(&dirs, "WorkBuddy"));
-    }
-
-    fn entry(name: &str, version: Option<&str>, icon: Option<String>) -> UninstallEntry {
-        UninstallEntry {
-            display_name: name.into(),
-            display_version: version.map(Into::into),
-            display_icon: icon,
-            ..Default::default()
-        }
-    }
 
     #[test]
     fn windows_detection_matches_registry_and_ignores_ide_or_stale_entries() {

@@ -208,9 +208,7 @@ const SHARED_FIELDS: [&str; 4] = ["vendor", "url", "apiKey", "api"];
 /// WorkBuddy 官方登录卡（`category: "official"`）：只绑定授权中心里的一个 WorkBuddy 账号，
 /// 卡片「添加」时还原那个号的登录文件（同一时间只有一张在「已添加」）。它不是自定义模型，从不写进 models.json（添加、编辑、
 /// 同步、移除、删除都跳过文件）。
-pub(crate) fn is_official_provider(provider: &crate::provider::Provider) -> bool {
-    provider.category.as_deref() == Some("official")
-}
+
 
 /// WorkBuddy 的 `filePathService.sharedDataPath/auth`。国内版与国际版共享此目录，靠文件名区分。
 pub(crate) fn shared_auth_dir() -> PathBuf {
@@ -994,31 +992,6 @@ fn update(path: &Path, id: &str, config: Option<&Value>) -> Result<(), AppError>
     let json = serde_json::to_string_pretty(&Value::Object(document))
         .map_err(|e| AppError::JsonSerialize { source: e })?;
     atomic_write_private(path, format!("{json}\n").as_bytes())
-}
-
-/// models.json 里的一个模型 id 和它的归属（CC Switch 供应商 id；`None` 是用户自己加的）。
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-pub struct WorkBuddyModelOwner {
-    pub id: String,
-    pub owner: Option<String>,
-}
-
-/// 列出 models.json 里已有的模型 id 及归属，添加 / 编辑表单据此避开被占用的 id。
-pub(crate) fn model_owners() -> Result<Vec<WorkBuddyModelOwner>, AppError> {
-    model_owners_at(&config_path())
-}
-
-fn model_owners_at(path: &Path) -> Result<Vec<WorkBuddyModelOwner>, AppError> {
-    let document = read(path)?;
-    Ok(models_of(&document)?
-        .iter()
-        .filter_map(|model| {
-            Some(WorkBuddyModelOwner {
-                id: model_id(model)?.to_string(),
-                owner: owner_of(model).map(str::to_string),
-            })
-        })
-        .collect())
 }
 
 pub(crate) fn set_provider(id: &str, config: &Value) -> Result<(), AppError> {

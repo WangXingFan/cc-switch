@@ -27,7 +27,7 @@ pub fn prompt_file_path(app: &AppType) -> Result<PathBuf, AppError> {
         AppType::OpenClaw => get_openclaw_dir(),
         AppType::Hermes => crate::hermes_config::get_hermes_dir(),
         AppType::Dsh => crate::dsh_config::data_dir(),
-        AppType::WorkBuddy => crate::workbuddy_config::data_dir(),
+        AppType::WorkBuddy => crate::services::workbuddy_account::user_data_dir(),
         AppType::Pi => crate::pi_config::get_pi_agent_dir()?,
         AppType::ClaudeDesktop => unreachable!("handled above"),
     };

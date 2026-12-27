@@ -122,7 +122,7 @@ pub(super) fn save(
         ));
     }
     let native = read(app)?;
-    if !update && native.contains_key(&provider.id) {
+    if !update && (if *app == AppType::Dsh { crate::dsh_config::provider_key_exists(&provider.id)? } else { native.contains_key(&provider.id) }) {
         return Err(AppError::InvalidInput(
             "This provider key is already in the native configuration".into(),
         ));

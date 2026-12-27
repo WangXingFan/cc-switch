@@ -455,17 +455,7 @@ pub struct WorkBuddyAccountManager {
 }
 
 /// Saved IDs for the tray, without reading or updating the client's live login.
-pub(crate) fn account_ids_on_disk(data_dir: &Path) -> std::collections::HashSet<String> {
-    let store: StoreFile =
-        crate::config::read_json_file(&data_dir.join(STORE_FILENAME)).unwrap_or_default();
-    let edition = crate::workbuddy_config::current_edition();
-    store
-        .accounts
-        .into_values()
-        .filter(|a| a.edition == edition)
-        .map(|a| a.id)
-        .collect()
-}
+
 
 impl WorkBuddyAccountManager {
     pub fn new(data_dir: PathBuf) -> Self {
@@ -519,9 +509,7 @@ impl WorkBuddyAccountManager {
         self.store.lock_recover()
     }
 
-    pub(crate) fn list_for(&self, edition: WorkBuddyEdition) -> Vec<WorkBuddyAccount> {
-        sorted_accounts(&self.lock(), edition)
-    }
+    
 
     /// 列出指定版本的账号，只刷新该版本已收录的号（客户端可能刷新 token）；没收录过的登录由用户
     /// 显式收录。用户主动发起的新登录和重新登录照常在这里了结。只写 CC Switch 自己的
