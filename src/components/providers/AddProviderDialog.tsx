@@ -197,7 +197,7 @@ export function AddProviderDialog({
         (appId === "opencode" ||
           appId === "openclaw" ||
           appId === "hermes" ||
-          appId === "pi") &&
+          ["pi", "dsh", "workbuddy"].includes(appId)) &&
         values.providerKey
       ) {
         providerData.providerKey = values.providerKey;
@@ -407,7 +407,7 @@ export function AddProviderDialog({
       title={t("provider.addNewProvider")}
       onClose={handlePanelClose}
       footer={footer}
-      contentClassName={appId === "pi" ? "pt-3 pb-0" : "pt-3"}
+      contentClassName={["pi", "dsh", "workbuddy"].includes(appId) ? "pt-3 pb-0" : "pt-3"}
     >
       {showUniversalTab ? (
         <Tabs

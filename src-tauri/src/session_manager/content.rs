@@ -641,6 +641,8 @@ fn project_dir_for(source: &ValidatedSource) -> Option<PathBuf> {
         "grokbuild" => grokbuild::scan_sessions(),
         "hermes" => hermes::scan_sessions(),
         "pi" => pi::scan_sessions(),
+        "dsh" => super::providers::dsh::scan_sessions(),
+        "workbuddy" => super::providers::workbuddy::scan_sessions(),
         _ => return None,
     };
     let project = sessions

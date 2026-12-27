@@ -561,7 +561,7 @@ pub(super) fn wsl_root_for_app(app: PluginApp) -> Option<PathBuf> {
             AppType::Codex => crate::settings::get_codex_override_dir(),
             AppType::GrokBuild => crate::settings::get_grok_override_dir(),
             AppType::OpenClaw => crate::settings::get_openclaw_override_dir(),
-            AppType::Pi => crate::settings::get_pi_override_dir(),
+            AppType::Pi | AppType::Dsh | AppType::WorkBuddy => crate::settings::get_pi_override_dir(),
             _ => None,
         })?;
         wsl_unc_root(&override_dir)

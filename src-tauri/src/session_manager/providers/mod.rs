@@ -1,3 +1,5 @@
+pub mod dsh;
+pub mod workbuddy;
 mod blocks;
 pub mod claude;
 pub mod codex;

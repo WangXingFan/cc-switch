@@ -583,6 +583,16 @@ impl Database {
                         }
                         Self::set_user_version(conn, 19)?;
                     }
+                    19 => {
+                        for table in ["mcp_servers", "skills"] {
+                            if Self::table_exists(conn, table)? {
+                                for column in ["enabled_dsh", "enabled_workbuddy"] {
+                                    Self::add_column_if_missing(conn, table, column, "BOOLEAN NOT NULL DEFAULT 0")?;
+                                }
+                            }
+                        }
+                        Self::set_user_version(conn, 20)?;
+                    }
                     _ => {
                         return Err(AppError::Database(format!(
                             "未知的数据库版本 {version}，无法迁移到 {SCHEMA_VERSION}"

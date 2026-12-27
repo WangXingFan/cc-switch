@@ -1014,7 +1014,9 @@
     "opencode": "OpenCode",
     "openclaw": "OpenClaw",
     "hermes": "Hermes",
-    "pi": "Pi"
+    "pi": "Pi",
+    "dsh": "DeepSeek Harness",
+    "workbuddy": "WorkBuddy"
   },
   "pi": {
     "empty": {

@@ -26,6 +26,8 @@ export const APP_IDS: AppId[] = [
   "openclaw",
   "hermes",
   "pi",
+  "dsh",
+  "workbuddy",
 ];
 
 export const DEFAULT_VISIBLE_APPS: VisibleApps = {
@@ -38,6 +40,8 @@ export const DEFAULT_VISIBLE_APPS: VisibleApps = {
   openclaw: true,
   hermes: true,
   pi: true,
+  dsh: true,
+  workbuddy: true,
 };
 
 /** App IDs shown in Skills panels. */
@@ -49,6 +53,8 @@ export const SKILLS_APP_IDS: AppId[] = [
   "opencode",
   "hermes",
   "pi",
+  "dsh",
+  "workbuddy",
 ];
 
 export type ProxyAppId = Extract<
@@ -70,7 +76,7 @@ export function isProxyAppId(appId: string): appId is ProxyAppId {
 
 export type AdditiveAppId = Extract<
   AppId,
-  "opencode" | "openclaw" | "hermes" | "pi"
+  "opencode" | "openclaw" | "hermes" | "pi" | "dsh" | "workbuddy"
 >;
 
 export const ADDITIVE_APP_IDS: AdditiveAppId[] = [
@@ -78,6 +84,8 @@ export const ADDITIVE_APP_IDS: AdditiveAppId[] = [
   "openclaw",
   "hermes",
   "pi",
+  "dsh",
+  "workbuddy",
 ];
 
 export function isAdditiveAppId(appId: string): appId is AdditiveAppId {
@@ -87,6 +95,8 @@ export function isAdditiveAppId(appId: string): appId is AdditiveAppId {
 /** Pi has no native MCP registry; do not manufacture a disabled mirror. */
 export type McpAppId = Exclude<AppId, "claude-desktop" | "openclaw" | "pi">;
 export const MCP_APP_IDS: McpAppId[] = [
+  "dsh",
+  "workbuddy",
   "claude",
   "codex",
   "gemini",
@@ -190,6 +200,8 @@ export const APP_ICON_MAP: Record<AppId, AppConfig> = {
     badgeClass:
       "bg-violet-500/10 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20 border-0 gap-1.5",
   },
+  dsh: { label: "DeepSeek Harness", icon: <ProviderIcon icon="deepseek" name="DeepSeek Harness" size={14} />, activeClass: "bg-blue-500/10 text-blue-600", badgeClass: "bg-blue-500/10 text-blue-600" },
+  workbuddy: { label: "WorkBuddy", icon: <ProviderIcon icon="workbuddy" name="WorkBuddy" size={14} />, activeClass: "bg-cyan-500/10 text-cyan-600", badgeClass: "bg-cyan-500/10 text-cyan-600" },
   pi: {
     label: "Pi",
     icon: <ProviderIcon icon="pi" name="Pi" size={14} showFallback={false} />,

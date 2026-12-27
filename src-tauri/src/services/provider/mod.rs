@@ -16,6 +16,7 @@ pub(crate) mod grok_direct;
 mod grok_editor;
 mod live;
 mod pi;
+mod native_apps;
 mod usage;
 
 use indexmap::IndexMap;
@@ -4791,6 +4792,7 @@ impl ProviderService {
         state: &AppState,
         app_type: AppType,
     ) -> Result<IndexMap<String, Provider>, AppError> {
+        if matches!(app_type, AppType::Dsh | AppType::WorkBuddy) { return native_apps::list(state, &app_type); }
         if app_type == AppType::Pi {
             return pi::list(state);
         }
@@ -4825,6 +4827,7 @@ impl ProviderService {
         provider: Provider,
         add_to_live: bool,
     ) -> Result<bool, AppError> {
+        if matches!(app_type, AppType::Dsh | AppType::WorkBuddy) { return native_apps::save(state, &app_type, None, provider, add_to_live, false); }
         if app_type == AppType::Pi {
             return pi::add(state, provider, add_to_live);
         }
@@ -5331,6 +5334,7 @@ impl ProviderService {
         original_id: Option<&str>,
         provider: Provider,
     ) -> Result<bool, AppError> {
+        if matches!(app_type, AppType::Dsh | AppType::WorkBuddy) { return native_apps::save(state, &app_type, original_id, provider, false, true); }
         if app_type == AppType::Pi {
             return pi::update(state, original_id, provider);
         }
@@ -5691,6 +5695,7 @@ impl ProviderService {
     /// 同时检查本地 settings 和数据库的当前供应商，防止删除任一端正在使用的供应商。
     /// 对于累加模式应用（OpenCode, OpenClaw），可以随时删除任意供应商，同时从 live 配置中移除。
     pub fn delete(state: &AppState, app_type: AppType, id: &str) -> Result<(), AppError> {
+        if matches!(app_type, AppType::Dsh | AppType::WorkBuddy) { return native_apps::delete(state, &app_type, id); }
         if app_type == AppType::Pi {
             return pi::delete(state, id);
         }
@@ -5763,6 +5768,7 @@ impl ProviderService {
         app_type: AppType,
         id: &str,
     ) -> Result<(), AppError> {
+        if matches!(app_type, AppType::Dsh | AppType::WorkBuddy) { return native_apps::remove(state, &app_type, id); }
         if app_type == AppType::Pi {
             return pi::remove(state, id);
         }
@@ -5824,6 +5830,7 @@ impl ProviderService {
     /// - 直连模式：切换式应用只替换客户端文件里的关键字段（不回填），文件和指针在同一个
     ///   操作里提交；累加式应用按各自的规则写入。
     pub fn switch(state: &AppState, app_type: AppType, id: &str) -> Result<SwitchResult, AppError> {
+        if matches!(app_type, AppType::Dsh | AppType::WorkBuddy) { native_apps::enable(state, &app_type, id)?; return Ok(SwitchResult::default()); }
         if app_type == AppType::Pi {
             return pi::enable(state, id);
         }
@@ -6214,7 +6221,7 @@ impl ProviderService {
             AppType::OpenCode => Self::extract_opencode_common_config(&provider.settings_config),
             AppType::OpenClaw => Self::extract_openclaw_common_config(&provider.settings_config),
             AppType::Hermes => Ok(String::new()), // Hermes doesn't use common config snippets
-            AppType::Pi => Ok(String::new()),
+            AppType::Pi | AppType::Dsh | AppType::WorkBuddy => Ok(String::new()),
         }
     }
 
@@ -6232,7 +6239,7 @@ impl ProviderService {
             AppType::OpenCode => Self::extract_opencode_common_config(settings_config),
             AppType::OpenClaw => Self::extract_openclaw_common_config(settings_config),
             AppType::Hermes => Ok(String::new()), // Hermes doesn't use common config snippets
-            AppType::Pi => Ok(String::new()),
+            AppType::Pi | AppType::Dsh | AppType::WorkBuddy => Ok(String::new()),
         }
     }
 
@@ -6981,7 +6988,7 @@ impl ProviderService {
                     ));
                 }
             }
-            AppType::Pi => {
+            AppType::Pi | AppType::Dsh | AppType::WorkBuddy => {
                 crate::pi_config::validate_provider_node(&provider.id, &provider.settings_config)?;
             }
         }
@@ -7188,7 +7195,7 @@ impl ProviderService {
 
                 Ok((api_key, base_url))
             }
-            AppType::OpenClaw | AppType::Hermes | AppType::Pi => {
+            AppType::OpenClaw | AppType::Hermes | AppType::Pi | AppType::Dsh | AppType::WorkBuddy => {
                 // These native formats use apiKey and baseUrl directly on the object.
                 let api_key = provider
                     .settings_config

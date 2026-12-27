@@ -100,6 +100,7 @@ export function ProviderList({
     appId,
   );
 
+  const { data: nativeLiveIds } = useQuery({ queryKey: ["nativeAppLiveIds", appId, providers], queryFn: () => providersApi.getNativeAppLiveIds(appId), enabled: appId === "dsh" || appId === "workbuddy" });
   const { data: opencodeLiveIds } = useQuery({
     queryKey: ["opencodeLiveProviderIds"],
     queryFn: () => providersApi.getOpenCodeLiveProviderIds(),
@@ -121,6 +122,7 @@ export function ProviderList({
   // 判断供应商是否已添加到配置（累加模式应用：OpenCode/OpenClaw/Hermes）
   const isProviderInConfig = useCallback(
     (providerId: string): boolean => {
+      if (appId === "dsh" || appId === "workbuddy") return nativeLiveIds?.includes(providerId) ?? false;
       if (appId === "opencode") {
         return opencodeLiveIds?.includes(providerId) ?? false;
       }
@@ -132,7 +134,7 @@ export function ProviderList({
       }
       return true; // 其他应用始终返回 true
     },
-    [appId, opencodeLiveIds, openclawLiveIds, hermesLiveIds],
+    [appId, opencodeLiveIds, openclawLiveIds, hermesLiveIds, nativeLiveIds],
   );
 
   // OpenClaw: query default model to determine which provider is default

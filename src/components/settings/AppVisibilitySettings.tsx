@@ -32,6 +32,8 @@ const APP_CONFIG: Array<{
   { id: "openclaw", icon: "openclaw", nameKey: "apps.openclaw" },
   { id: "hermes", icon: "hermes", nameKey: "apps.hermes" },
   { id: "pi", icon: "pi", nameKey: "apps.pi" },
+  { id: "dsh", icon: "deepseek", nameKey: "apps.dsh" },
+  { id: "workbuddy", icon: "workbuddy", nameKey: "apps.workbuddy" },
 ];
 
 export function AppVisibilitySettings({

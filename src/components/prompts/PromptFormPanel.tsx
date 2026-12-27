@@ -35,6 +35,8 @@ const PromptFormPanel: React.FC<PromptFormPanelProps> = ({
     openclaw: "AGENTS.md",
     hermes: "SOUL.md",
     pi: "AGENTS.md",
+    dsh: "AGENTS.md",
+    workbuddy: "MEMORY.md",
   };
   const filename = filenameMap[appId];
   const [name, setName] = useState("");

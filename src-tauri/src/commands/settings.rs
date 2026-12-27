@@ -69,7 +69,7 @@ pub async fn save_settings(
     let unify_codex_changed =
         merged.unify_codex_session_history != existing.unify_codex_session_history;
     let unify_codex_enabled = merged.unify_codex_session_history;
-    crate::settings::update_settings(merged).map_err(|e| e.to_string())?;
+    crate::settings::update_settings_from_frontend(merged).map_err(|e| e.to_string())?;
 
     // 统一会话开关变更时立即重写当前官方 Codex 供应商的 live 配置，
     // 不必等下一次切换才生效。
@@ -83,7 +83,7 @@ pub async fn save_settings(
             crate::services::provider::reapply_current_codex_official_live(state.inner())
         {
             log::warn!("统一 Codex 会话历史开关变更后重写 live 配置失败，回滚设置: {err}");
-            if let Err(rollback_err) = crate::settings::update_settings(existing) {
+            if let Err(rollback_err) = crate::settings::update_settings_from_frontend(existing) {
                 log::error!("回滚统一会话开关设置失败: {rollback_err}");
             }
             return Err(format!(
@@ -651,7 +651,7 @@ pub async fn register_global_shortcut(app: AppHandle, shortcut: String) -> Resul
     // 保存到 settings
     let mut settings = crate::settings::get_settings();
     settings.global_shortcut = Some(shortcut);
-    if let Err(error) = crate::settings::update_settings(settings) {
+    if let Err(error) = crate::settings::update_settings_from_frontend(settings) {
         crate::unregister_all_shortcuts(&app);
         restore_global_shortcut(&app, previous_shortcut.as_deref());
         return Err(error.to_string());
@@ -668,7 +668,7 @@ pub async fn unregister_global_shortcut(app: AppHandle) -> Result<bool, String> 
 
     let mut settings = crate::settings::get_settings();
     settings.global_shortcut = None;
-    if let Err(error) = crate::settings::update_settings(settings) {
+    if let Err(error) = crate::settings::update_settings_from_frontend(settings) {
         restore_global_shortcut(&app, previous_shortcut.as_deref());
         return Err(error.to_string());
     }

@@ -1,3 +1,6 @@
+mod desktop_app;
+mod dsh_config;
+mod workbuddy_config;
 mod app_config;
 mod app_store;
 mod auto_launch;
@@ -1239,6 +1242,7 @@ pub fn run() {
             app.manage(app_state);
 
             // 初始化 SkillService
+            app.manage(commands::WorkBuddyAccountState(std::sync::Arc::new(services::workbuddy_account::WorkBuddyAccountManager::new(config::get_app_config_dir()))));
             let skill_service = SkillService::new();
             app.manage(commands::skill::SkillServiceState(Arc::new(skill_service)));
 
@@ -1749,6 +1753,16 @@ pub fn run() {
             commands::delete_session,
             commands::delete_sessions,
             commands::launch_session_terminal,
+            commands::dsh_account_status,
+            commands::dsh_account_sign_out,
+            commands::dsh_account_login_start,
+            commands::dsh_account_login_poll,
+            commands::dsh_account_login_cancel,
+            commands::workbuddy_accounts,
+            commands::workbuddy_account_action,
+            commands::workbuddy_account_quota,
+            commands::workbuddy_account_open_app,
+            commands::get_native_app_live_ids,
             commands::get_tool_versions,
             commands::run_tool_lifecycle_action,
             commands::probe_tool_installations,

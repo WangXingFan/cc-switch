@@ -1,3 +1,5 @@
+mod dsh;
+pub use dsh::*;
 #![allow(non_snake_case)]
 
 mod auth;
@@ -74,3 +76,6 @@ pub use s3_sync::*;
 pub use usage::*;
 pub use webdav_sync::*;
 pub use workspace::*;
+
+mod workbuddy;
+pub use workbuddy::*;

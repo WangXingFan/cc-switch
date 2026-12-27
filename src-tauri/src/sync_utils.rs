@@ -11,6 +11,17 @@ impl<T: ?Sized> MutexExt<T> for Mutex<T> {
     }
 }
 
+/// Serialize file operations without letting one panicking caller disable the file for
+/// the rest of the process. Callers still reload and validate files on every operation.
+pub(crate) fn lock_file_operation(lock: &Mutex<()>) -> MutexGuard<'_, ()> {
+    lock.lock().unwrap_or_else(|poisoned| {
+        let guard = poisoned.into_inner();
+        lock.clear_poison();
+        log::warn!("Recovered file operation lock after a panic");
+        guard
+    })
+}
+
 #[cfg(test)]
 pub(crate) fn in_isolated_process(test_name: &str) -> bool {
     const CHILD: &str = "CC_SWITCH_LOCK_TEST_CHILD";
@@ -38,4 +49,28 @@ pub(crate) fn in_isolated_process(test_name: &str) -> bool {
         String::from_utf8_lossy(&output.stderr)
     );
     false
+}
+
+pub(crate) fn resume_after_rollback<T>(
+    outcome: std::thread::Result<T>,
+    rollback: impl FnOnce() -> Result<(), crate::error::AppError>,
+) -> T {
+    match outcome {
+        Ok(result) => result,
+        Err(payload) => {
+            // Rollback (including logging an I/O failure) must not replace the
+            // original panic or prevent an outer file scope from rolling back.
+            let cleanup = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                if let Err(error) = rollback() {
+                    log::error!("Rollback after panic failed: {error}");
+                }
+            }));
+            if let Err(secondary) = cleanup {
+                // The panic hook has reported it. An arbitrary payload's Drop
+                // can itself panic, so do not drop it while preserving payload.
+                std::mem::forget(secondary);
+            }
+            std::panic::resume_unwind(payload)
+        }
+    }
 }

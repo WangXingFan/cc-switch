@@ -23,13 +23,14 @@ pub(crate) fn provider_exists_in_live_config(
     provider_id: &str,
 ) -> Result<bool, AppError> {
     match app_type {
+        AppType::Dsh | AppType::WorkBuddy => super::native_apps::read(app_type).map(|p| p.contains_key(provider_id)),
         AppType::OpenCode => crate::opencode_config::get_providers()
             .map(|providers| providers.contains_key(provider_id)),
         AppType::OpenClaw => crate::openclaw_config::get_providers()
             .map(|providers| providers.contains_key(provider_id)),
         AppType::Hermes => crate::hermes_config::get_providers()
             .map(|providers| providers.contains_key(provider_id)),
-        AppType::Pi => crate::pi_config::pi_provider_exists(provider_id),
+        AppType::Pi | AppType::Dsh | AppType::WorkBuddy => crate::pi_config::pi_provider_exists(provider_id),
         _ => Ok(false),
     }
 }
@@ -349,7 +350,7 @@ fn settings_contain_common_config(app_type: &AppType, settings: &Value, snippet:
         | AppType::OpenCode
         | AppType::OpenClaw
         | AppType::Hermes
-        | AppType::Pi
+        | AppType::Pi | AppType::Dsh | AppType::WorkBuddy
         | AppType::ClaudeDesktop => false,
     }
 }
@@ -424,7 +425,7 @@ pub(crate) fn remove_common_config_from_settings(
         | AppType::OpenCode
         | AppType::OpenClaw
         | AppType::Hermes
-        | AppType::Pi
+        | AppType::Pi | AppType::Dsh | AppType::WorkBuddy
         | AppType::ClaudeDesktop => Ok(settings.clone()),
     }
 }
@@ -711,7 +712,7 @@ pub(crate) fn write_live_snapshot(app_type: &AppType, provider: &Provider) -> Re
             crate::hermes_config::set_provider(&provider.id, provider.settings_config.clone())?;
             log::debug!("Hermes provider '{}' written to live config", provider.id);
         }
-        AppType::Pi => {
+        AppType::Pi | AppType::Dsh | AppType::WorkBuddy => {
             return Err(AppError::InvalidInput(
                 "Pi providers use the Pi provider service".to_string(),
             ));
@@ -1003,7 +1004,7 @@ pub fn read_live_settings(app_type: AppType) -> Result<Value, AppError> {
             let config = crate::hermes_config::yaml_to_json(&yaml_config)?;
             Ok(config)
         }
-        AppType::Pi => Err(AppError::InvalidInput(
+        AppType::Pi | AppType::Dsh | AppType::WorkBuddy => Err(AppError::InvalidInput(
             "Pi providers are read from Pi's native models file".to_string(),
         )),
     }
@@ -1111,7 +1112,7 @@ pub fn import_default_config(state: &AppState, app_type: AppType) -> Result<bool
             })
         }
         // OpenCode, OpenClaw and Hermes use additive mode and are handled by early return above
-        AppType::OpenCode | AppType::OpenClaw | AppType::Hermes | AppType::Pi => {
+        AppType::OpenCode | AppType::OpenClaw | AppType::Hermes | AppType::Pi | AppType::Dsh | AppType::WorkBuddy => {
             unreachable!("additive mode apps are handled by early return")
         }
     };

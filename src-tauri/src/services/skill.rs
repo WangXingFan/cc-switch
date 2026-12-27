@@ -690,6 +690,8 @@ impl SkillService {
                     return Ok(custom.join("skills"));
                 }
             }
+            AppType::Dsh => return Ok(crate::dsh_config::data_dir().join("skills")),
+            AppType::WorkBuddy => return Ok(crate::workbuddy_config::data_dir().join("skills")),
             AppType::Pi => {
                 return Ok(crate::pi_config::get_pi_agent_dir()?.join("skills"));
             }
@@ -709,6 +711,8 @@ impl SkillService {
             AppType::OpenCode => home.join(".config").join("opencode").join("skills"),
             AppType::OpenClaw => home.join(".openclaw").join("skills"),
             AppType::Hermes => crate::hermes_config::get_hermes_dir().join("skills"),
+            AppType::Dsh => crate::dsh_config::data_dir().join("skills"),
+            AppType::WorkBuddy => crate::workbuddy_config::data_dir().join("skills"),
             AppType::Pi => crate::pi_config::get_pi_agent_dir()?.join("skills"),
         })
     }

@@ -78,6 +78,7 @@ import { GrokBuildProviderForm } from "./GrokBuildProviderForm";
 import { CodexAdvancedModels } from "./CodexAdvancedModels";
 import { CodexFormFields } from "./CodexFormFields";
 import { GeminiFormFields } from "./GeminiFormFields";
+import { NativeAppProviderForm } from "./NativeAppProviderForm";
 import { PiProviderForm } from "./PiProviderForm";
 import { OmoFormFields } from "./OmoFormFields";
 import { parseOmoOtherFieldsObject } from "@/types/omo";
@@ -273,6 +274,7 @@ export interface ProviderFormProps {
 }
 
 export function ProviderForm(props: ProviderFormProps) {
+  if (props.appId === "dsh" || props.appId === "workbuddy") return <NativeAppProviderForm {...props} />;
   if (props.appId === "pi") {
     return <PiProviderForm {...props} />;
   }

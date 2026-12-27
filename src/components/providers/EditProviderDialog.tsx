@@ -166,7 +166,7 @@ export function EditProviderDialog({
       // OpenCode uses additive mode, while Pi's shared models.json is owned by
       // the catalog coordinator. Neither has a per-provider generic live
       // snapshot that may replace the DB aggregate in this form.
-      if (appId === "opencode" || appId === "pi") {
+      if (appId === "opencode" || ["pi", "dsh", "workbuddy"].includes(appId)) {
         if (!cancelled) {
           setLiveSettings(null);
           setHasLoadedLive(true);
@@ -264,7 +264,7 @@ export function EditProviderDialog({
         unknown
       >;
       const nextProviderId =
-        (appId === "opencode" || appId === "openclaw" || appId === "pi") &&
+        (appId === "opencode" || appId === "openclaw" || ["pi", "dsh", "workbuddy"].includes(appId)) &&
         values.providerKey?.trim()
           ? values.providerKey.trim()
           : provider.id;
@@ -316,7 +316,7 @@ export function EditProviderDialog({
       isOpen={open}
       title={t("provider.editProvider")}
       onClose={handlePanelClose}
-      contentClassName={appId === "pi" ? "pb-0" : undefined}
+      contentClassName={["pi", "dsh", "workbuddy"].includes(appId) ? "pb-0" : undefined}
       footer={
         <Button
           type="submit"

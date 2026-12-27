@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 
 // 其余模型类型从 `session_manager::model` 引用
 pub use model::SessionMessage;
-use providers::{claude, codex, gemini, grokbuild, hermes, openclaw, opencode, pi};
+use providers::{dsh, workbuddy, claude, codex, gemini, grokbuild, hermes, openclaw, opencode, pi};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -94,7 +94,7 @@ pub(crate) struct SessionScan {
 pub(crate) fn scan_sessions_with_status() -> SessionScan {
     use providers::utils::ScanStatus;
     type Scanner = fn(&mut ScanStatus) -> Vec<SessionMeta>;
-    let scanners: [(&str, Scanner); 8] = [
+    let scanners: [(&str, Scanner); 10] = [
         ("codex", codex::scan_sessions_with_status),
         ("claude", claude::scan_sessions_with_status),
         ("opencode", opencode::scan_sessions_with_status),
@@ -103,6 +103,8 @@ pub(crate) fn scan_sessions_with_status() -> SessionScan {
         ("hermes", hermes::scan_sessions_with_status),
         ("grokbuild", grokbuild::scan_sessions_with_status),
         ("pi", pi::scan_sessions_with_status),
+        ("dsh", dsh::scan_sessions_with_status),
+        ("workbuddy", workbuddy::scan_sessions_with_status),
         // 以下来源的扫描还不报告读取失败，按完整处理
     ];
     let mut scan = SessionScan {
@@ -160,6 +162,8 @@ pub fn load_messages(provider_id: &str, source_path: &str) -> Result<Vec<Session
         "grokbuild" => grokbuild::load_messages(path),
         "hermes" => hermes::load_messages(path),
         "pi" => pi::load_messages(path),
+        "dsh" => dsh::load_messages(path),
+        "workbuddy" => workbuddy::load_messages(path),
         _ => Err(format!("Unsupported provider: {provider_id}")),
     }
 }
@@ -262,6 +266,8 @@ fn provider_roots(provider_id: &str) -> Result<Vec<PathBuf>, String> {
         "grokbuild" => grokbuild::session_roots(),
         "hermes" => vec![crate::hermes_config::get_hermes_dir().join("sessions")],
         "pi" => pi::session_roots(),
+        "dsh" => dsh::session_roots(),
+        "workbuddy" => workbuddy::session_roots(),
         _ => return Err(format!("Unsupported provider: {provider_id}")),
     };
 

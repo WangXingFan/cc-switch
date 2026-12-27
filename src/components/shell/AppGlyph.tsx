@@ -14,6 +14,8 @@ export const APP_DISPLAY_NAME: Record<AppId, string> = {
   openclaw: "OpenClaw",
   hermes: "Hermes",
   pi: "Pi",
+  dsh: "DeepSeek Harness",
+  workbuddy: "WorkBuddy",
 };
 
 const APP_ICON_NAME: Record<AppId, string> = {
@@ -26,6 +28,8 @@ const APP_ICON_NAME: Record<AppId, string> = {
   openclaw: "openclaw",
   hermes: "hermes",
   pi: "pi",
+  dsh: "deepseek",
+  workbuddy: "workbuddy",
 };
 
 // Claude Code 和 Claude Desktop 用同一个图标，靠右下角的小角标区分终端与桌面

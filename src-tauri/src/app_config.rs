@@ -19,6 +19,10 @@ pub struct McpApps {
     pub opencode: bool,
     #[serde(default)]
     pub hermes: bool,
+    #[serde(default)]
+    pub dsh: bool,
+    #[serde(default)]
+    pub workbuddy: bool,
 }
 
 impl McpApps {
@@ -32,6 +36,8 @@ impl McpApps {
             AppType::OpenCode => self.opencode,
             AppType::OpenClaw => false, // OpenClaw doesn't support MCP
             AppType::Hermes => self.hermes,
+            AppType::Dsh => self.dsh,
+            AppType::WorkBuddy => self.workbuddy,
             AppType::Pi => false, // Pi core has no native MCP registry.
             AppType::ClaudeDesktop => false,
         }
@@ -47,6 +53,8 @@ impl McpApps {
             AppType::OpenCode => self.opencode = enabled,
             AppType::OpenClaw => {} // OpenClaw doesn't support MCP, ignore
             AppType::Hermes => self.hermes = enabled,
+            AppType::Dsh => self.dsh = enabled,
+            AppType::WorkBuddy => self.workbuddy = enabled,
             AppType::Pi => {}            // Pi core has no native MCP registry.
             AppType::ClaudeDesktop => {} // Claude Desktop 3P provider config doesn't support MCP here
         }
@@ -73,6 +81,8 @@ impl McpApps {
         if self.hermes {
             apps.push(AppType::Hermes);
         }
+        if self.dsh { apps.push(AppType::Dsh); }
+        if self.workbuddy { apps.push(AppType::WorkBuddy); }
         apps
     }
 
@@ -83,6 +93,8 @@ impl McpApps {
             && !self.gemini
             && !self.grokbuild
             && !self.opencode
+            && !self.dsh
+            && !self.workbuddy
             && !self.hermes
     }
 }
@@ -104,6 +116,10 @@ pub struct SkillApps {
     pub hermes: bool,
     #[serde(default)]
     pub pi: bool,
+    #[serde(default)]
+    pub dsh: bool,
+    #[serde(default)]
+    pub workbuddy: bool,
 }
 
 impl SkillApps {
@@ -117,6 +133,8 @@ impl SkillApps {
             AppType::OpenCode => self.opencode,
             AppType::Hermes => self.hermes,
             AppType::Pi => self.pi,
+            AppType::Dsh => self.dsh,
+            AppType::WorkBuddy => self.workbuddy,
             AppType::OpenClaw => false, // OpenClaw doesn't support Skills
             AppType::ClaudeDesktop => false,
         }
@@ -132,6 +150,8 @@ impl SkillApps {
             AppType::OpenCode => self.opencode = enabled,
             AppType::Hermes => self.hermes = enabled,
             AppType::Pi => self.pi = enabled,
+            AppType::Dsh => self.dsh = enabled,
+            AppType::WorkBuddy => self.workbuddy = enabled,
             AppType::OpenClaw => {} // OpenClaw doesn't support Skills, ignore
             AppType::ClaudeDesktop => {} // Claude Desktop 3P profiles don't use CC Switch skill sync
         }
@@ -161,6 +181,8 @@ impl SkillApps {
         if self.pi {
             apps.push(AppType::Pi);
         }
+        if self.dsh { apps.push(AppType::Dsh); }
+        if self.workbuddy { apps.push(AppType::WorkBuddy); }
         apps
     }
 
@@ -171,6 +193,8 @@ impl SkillApps {
             && !self.gemini
             && !self.grokbuild
             && !self.opencode
+            && !self.dsh
+            && !self.workbuddy
             && !self.hermes
             && !self.pi
     }
@@ -179,6 +203,8 @@ impl SkillApps {
     pub fn only(app: &AppType) -> Self {
         let mut apps = Self::default();
         apps.set_enabled_for(app, true);
+        if self.dsh { apps.push(AppType::Dsh); }
+        if self.workbuddy { apps.push(AppType::WorkBuddy); }
         apps
     }
 
@@ -193,6 +219,8 @@ impl SkillApps {
                 apps.set_enabled_for(&app, true);
             }
         }
+        if self.dsh { apps.push(AppType::Dsh); }
+        if self.workbuddy { apps.push(AppType::WorkBuddy); }
         apps
     }
 }
@@ -395,6 +423,8 @@ pub enum AppType {
     OpenClaw,
     Hermes,
     Pi,
+    Dsh,
+    WorkBuddy,
 }
 
 impl AppType {
@@ -409,6 +439,8 @@ impl AppType {
             AppType::OpenClaw => "openclaw",
             AppType::Hermes => "hermes",
             AppType::Pi => "pi",
+            AppType::Dsh => "dsh",
+            AppType::WorkBuddy => "workbuddy",
         }
     }
 
@@ -420,7 +452,7 @@ impl AppType {
     pub fn is_additive_mode(&self) -> bool {
         matches!(
             self,
-            AppType::OpenCode | AppType::OpenClaw | AppType::Hermes | AppType::Pi
+            AppType::OpenCode | AppType::OpenClaw | AppType::Hermes | AppType::Pi | AppType::Dsh | AppType::WorkBuddy
         )
     }
 
@@ -443,6 +475,8 @@ impl AppType {
             AppType::OpenClaw,
             AppType::Hermes,
             AppType::Pi,
+            AppType::Dsh,
+            AppType::WorkBuddy,
         ]
         .into_iter()
     }
@@ -463,6 +497,8 @@ impl FromStr for AppType {
             "openclaw" => Ok(AppType::OpenClaw),
             "hermes" => Ok(AppType::Hermes),
             "pi" => Ok(AppType::Pi),
+            "dsh" | "deepseek-harness" => Ok(AppType::Dsh),
+            "workbuddy" | "workbuddy-ai" => Ok(AppType::WorkBuddy),
             other => Err(AppError::localized(
                 "unsupported_app",
                 format!("不支持的应用标识: '{other}'。可选值: claude, claude-desktop, codex, gemini, grokbuild, opencode, openclaw, hermes, pi。"),
@@ -506,7 +542,7 @@ impl CommonConfigSnippets {
             AppType::OpenCode => self.opencode.as_ref(),
             AppType::OpenClaw => self.openclaw.as_ref(),
             AppType::Hermes => self.hermes.as_ref(),
-            AppType::Pi => None,
+            AppType::Pi | AppType::Dsh | AppType::WorkBuddy => None,
         }
     }
 
@@ -521,7 +557,7 @@ impl CommonConfigSnippets {
             AppType::OpenCode => self.opencode = snippet,
             AppType::OpenClaw => self.openclaw = snippet,
             AppType::Hermes => self.hermes = snippet,
-            AppType::Pi => {}
+            AppType::Pi | AppType::Dsh | AppType::WorkBuddy => {}
         }
     }
 }

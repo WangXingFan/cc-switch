@@ -335,6 +335,8 @@ export interface MultiKeyConfig {
 
 // 主页面显示的应用配置
 export interface VisibleApps {
+  dsh: boolean;
+  workbuddy: boolean;
   claude: boolean;
   "claude-desktop": boolean;
   codex: boolean;
@@ -444,6 +446,10 @@ export interface FetchedExchangeRates {
 // 应用设置类型（用于设置对话框与 Tauri API）
 // 存储在本地 ~/.cc-switch/settings.json，不随数据库同步
 export interface Settings {
+  dshConfigDir?: string;
+  workbuddyConfigDir?: string;
+  workbuddyAiConfigDir?: string;
+  workbuddyEdition?: "china" | "international";
   officialQuotaManualOnly?: boolean;
   privacyFilter?: { enabled: boolean; filterToolResults: boolean };
   quotaPaceDisplay?: "all" | "main" | "tray" | "off";
@@ -848,6 +854,8 @@ export interface McpServerSpec {
 
 // v3.7.0: MCP 服务器应用启用状态
 export interface McpApps {
+  dsh?: boolean;
+  workbuddy?: boolean;
   claude: boolean;
   "claude-desktop"?: boolean;
   codex: boolean;

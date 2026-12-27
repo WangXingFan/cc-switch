@@ -28,6 +28,10 @@ fn default_true() -> bool {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VisibleApps {
+    #[serde(default = "default_show_in_tray")]
+    pub dsh: bool,
+    #[serde(default = "default_show_in_tray")]
+    pub workbuddy: bool,
     #[serde(default = "default_true")]
     pub claude: bool,
     #[serde(
@@ -56,6 +60,8 @@ pub struct VisibleApps {
 impl Default for VisibleApps {
     fn default() -> Self {
         Self {
+            dsh: true,
+            workbuddy: true,
             claude: true,
             claude_desktop: true,
             codex: true,
@@ -82,6 +88,8 @@ impl VisibleApps {
             AppType::OpenClaw => self.openclaw,
             AppType::Hermes => self.hermes,
             AppType::Pi => self.pi,
+            AppType::Dsh => self.dsh,
+            AppType::WorkBuddy => self.workbuddy,
         }
     }
 }
@@ -419,9 +427,23 @@ pub struct UsageDisplaySettings {
     pub rate_provider: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum WorkBuddyEdition { China, International }
+
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+
 pub struct AppSettings {
+    #[serde(default)]
+    pub workbuddy_edition: Option<WorkBuddyEdition>,
+    #[serde(default)]
+    pub dsh_config_dir: Option<String>,
+    #[serde(default)]
+    pub workbuddy_config_dir: Option<String>,
+    #[serde(default)]
+    pub workbuddy_ai_config_dir: Option<String>,
     /// Official account quotas are queried only by an explicit refresh.
     #[serde(default)]
     pub official_quota_manual_only: bool,
@@ -623,6 +645,10 @@ fn default_session_auto_sync_enabled() -> bool {
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
+            workbuddy_edition: None,
+            dsh_config_dir: None,
+            workbuddy_config_dir: None,
+            workbuddy_ai_config_dir: None,
             show_in_tray: true,
             minimize_to_tray_on_close: true,
             use_app_window_controls: false,
@@ -1017,15 +1043,32 @@ pub fn get_settings_for_frontend() -> AppSettings {
     settings
 }
 
-pub fn update_settings(mut new_settings: AppSettings) -> Result<(), AppError> {
+pub fn update_settings(new_settings: AppSettings) -> Result<(), AppError> {
+    update_settings_inner(new_settings, false)
+}
+pub(crate) fn update_settings_from_frontend(new_settings: AppSettings) -> Result<(), AppError> {
+    update_settings_inner(new_settings, true)
+}
+fn update_settings_inner(mut new_settings: AppSettings, from_frontend: bool) -> Result<(), AppError> {
     new_settings.codex_quota_protection.validate()?;
     new_settings.normalize_paths();
-    save_settings_file(&new_settings)?;
 
     let mut guard = settings_store().write().unwrap_or_else(|e| {
         log::warn!("设置锁已毒化，使用恢复值: {e}");
         e.into_inner()
     });
+    if from_frontend {
+        new_settings.current_provider_claude = guard.current_provider_claude.clone();
+        new_settings.current_provider_claude_desktop = guard.current_provider_claude_desktop.clone();
+        new_settings.current_provider_codex = guard.current_provider_codex.clone();
+        new_settings.current_provider_gemini = guard.current_provider_gemini.clone();
+        new_settings.current_provider_grokbuild = guard.current_provider_grokbuild.clone();
+        new_settings.current_provider_opencode = guard.current_provider_opencode.clone();
+        new_settings.current_provider_openclaw = guard.current_provider_openclaw.clone();
+        new_settings.current_provider_hermes = guard.current_provider_hermes.clone();
+    }
+    save_settings_file(&new_settings)?;
+
     *guard = new_settings;
     Ok(())
 }
@@ -1261,7 +1304,7 @@ pub fn get_current_provider(app_type: &AppType) -> Option<String> {
         AppType::OpenCode => settings.current_provider_opencode.clone(),
         AppType::OpenClaw => settings.current_provider_openclaw.clone(),
         AppType::Hermes => settings.current_provider_hermes.clone(),
-        AppType::Pi => None,
+        AppType::Pi | AppType::Dsh | AppType::WorkBuddy => None,
     }
 }
 
@@ -1280,7 +1323,7 @@ pub fn set_current_provider(app_type: &AppType, id: Option<&str>) -> Result<(), 
         AppType::OpenCode => settings.current_provider_opencode = id_owned.clone(),
         AppType::OpenClaw => settings.current_provider_openclaw = id_owned.clone(),
         AppType::Hermes => settings.current_provider_hermes = id_owned.clone(),
-        AppType::Pi => {}
+        AppType::Pi | AppType::Dsh | AppType::WorkBuddy => {}
     })
 }
 
@@ -1641,5 +1684,21 @@ mod tests {
         settings.normalize_paths();
         assert!(settings.quota_pace_display.is_none());
         assert!(settings.tray_shows_quota_pace());
+    }
+}
+
+pub fn get_workbuddy_override_dir(edition: WorkBuddyEdition) -> Option<std::path::PathBuf> {
+    let settings = get_settings();
+    let value = match edition {
+        WorkBuddyEdition::China => settings.workbuddy_config_dir,
+        WorkBuddyEdition::International => settings.workbuddy_ai_config_dir,
+    };
+    value.filter(|value| !value.trim().is_empty()).map(std::path::PathBuf::from)
+}
+pub fn get_override_dir(app: &AppType) -> Option<std::path::PathBuf> {
+    match app {
+        AppType::Dsh => get_settings().dsh_config_dir.filter(|value| !value.trim().is_empty()).map(std::path::PathBuf::from),
+        AppType::WorkBuddy => get_workbuddy_override_dir(crate::workbuddy_config::current_edition()),
+        _ => None,
     }
 }

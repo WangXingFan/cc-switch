@@ -22,7 +22,8 @@ pub struct McpDiscoveryResult {
     pub failed_apps: Vec<String>,
 }
 
-const MCP_IMPORT_APPS: [AppType; 6] = [
+const MCP_IMPORT_APPS: [AppType; 8] = [
+    AppType::Dsh, AppType::WorkBuddy,
     AppType::Claude,
     AppType::Codex,
     AppType::Gemini,
@@ -218,6 +219,8 @@ impl McpService {
             AppType::Hermes => {
                 mcp::sync_single_server_to_hermes(&Default::default(), &server.id, &server.server)?;
             }
+            AppType::Dsh => mcp::dsh::sync(&server.id, Some(&server.server))?,
+            AppType::WorkBuddy => mcp::workbuddy::sync(&server.id, Some(&server.server))?,
             AppType::Pi => {}
         }
         Ok(())
@@ -255,6 +258,8 @@ impl McpService {
             AppType::Hermes => {
                 mcp::remove_server_from_hermes(id)?;
             }
+            AppType::Dsh => mcp::dsh::sync(id, None)?,
+            AppType::WorkBuddy => mcp::workbuddy::sync(id, None)?,
             AppType::Pi => {}
         }
         Ok(())
@@ -302,7 +307,7 @@ impl McpService {
     ) -> Result<(), AppError> {
         if matches!(
             app,
-            AppType::OpenClaw | AppType::ClaudeDesktop | AppType::Pi
+            AppType::OpenClaw | AppType::ClaudeDesktop | AppType::Pi | AppType::Dsh | AppType::WorkBuddy
         ) {
             return Ok(());
         }
@@ -371,6 +376,8 @@ impl McpService {
         app: &AppType,
         selection: Option<&HashSet<String>>,
     ) -> Result<usize, AppError> {
+        if *app == AppType::Dsh { return mcp::dsh::import(state, selection); }
+        if *app == AppType::WorkBuddy { return mcp::workbuddy::import(state, selection); }
         let servers = Self::read_from_app(app)?;
         let existing = state.db.get_all_mcp_servers()?;
         let mut added = 0;

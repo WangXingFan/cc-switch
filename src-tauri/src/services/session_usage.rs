@@ -149,6 +149,8 @@ pub fn sync_all_unlocked(db: &Database) -> SessionSyncResult {
     let result = run_sync_steps(
         db,
         &[
+            ("DeepSeek Harness", crate::services::session_usage_dsh::sync_dsh_usage),
+            ("WorkBuddy", crate::services::session_usage_workbuddy::sync_workbuddy_usage),
             ("Claude", sync_claude_session_logs),
             (
                 "Codex",
