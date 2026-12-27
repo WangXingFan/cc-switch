@@ -3929,7 +3929,11 @@ enum UpdateCommand {
 }
 
 fn resolve_update_command(tool: &str, installs: &[ToolInstallation]) -> UpdateCommand {
-    if default_install(installs).is_some_and(|install| is_dsh_bundled(tool, &install.path) || is_dsh_bundled(tool, &install.real.to_string_lossy())) { return UpdateCommand::Unmanaged; }
+    if default_install(installs).is_some_and(|install| {
+        is_dsh_bundled(tool, &install.path) || is_dsh_bundled(tool, &install.real.to_string_lossy())
+    }) {
+        return UpdateCommand::Unmanaged;
+    }
     if tool == "pi" {
         if let Some(install) = default_install(installs) {
             let real = install.real.to_string_lossy();
@@ -4107,7 +4111,10 @@ fn selected_update(tool: &str, installs: &[ToolInstallation]) -> UpdateCommand {
 
 // Only offer removal when the package belongs to this exact global prefix.
 fn npm_removal(tool: &str, install: &ToolInstallation) -> Option<String> {
-    if is_dsh_bundled(tool, &install.path) || is_dsh_bundled(tool, &install.real.to_string_lossy()) { return None; }
+    if is_dsh_bundled(tool, &install.path) || is_dsh_bundled(tool, &install.real.to_string_lossy())
+    {
+        return None;
+    }
     let pkg = installed_npm_package(tool, &install.path, &install.real.to_string_lossy())?;
     let dir = Path::new(&install.path).parent()?;
     if !dir.is_absolute() || matches!(install.source.as_str(), "volta" | "bun" | "pnpm" | "scoop") {
@@ -8753,7 +8760,12 @@ mod maintenance_tests {
 }
 
 fn is_dsh_bundled(tool: &str, path: &str) -> bool {
-    if tool != "dsh" { return false; }
+    if tool != "dsh" {
+        return false;
+    }
     let normalized = path.replace('\\', "/").to_ascii_lowercase();
-    normalized.contains("/resources/runtime/cli/bin/") && std::path::Path::new(path).parent().is_some_and(|dir| dir.join("command-manager.js").is_file())
+    normalized.contains("/resources/runtime/cli/bin/")
+        && std::path::Path::new(path)
+            .parent()
+            .is_some_and(|dir| dir.join("command-manager.js").is_file())
 }

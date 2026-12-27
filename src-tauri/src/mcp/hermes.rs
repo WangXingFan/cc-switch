@@ -336,7 +336,8 @@ pub fn import_from_hermes(config: &mut MultiAppConfig) -> Result<usize, AppError
                     name: id.clone(),
                     server: unified_spec,
                     apps: McpApps {
-                dsh: false, workbuddy: false,
+                        dsh: false,
+                        workbuddy: false,
                         claude: false,
                         codex: false,
                         gemini: false,

@@ -76,10 +76,17 @@ pub async fn save_settings(
     crate::settings::update_settings_from_frontend(merged).map_err(|e| e.to_string())?;
 
     if workbuddy_changed || dsh_changed {
-        let app = if workbuddy_changed { crate::app_config::AppType::WorkBuddy } else { crate::app_config::AppType::Dsh };
-        crate::services::mcp::McpService::sync_enabled_for_app(state.inner(), &app).map_err(|e| e.to_string())?;
-        crate::services::skill::SkillService::sync_to_app(&state.db, &app).map_err(|e| e.to_string())?;
-        crate::services::prompt::PromptService::sync_to_live(state.inner(), app).map_err(|e| e.to_string())?;
+        let app = if workbuddy_changed {
+            crate::app_config::AppType::WorkBuddy
+        } else {
+            crate::app_config::AppType::Dsh
+        };
+        crate::services::mcp::McpService::sync_enabled_for_app(state.inner(), &app)
+            .map_err(|e| e.to_string())?;
+        crate::services::skill::SkillService::sync_to_app(&state.db, &app)
+            .map_err(|e| e.to_string())?;
+        crate::services::prompt::PromptService::sync_to_live(state.inner(), app)
+            .map_err(|e| e.to_string())?;
     }
     // 统一会话开关变更时立即重写当前官方 Codex 供应商的 live 配置，
     // 不必等下一次切换才生效。

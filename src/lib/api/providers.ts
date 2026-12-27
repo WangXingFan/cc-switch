@@ -65,7 +65,9 @@ export interface ClaudeDesktopDefaultRoute {
 }
 
 export const providersApi = {
-  async getNativeAppLiveIds(app: AppId): Promise<string[]> { return invoke("get_native_app_live_ids", { app }); },
+  async getNativeAppLiveIds(app: AppId): Promise<string[]> {
+    return invoke("get_native_app_live_ids", { app });
+  },
   async getAll(appId: AppId): Promise<Record<string, Provider>> {
     return await invoke("get_providers", { app: appId });
   },

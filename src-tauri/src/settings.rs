@@ -429,9 +429,15 @@ pub struct UsageDisplaySettings {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum WorkBuddyEdition { Cn, Global }
-impl Default for WorkBuddyEdition { fn default() -> Self { Self::Cn } }
-
+pub enum WorkBuddyEdition {
+    Cn,
+    Global,
+}
+impl Default for WorkBuddyEdition {
+    fn default() -> Self {
+        Self::Cn
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1050,7 +1056,10 @@ pub fn update_settings(new_settings: AppSettings) -> Result<(), AppError> {
 pub(crate) fn update_settings_from_frontend(new_settings: AppSettings) -> Result<(), AppError> {
     update_settings_inner(new_settings, true)
 }
-fn update_settings_inner(mut new_settings: AppSettings, from_frontend: bool) -> Result<(), AppError> {
+fn update_settings_inner(
+    mut new_settings: AppSettings,
+    from_frontend: bool,
+) -> Result<(), AppError> {
     new_settings.codex_quota_protection.validate()?;
     new_settings.normalize_paths();
 
@@ -1060,7 +1069,8 @@ fn update_settings_inner(mut new_settings: AppSettings, from_frontend: bool) -> 
     });
     if from_frontend {
         new_settings.current_provider_claude = guard.current_provider_claude.clone();
-        new_settings.current_provider_claude_desktop = guard.current_provider_claude_desktop.clone();
+        new_settings.current_provider_claude_desktop =
+            guard.current_provider_claude_desktop.clone();
         new_settings.current_provider_codex = guard.current_provider_codex.clone();
         new_settings.current_provider_gemini = guard.current_provider_gemini.clone();
         new_settings.current_provider_grokbuild = guard.current_provider_grokbuild.clone();
@@ -1694,12 +1704,19 @@ pub fn get_workbuddy_override_dir(edition: WorkBuddyEdition) -> Option<std::path
         WorkBuddyEdition::Cn => settings.workbuddy_config_dir,
         WorkBuddyEdition::Global => settings.workbuddy_ai_config_dir,
     };
-    value.filter(|value| !value.trim().is_empty()).map(|value| resolve_override_path(&value))
+    value
+        .filter(|value| !value.trim().is_empty())
+        .map(|value| resolve_override_path(&value))
 }
 pub fn get_override_dir(app: &AppType) -> Option<std::path::PathBuf> {
     match app {
-        AppType::Dsh => get_settings().dsh_config_dir.filter(|value| !value.trim().is_empty()).map(|value| resolve_override_path(&value)),
-        AppType::WorkBuddy => get_workbuddy_override_dir(crate::workbuddy_config::current_edition()),
+        AppType::Dsh => get_settings()
+            .dsh_config_dir
+            .filter(|value| !value.trim().is_empty())
+            .map(|value| resolve_override_path(&value)),
+        AppType::WorkBuddy => {
+            get_workbuddy_override_dir(crate::workbuddy_config::current_edition())
+        }
         _ => None,
     }
 }
@@ -1720,8 +1737,14 @@ mod frontend_save_tests {
         set_current_provider(&AppType::Codex, Some("after-codex")).unwrap();
         stale.show_in_tray = false;
         update_settings_from_frontend(stale).unwrap();
-        assert_eq!(get_current_provider(&AppType::Claude).as_deref(), Some("after"));
-        assert_eq!(get_current_provider(&AppType::Codex).as_deref(), Some("after-codex"));
+        assert_eq!(
+            get_current_provider(&AppType::Claude).as_deref(),
+            Some("after")
+        );
+        assert_eq!(
+            get_current_provider(&AppType::Codex).as_deref(),
+            Some("after-codex")
+        );
         assert!(!get_settings().show_in_tray);
         let saved = AppSettings::load_from_file();
         assert_eq!(saved.current_provider_claude.as_deref(), Some("after"));

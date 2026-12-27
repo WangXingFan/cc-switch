@@ -200,8 +200,18 @@ export const APP_ICON_MAP: Record<AppId, AppConfig> = {
     badgeClass:
       "bg-violet-500/10 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20 border-0 gap-1.5",
   },
-  dsh: { label: "DeepSeek Harness", icon: <ProviderIcon icon="deepseek" name="DeepSeek Harness" size={14} />, activeClass: "bg-blue-500/10 text-blue-600", badgeClass: "bg-blue-500/10 text-blue-600" },
-  workbuddy: { label: "WorkBuddy", icon: <ProviderIcon icon="workbuddy" name="WorkBuddy" size={14} />, activeClass: "bg-cyan-500/10 text-cyan-600", badgeClass: "bg-cyan-500/10 text-cyan-600" },
+  dsh: {
+    label: "DeepSeek Harness",
+    icon: <ProviderIcon icon="deepseek" name="DeepSeek Harness" size={14} />,
+    activeClass: "bg-blue-500/10 text-blue-600",
+    badgeClass: "bg-blue-500/10 text-blue-600",
+  },
+  workbuddy: {
+    label: "WorkBuddy",
+    icon: <ProviderIcon icon="workbuddy" name="WorkBuddy" size={14} />,
+    activeClass: "bg-cyan-500/10 text-cyan-600",
+    badgeClass: "bg-cyan-500/10 text-cyan-600",
+  },
   pi: {
     label: "Pi",
     icon: <ProviderIcon icon="pi" name="Pi" size={14} showFallback={false} />,

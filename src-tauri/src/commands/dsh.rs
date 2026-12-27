@@ -34,5 +34,7 @@ pub fn dsh_account_login_cancel(flow_id: String) {
 
 #[tauri::command]
 pub async fn get_dsh_desktop_status() -> Result<crate::desktop_app::DesktopAppStatus, String> {
-    tokio::task::spawn_blocking(crate::dsh_config::desktop_status).await.map_err(|e|e.to_string())
+    tokio::task::spawn_blocking(crate::dsh_config::desktop_status)
+        .await
+        .map_err(|e| e.to_string())
 }

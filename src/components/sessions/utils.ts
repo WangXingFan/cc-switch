@@ -43,7 +43,8 @@ export const nativeDeleteHintKey = (
   _session: SessionMeta,
 ): string | undefined => undefined;
 export const canDeleteSession = (session: SessionMeta) =>
-  Boolean(session.sourcePath) && !["dsh", "workbuddy"].includes(session.providerId);
+  Boolean(session.sourcePath) &&
+  !["dsh", "workbuddy"].includes(session.providerId);
 
 export interface SessionProjectGroup {
   key: string;

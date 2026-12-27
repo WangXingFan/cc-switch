@@ -41,10 +41,15 @@ impl TestHome {
         let dir = tempfile::tempdir().expect("create test home");
         let env = EnvVars::new().set("CC_SWITCH_TEST_HOME", dir.path());
         crate::settings::reload_settings().expect("reload test settings");
-        Self { env: Some(env), dir }
+        Self {
+            env: Some(env),
+            dir,
+        }
     }
 
-    pub(crate) fn path(&self) -> &std::path::Path { self.dir.path() }
+    pub(crate) fn path(&self) -> &std::path::Path {
+        self.dir.path()
+    }
 }
 
 impl Drop for TestHome {
@@ -55,7 +60,9 @@ impl Drop for TestHome {
 }
 
 pub(crate) fn dir_holds_file_with(dir: &std::path::Path, bytes: &[u8]) -> bool {
-    std::fs::read_dir(dir).expect("read dir").flatten()
+    std::fs::read_dir(dir)
+        .expect("read dir")
+        .flatten()
         .filter(|entry| entry.path().is_file())
         .any(|entry| std::fs::read(entry.path()).is_ok_and(|content| content == bytes))
 }

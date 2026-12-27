@@ -81,8 +81,12 @@ impl McpApps {
         if self.hermes {
             apps.push(AppType::Hermes);
         }
-        if self.dsh { apps.push(AppType::Dsh); }
-        if self.workbuddy { apps.push(AppType::WorkBuddy); }
+        if self.dsh {
+            apps.push(AppType::Dsh);
+        }
+        if self.workbuddy {
+            apps.push(AppType::WorkBuddy);
+        }
         apps
     }
 
@@ -181,8 +185,12 @@ impl SkillApps {
         if self.pi {
             apps.push(AppType::Pi);
         }
-        if self.dsh { apps.push(AppType::Dsh); }
-        if self.workbuddy { apps.push(AppType::WorkBuddy); }
+        if self.dsh {
+            apps.push(AppType::Dsh);
+        }
+        if self.workbuddy {
+            apps.push(AppType::WorkBuddy);
+        }
         apps
     }
 
@@ -448,7 +456,12 @@ impl AppType {
     pub fn is_additive_mode(&self) -> bool {
         matches!(
             self,
-            AppType::OpenCode | AppType::OpenClaw | AppType::Hermes | AppType::Pi | AppType::Dsh | AppType::WorkBuddy
+            AppType::OpenCode
+                | AppType::OpenClaw
+                | AppType::Hermes
+                | AppType::Pi
+                | AppType::Dsh
+                | AppType::WorkBuddy
         )
     }
 
@@ -923,7 +936,7 @@ impl MultiAppConfig {
                 AppType::OpenCode => &self.mcp.opencode.servers,
                 AppType::OpenClaw => continue, // OpenClaw MCP is still in development, skip
                 AppType::Hermes => continue,   // Hermes didn't exist in v3.6.x, skip
-                AppType::Pi | AppType::Dsh | AppType::WorkBuddy => continue,       // Pi didn't exist in v3.6.x, skip
+                AppType::Pi | AppType::Dsh | AppType::WorkBuddy => continue, // Pi didn't exist in v3.6.x, skip
             };
 
             for (id, entry) in old_servers {

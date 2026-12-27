@@ -473,5 +473,6 @@ pub fn load_messages(path: &Path) -> Result<Vec<SessionMessage>, String> {
     Ok(messages)
 }
 
-
-pub fn scan_sessions_with_status(_status: &mut super::utils::ScanStatus) -> Vec<SessionMeta> { scan_sessions() }
+pub fn scan_sessions_with_status(_status: &mut super::utils::ScanStatus) -> Vec<SessionMeta> {
+    scan_sessions()
+}

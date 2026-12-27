@@ -255,7 +255,8 @@ pub fn import_from_opencode(config: &mut MultiAppConfig) -> Result<usize, AppErr
                     name: id.clone(),
                     server: unified_spec,
                     apps: McpApps {
-                dsh: false, workbuddy: false,
+                        dsh: false,
+                        workbuddy: false,
                         claude: false,
                         codex: false,
                         gemini: false,

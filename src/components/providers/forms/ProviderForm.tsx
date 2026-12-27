@@ -274,7 +274,8 @@ export interface ProviderFormProps {
 }
 
 export function ProviderForm(props: ProviderFormProps) {
-  if (props.appId === "dsh" || props.appId === "workbuddy") return <NativeAppProviderForm {...props} />;
+  if (props.appId === "dsh" || props.appId === "workbuddy")
+    return <NativeAppProviderForm {...props} />;
   if (props.appId === "pi") {
     return <PiProviderForm {...props} />;
   }

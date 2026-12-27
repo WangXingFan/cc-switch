@@ -379,7 +379,8 @@ command = "say"
                 "command": "echo"
             }),
             apps: McpApps {
-                dsh: false, workbuddy: false,
+                dsh: false,
+                workbuddy: false,
                 claude: false,
                 codex: true, // 启用 Codex
                 gemini: false,

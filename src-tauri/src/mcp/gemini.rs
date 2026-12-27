@@ -84,7 +84,8 @@ pub fn import_from_gemini(config: &mut MultiAppConfig) -> Result<usize, AppError
                     name: id.clone(),
                     server: spec.clone(),
                     apps: McpApps {
-                dsh: false, workbuddy: false,
+                        dsh: false,
+                        workbuddy: false,
                         claude: false,
                         codex: false,
                         gemini: true,

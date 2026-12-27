@@ -3,7 +3,9 @@
 use serde_json::Value;
 
 pub(crate) fn reasoning_effort(body: &Value) -> Option<String> {
-    if let Some(effort) = crate::proxy::providers::codex_configuration_update_effort(body) { return Some(effort.trim().to_ascii_lowercase()); }
+    if let Some(effort) = crate::proxy::providers::codex_configuration_update_effort(body) {
+        return Some(effort.trim().to_ascii_lowercase());
+    }
     match body.pointer("/thinking/type").and_then(Value::as_str) {
         Some("disabled") => return Some("none".into()),
         // Claude can send an effort preference even when thinking is off.

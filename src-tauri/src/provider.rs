@@ -322,7 +322,9 @@ impl Provider {
                 str_at(settings.pointer("/options/apiKey")),
             ),
             AppType::WorkBuddy => (
-                str_at(settings.get("url")).trim_end_matches("/chat/completions").to_string(),
+                str_at(settings.get("url"))
+                    .trim_end_matches("/chat/completions")
+                    .to_string(),
                 str_at(settings.get("apiKey")),
             ),
             AppType::Pi => (

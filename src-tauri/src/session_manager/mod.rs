@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 
 // 其余模型类型从 `session_manager::model` 引用
 pub use model::SessionMessage;
-use providers::{dsh, workbuddy, claude, codex, gemini, grokbuild, hermes, openclaw, opencode, pi};
+use providers::{claude, codex, dsh, gemini, grokbuild, hermes, openclaw, opencode, pi, workbuddy};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

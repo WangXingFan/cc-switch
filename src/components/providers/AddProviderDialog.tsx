@@ -407,7 +407,9 @@ export function AddProviderDialog({
       title={t("provider.addNewProvider")}
       onClose={handlePanelClose}
       footer={footer}
-      contentClassName={["pi", "dsh", "workbuddy"].includes(appId) ? "pt-3 pb-0" : "pt-3"}
+      contentClassName={
+        ["pi", "dsh", "workbuddy"].includes(appId) ? "pt-3 pb-0" : "pt-3"
+      }
     >
       {showUniversalTab ? (
         <Tabs

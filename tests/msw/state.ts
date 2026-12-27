@@ -281,8 +281,8 @@ export const resetProviderState = () => {
     openclaw: {},
     hermes: {},
     pi: {},
-  dsh: {},
-  workbuddy: {},
+    dsh: {},
+    workbuddy: {},
   };
 };
 

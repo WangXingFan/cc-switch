@@ -448,4 +448,6 @@ mod tests {
     }
 }
 
-pub fn scan_sessions_with_status(_status: &mut super::utils::ScanStatus) -> Vec<SessionMeta> { scan_sessions() }
+pub fn scan_sessions_with_status(_status: &mut super::utils::ScanStatus) -> Vec<SessionMeta> {
+    scan_sessions()
+}

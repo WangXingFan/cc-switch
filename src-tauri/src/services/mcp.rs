@@ -23,7 +23,8 @@ pub struct McpDiscoveryResult {
 }
 
 const MCP_IMPORT_APPS: [AppType; 8] = [
-    AppType::Dsh, AppType::WorkBuddy,
+    AppType::Dsh,
+    AppType::WorkBuddy,
     AppType::Claude,
     AppType::Codex,
     AppType::Gemini,
@@ -44,10 +45,23 @@ impl McpService {
         let mut failed_apps = Vec::new();
         for app in MCP_IMPORT_APPS {
             if matches!(app, AppType::Dsh | AppType::WorkBuddy) {
-                let ids = if app == AppType::Dsh { mcp::dsh::discover_ids() } else { mcp::workbuddy::discover_ids() };
+                let ids = if app == AppType::Dsh {
+                    mcp::dsh::discover_ids()
+                } else {
+                    mcp::workbuddy::discover_ids()
+                };
                 match ids {
-                    Ok(ids) => for id in ids { if !managed.contains_key(&id) { found.entry(id).or_default().push(app.as_str().into()); } },
-                    Err(error) => { log::warn!("Cannot discover {} MCP servers: {error}", app.as_str()); failed_apps.push(app.as_str().into()); }
+                    Ok(ids) => {
+                        for id in ids {
+                            if !managed.contains_key(&id) {
+                                found.entry(id).or_default().push(app.as_str().into());
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        log::warn!("Cannot discover {} MCP servers: {error}", app.as_str());
+                        failed_apps.push(app.as_str().into());
+                    }
                 }
                 continue;
             }
@@ -384,8 +398,12 @@ impl McpService {
         app: &AppType,
         selection: Option<&HashSet<String>>,
     ) -> Result<usize, AppError> {
-        if *app == AppType::Dsh { return mcp::dsh::import(state, selection); }
-        if *app == AppType::WorkBuddy { return mcp::workbuddy::import(state, selection); }
+        if *app == AppType::Dsh {
+            return mcp::dsh::import(state, selection);
+        }
+        if *app == AppType::WorkBuddy {
+            return mcp::workbuddy::import(state, selection);
+        }
         let servers = Self::read_from_app(app)?;
         let existing = state.db.get_all_mcp_servers()?;
         let mut added = 0;

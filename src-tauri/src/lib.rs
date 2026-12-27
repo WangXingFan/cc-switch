@@ -1,6 +1,3 @@
-mod desktop_app;
-mod dsh_config;
-mod workbuddy_config;
 mod app_config;
 mod app_store;
 mod auto_launch;
@@ -15,6 +12,8 @@ mod commands;
 mod config;
 mod database;
 mod deeplink;
+mod desktop_app;
+mod dsh_config;
 mod error;
 mod gemini_config;
 mod gemini_mcp;
@@ -43,6 +42,7 @@ mod store;
 mod sync_utils;
 #[cfg(test)]
 mod test_support;
+mod workbuddy_config;
 
 mod tray;
 mod tray_panel;

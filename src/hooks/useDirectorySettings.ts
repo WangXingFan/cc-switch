@@ -5,7 +5,10 @@ import { homeDir } from "@tauri-apps/api/path";
 import { settingsApi, type AppId } from "@/lib/api";
 import type { SettingsFormState } from "./useSettingsForm";
 
-export type DirectoryAppId = Exclude<AppId, "claude-desktop" | "dsh" | "workbuddy">;
+export type DirectoryAppId = Exclude<
+  AppId,
+  "claude-desktop" | "dsh" | "workbuddy"
+>;
 type AppDirectoryKey =
   | "claude"
   | "codex"

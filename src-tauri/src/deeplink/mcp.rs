@@ -153,7 +153,8 @@ pub fn import_mcp_from_deeplink(
 /// Parse apps string into McpApps struct
 pub(crate) fn parse_mcp_apps(apps_str: &str) -> Result<McpApps, AppError> {
     let mut apps = McpApps {
-                dsh: false, workbuddy: false,
+        dsh: false,
+        workbuddy: false,
         claude: false,
         codex: false,
         gemini: false,

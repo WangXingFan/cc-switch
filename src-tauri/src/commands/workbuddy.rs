@@ -1,42 +1,69 @@
+use crate::services::workbuddy_account::{
+    WorkBuddyAccountManager, WorkBuddyAccountStatus, WorkBuddyLiveState, WorkBuddyQuota,
+};
 use crate::settings::WorkBuddyEdition;
 use std::sync::Arc;
-use crate::services::workbuddy_account::{WorkBuddyAccountManager, WorkBuddyAccountStatus, WorkBuddyLiveState, WorkBuddyQuota};
 pub struct WorkBuddyAccountState(pub Arc<WorkBuddyAccountManager>);
 
 #[derive(serde::Serialize)]
-#[serde(rename_all="camelCase")]
+#[serde(rename_all = "camelCase")]
 pub struct WorkBuddyStatus {
     pub status: WorkBuddyAccountStatus,
     pub live: WorkBuddyLiveState,
 }
 
 #[tauri::command]
-pub async fn workbuddy_accounts(state: tauri::State<'_, WorkBuddyAccountState>) -> Result<WorkBuddyStatus, String> {
-    let manager=state.0.clone();
+pub async fn workbuddy_accounts(
+    state: tauri::State<'_, WorkBuddyAccountState>,
+) -> Result<WorkBuddyStatus, String> {
+    let manager = state.0.clone();
     tokio::task::spawn_blocking(move || {
-        let edition=crate::workbuddy_config::current_edition();
-        Ok(WorkBuddyStatus {status: manager.status_for(edition).map_err(|e|e.to_string())?, live:manager.live_state_for(edition)})
-    }).await.map_err(|e|e.to_string())?
+        let edition = crate::workbuddy_config::current_edition();
+        Ok(WorkBuddyStatus {
+            status: manager.status_for(edition).map_err(|e| e.to_string())?,
+            live: manager.live_state_for(edition),
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
-#[tauri::command(rename_all="camelCase")]
-pub async fn workbuddy_account_action(action: String, account_id: Option<String>, state: tauri::State<'_, WorkBuddyAccountState>) -> Result<(), String> {
-    let manager=state.0.clone();
+#[tauri::command(rename_all = "camelCase")]
+pub async fn workbuddy_account_action(
+    action: String,
+    account_id: Option<String>,
+    state: tauri::State<'_, WorkBuddyAccountState>,
+) -> Result<(), String> {
+    let manager = state.0.clone();
     tokio::task::spawn_blocking(move || {
-        let edition=crate::workbuddy_config::current_edition();
+        let edition = crate::workbuddy_config::current_edition();
         match action.as_str() {
-            "import" => manager.import_current_edition(edition).map(|_|()),
-            "new" => manager.prepare_new_login_edition(edition).map(|_|()),
-            "switch" => manager.switch_to_in_edition(account_id.as_deref().ok_or("Missing account")?, edition),
+            "import" => manager.import_current_edition(edition).map(|_| ()),
+            "new" => manager.prepare_new_login_edition(edition).map(|_| ()),
+            "switch" => manager
+                .switch_to_in_edition(account_id.as_deref().ok_or("Missing account")?, edition),
             "remove" => manager.remove(account_id.as_deref().ok_or("Missing account")?),
             _ => return Err("Unknown WorkBuddy action".to_string()),
-        }.map_err(|e|e.to_string())
-    }).await.map_err(|e|e.to_string())?
+        }
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
-#[tauri::command(rename_all="camelCase")]
-pub async fn workbuddy_account_quota(account_id: String, force: Option<bool>, state: tauri::State<'_, WorkBuddyAccountState>) -> Result<WorkBuddyQuota, String> {
-    crate::services::workbuddy_account::account_quota(state.0.clone(), account_id, force.unwrap_or(false)).await.map_err(|e|e.to_string())
+#[tauri::command(rename_all = "camelCase")]
+pub async fn workbuddy_account_quota(
+    account_id: String,
+    force: Option<bool>,
+    state: tauri::State<'_, WorkBuddyAccountState>,
+) -> Result<WorkBuddyQuota, String> {
+    crate::services::workbuddy_account::account_quota(
+        state.0.clone(),
+        account_id,
+        force.unwrap_or(false),
+    )
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -45,7 +72,9 @@ pub async fn get_native_app_live_ids(app: String) -> Result<Vec<String>, String>
         "dsh" => crate::dsh_config::get_providers(),
         "workbuddy" => crate::workbuddy_config::get_providers(),
         _ => return Err("Unsupported application".into()),
-    }.map(|providers|providers.into_keys().collect()).map_err(|e|e.to_string())
+    }
+    .map(|providers| providers.into_keys().collect())
+    .map_err(|e| e.to_string())
 }
 
 fn try_open_workbuddy_edition(edition: WorkBuddyEdition) -> bool {
@@ -104,5 +133,13 @@ fn try_open_workbuddy_edition(edition: WorkBuddyEdition) -> bool {
 
 #[tauri::command]
 pub async fn workbuddy_account_open_app() -> Result<(), String> {
-    tokio::task::spawn_blocking(|| if try_open_workbuddy_edition(crate::workbuddy_config::current_edition()) { Ok(()) } else { Err("WorkBuddy is not installed or could not be opened".to_string()) }).await.map_err(|e|e.to_string())?
+    tokio::task::spawn_blocking(|| {
+        if try_open_workbuddy_edition(crate::workbuddy_config::current_edition()) {
+            Ok(())
+        } else {
+            Err("WorkBuddy is not installed or could not be opened".to_string())
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }

@@ -264,8 +264,7 @@ pub async fn sign_out() -> Result<(), String> {
         // Local sign-out must still work for an unsupported issuer, without contacting it.
         return Ok(());
     };
-    let request = dsh_http_client()?
-        .post(format!("{origin}/auth-api/v0/users/logout"));
+    let request = dsh_http_client()?.post(format!("{origin}/auth-api/v0/users/logout"));
     if let Err(PlatformError::Failed(error)) = platform_request(request, &token).await {
         log::warn!("DeepSeek account remote sign-out failed: {error}");
     }
@@ -909,8 +908,13 @@ mod tests {
 }
 
 fn dsh_http_client() -> Result<reqwest::Client, String> {
-    let mut builder = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(std::time::Duration::from_secs(30));
-    if let Some(proxy) = crate::proxy::http_client::get_current_proxy_url().as_deref().filter(|p| !p.is_empty()) {
+    let mut builder = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(std::time::Duration::from_secs(30));
+    if let Some(proxy) = crate::proxy::http_client::get_current_proxy_url()
+        .as_deref()
+        .filter(|p| !p.is_empty())
+    {
         builder = builder.proxy(reqwest::Proxy::all(proxy).map_err(|e| e.to_string())?);
     }
     builder.build().map_err(|e| e.to_string())
