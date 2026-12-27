@@ -1478,7 +1478,12 @@ impl Database {
     fn migrate_v18_to_v19(conn: &Connection) -> Result<(), AppError> {
         for table in ["mcp_servers", "skills"] {
             if Self::table_exists(conn, table)? {
-                Self::add_column_if_missing(conn, table, "enabled_agy", "BOOLEAN NOT NULL DEFAULT 0")?;
+                Self::add_column_if_missing(
+                    conn,
+                    table,
+                    "enabled_agy",
+                    "BOOLEAN NOT NULL DEFAULT 0",
+                )?;
             }
         }
         Self::rebuild_proxy_config(conn, "agy")

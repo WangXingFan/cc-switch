@@ -1,13 +1,13 @@
 use indexmap::IndexMap;
 use tauri::{Emitter, Manager, State};
 
-use crate::services::provider::agy_direct;
-use crate::commands::AgyAccountState;
 use crate::app_config::AppType;
 use crate::commands::copilot::CopilotAuthState;
 use crate::commands::xai_oauth::XaiOAuthState;
+use crate::commands::AgyAccountState;
 use crate::error::AppError;
 use crate::provider::{AuthBinding, AuthBindingSource, ClaudeDesktopMode, Provider, ProviderMeta};
+use crate::services::provider::agy_direct;
 use crate::services::{
     EditorSave, EditorView, EndpointLatency, ProviderService, ProviderSortUpdate, SpeedtestService,
     SwitchResult,

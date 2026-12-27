@@ -1,3 +1,6 @@
+mod agy_config;
+#[cfg(test)]
+mod agy_smoke_tests;
 mod app_config;
 mod app_store;
 mod auto_launch;
@@ -12,6 +15,7 @@ mod commands;
 mod config;
 mod database;
 mod deeplink;
+mod desktop_app;
 mod error;
 mod gemini_config;
 mod gemini_mcp;
@@ -37,13 +41,9 @@ mod services;
 mod session_manager;
 mod settings;
 mod store;
-mod agy_config;
-mod desktop_app;
+mod sync_utils;
 #[cfg(test)]
 mod test_support;
-#[cfg(test)]
-mod agy_smoke_tests;
-mod sync_utils;
 #[cfg(test)]
 mod test_support;
 

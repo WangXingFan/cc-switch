@@ -35,8 +35,7 @@ use crate::sync_utils::MutexExt;
 /// 设置里为 Antigravity 指定的覆盖根目录（规范化掉 `antigravity-cli` / `antigravity` /
 /// `config` 子目录）；未设置时返回 `None`（使用原生默认 `~/.gemini`）。
 pub(crate) fn override_root_dir() -> Option<PathBuf> {
-    crate::settings::get_agy_override_dir()
-        .map(|dir| agy_root_from_override(&dir))
+    crate::settings::get_agy_override_dir().map(|dir| agy_root_from_override(&dir))
 }
 
 /// Antigravity 根目录：优先使用设置里的 `agy_config_dir`（指向 `antigravity-cli` /
