@@ -100,7 +100,7 @@ export function ProviderList({
     appId,
   );
 
-  const { data: nativeLiveIds } = useQuery({ queryKey: ["nativeAppLiveIds", appId, providers], queryFn: () => providersApi.getNativeAppLiveIds(appId), enabled: appId === "dsh" || appId === "workbuddy" });
+  const { data: nativeLiveIds } = useQuery({ queryKey: ["nativeAppLiveIds", appId], queryFn: () => providersApi.getNativeAppLiveIds(appId), enabled: appId === "dsh" || appId === "workbuddy" });
   const { data: opencodeLiveIds } = useQuery({
     queryKey: ["opencodeLiveProviderIds"],
     queryFn: () => providersApi.getOpenCodeLiveProviderIds(),

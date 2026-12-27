@@ -249,7 +249,9 @@ function App() {
       sharedFeatureApp !== "openclaw" &&
       sharedFeatureApp !== "gemini" &&
       sharedFeatureApp !== "hermes" &&
-      sharedFeatureApp !== "pi"
+      sharedFeatureApp !== "pi" &&
+      sharedFeatureApp !== "dsh" &&
+      sharedFeatureApp !== "workbuddy"
     ) {
       setCurrentView("providers");
     }
@@ -326,7 +328,7 @@ function App() {
     sharedFeatureApp === "openclaw" ||
     sharedFeatureApp === "gemini" ||
     sharedFeatureApp === "hermes" ||
-    sharedFeatureApp === "pi";
+    sharedFeatureApp === "pi" || sharedFeatureApp === "dsh" || sharedFeatureApp === "workbuddy";
   const hasMcpSupport = sharedFeatureApp !== "pi";
 
   const {
@@ -756,6 +758,7 @@ function App() {
         });
         return;
       }
+      if (activeApp === "dsh" || activeApp === "workbuddy") { await queryClient.invalidateQueries({ queryKey: ["nativeAppLiveIds", activeApp] }); }
       if (activeApp === "pi") {
         await invalidatePiProviderCaches(queryClient);
       }

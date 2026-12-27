@@ -15,7 +15,7 @@ try {
   }
   browser = await chromium.launch();
   const views = process.env.UPSTREAM_MAINTENANCE === "1"
-    ? ["heatmap", "webdav", "s3"]
+    ? ["heatmap", "webdav", "s3", "dsh", "workbuddy", "native-auth"]
     : ["plugins", "sessions", "mcp", "settings"];
   for (const view of views) {
     const page = await browser.newPage({ viewport: { width: 1280, height: ["webdav", "s3"].includes(view) ? 1500 : 900 }, locale: "zh-CN", reducedMotion: "reduce" });
@@ -23,8 +23,8 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     await page.addInitScript(({ view }) => {
       localStorage.setItem("language", "zh");
-      localStorage.setItem("cc-switch-last-view", ["heatmap", "webdav", "s3"].includes(view) ? "settings" : view);
-      localStorage.setItem("cc-switch-last-app", "claude");
+      localStorage.setItem("cc-switch-last-view", ["heatmap", "webdav", "s3", "native-auth"].includes(view) ? "settings" : ["dsh", "workbuddy"].includes(view) ? "providers" : view);
+      localStorage.setItem("cc-switch-last-app", ["dsh", "workbuddy"].includes(view) ? view : "claude");
       if (view === "heatmap") localStorage.setItem("cc-switch.usage.rangePreset", "all");
       localStorage.setItem("cc-switch.sessionManager.groupMode", "time");
       const now = Date.now();
@@ -47,6 +47,10 @@ try {
         unregisterCallback(id) { callbacks.delete(id); },
         convertFileSrc: value => value,
         async invoke(command, args = {}) {
+          if (command === "get_native_app_live_ids") return [];
+          if (command === "get_dsh_desktop_status") return { installed: true, version: "0.2.1", installPath: "C:/Apps/DeepSeek Harness/DeepSeek Harness.exe" };
+          if (command === "dsh_account_status") return { signedIn: true, expired: false, profile: { name: "DeepSeek Preview" }, wallets: [{currency:"CNY",balance:"128.00"}], bonusWallets: [] };
+          if (command === "workbuddy_accounts") return { status: {accounts:[{id:"preview",nickname:"WorkBuddy Preview",plan:"Pro",expired:false}],current_account_id:"preview"},live:{running:false,signedIn:true,imported:true} };
           if (command === "get_settings") return settings;
           if (command === "check_env_conflicts") return [];
           if (command === "save_settings") { Object.assign(settings, args.settings); return true; }
@@ -93,6 +97,20 @@ try {
     }, { view });
     try {
     await page.goto("http://127.0.0.1:4173");
+    if (view === "dsh" || view === "workbuddy") {
+      await page.getByRole("button", { name: "添加供应商", exact: true }).click();
+      await page.getByLabel("供应商标识", { exact: true }).waitFor();
+      await page.getByLabel("名称", { exact: true }).fill(view === "dsh" ? "DeepSeek Gateway" : "WorkBuddy Gateway");
+      await page.getByLabel("供应商标识", { exact: true }).fill("preview-gateway");
+      await page.getByLabel(view === "dsh" ? "Base URL" : "完整请求地址", { exact: true }).fill(view === "dsh" ? "https://api.deepseek.com/v1" : "https://api.deepseek.com/v1/chat/completions");
+      await page.getByRole("button", { name: "添加模型", exact: true }).click();
+      await page.getByLabel("Model ID", { exact: true }).fill("deepseek-chat");
+    }
+    if (view === "native-auth") {
+      await page.getByRole("tab", { name: "认证", exact: true }).click();
+      await page.getByText("DeepSeek Preview", { exact: true }).waitFor();
+      await page.getByText(/WorkBuddy Preview/).waitFor();
+    }
     if (view === "plugins") await page.getByText("frontend-design", { exact: true }).waitFor();
     if (view === "sessions") {
       await page.getByRole("button", { name: "功能接入与配置检查", exact: true }).click();
