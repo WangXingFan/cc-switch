@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import JsonEditor from "@/components/JsonEditor";
 import { piProviderPresets } from "@/config/piProviderPresets";
+import { nativeAppPreset } from "@/config/nativeAppPresets";
 import type { ProviderFormProps } from "./ProviderForm";
 
 type Model = { id: string; name?: string; context?: string; output?: string; reasoning?: boolean };
@@ -14,8 +15,9 @@ export function NativeAppProviderForm(props: ProviderFormProps) {
   const { t } = useTranslation();
   const dsh = props.appId === "dsh";
   const initial = props.initialData?.settingsConfig ?? {};
-  const options = (initial.options ?? {}) as Record<string, string>;
-  const wbModels = Array.isArray(initial.models) ? initial.models as Record<string, unknown>[] : [];
+  const [base, setBase] = useState(initial);
+  const options = (base.options ?? {}) as Record<string, string>;
+  const wbModels = Array.isArray(base.models) ? base.models as Record<string, unknown>[] : [];
   const [name, setName] = useState(props.initialData?.name ?? "");
   const [key, setKey] = useState(props.providerId ?? "");
   const [url, setUrl] = useState(dsh ? options.baseURL ?? "" : String(initial.url ?? wbModels[0]?.url ?? ""));
@@ -32,17 +34,18 @@ export function NativeAppProviderForm(props: ProviderFormProps) {
   const build = () => {
     if (raw !== null) return JSON.parse(raw) as Record<string, unknown>;
     if (dsh) return {
-      ...initial, name, kind: "custom", enabled: true, api,
+      ...base, name, kind: "custom", enabled: true, api,
       options: { ...options, baseURL: url, apiKey },
       models: Object.fromEntries(models.map(m => [m.id.trim(), {
-        ...((initial.models as Record<string, any> | undefined)?.[m.id] ?? {}),
+        ...((base.models as Record<string, any> | undefined)?.[m.id] ?? {}),
         name: m.name || m.id,
         limit: { context: Number(m.context) || 128000, output: Number(m.output) || 8192 },
         reasoning: !!m.reasoning,
-        modalities: { input: ["text"], output: ["text"] },
+        ...(m.reasoning === false ? { reasoningEfforts: false } : {}),
+        modalities: (base.models as Record<string, any> | undefined)?.[m.id]?.modalities ?? { input: ["text"], output: ["text"] },
       }]))
     };
-    return { ...initial, url, apiKey, models: models.map(m => ({ ...wbModels.find(old => old.id === m.id), id: m.id.trim(), vendor: name, ...(m.context ? { maxInputTokens: Number(m.context) } : {}), ...(m.output ? { maxOutputTokens: Number(m.output) } : {}), ...(m.reasoning !== undefined ? { supportsReasoning: m.reasoning } : {}), ...(m.name ? { name: m.name } : {}) })) };
+    return { ...base, url, apiKey, models: models.map(m => ({ ...wbModels.find(old => old.id === m.id), id: m.id.trim(), vendor: name, ...(m.context ? { maxInputTokens: Number(m.context) } : {}), ...(m.output ? { maxOutputTokens: Number(m.output) } : {}), ...(m.reasoning !== undefined ? { supportsReasoning: m.reasoning } : {}), ...(m.name ? { name: m.name } : {}) })) };
   };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -62,6 +65,7 @@ export function NativeAppProviderForm(props: ProviderFormProps) {
       const preset = piProviderPresets[Number(event.target.value)];
       if (!preset) return;
       const config = preset.settingsConfig;
+      setBase(nativeAppPreset(preset, dsh ? "dsh" : "workbuddy"));
       setName(preset.name); setKey((preset.providerKey || preset.name).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, ""));
       setUrl(dsh ? config.baseUrl : `${config.baseUrl.replace(/\/$/, "")}/chat/completions`);
       setApi(config.api); setApiKey(config.apiKey ?? "");
