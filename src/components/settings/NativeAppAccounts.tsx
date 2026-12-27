@@ -10,7 +10,7 @@ import { settingsApi } from "@/lib/api";
 import type { Settings } from "@/types";
 
 interface DshStatus { signedIn: boolean; expired: boolean; profile?: { name?: string; contact?: string }; wallets: { currency: string; balance: string }[]; error?: string; }
-interface WbStatus { status: { accounts: { id: string; nickname?: string; plan?: string; expired: boolean }[]; current_account_id?: string }; live: { running: boolean; signedIn: boolean; imported: boolean; uncollectedLogin?: string }; }
+interface WbStatus { status: { accounts: { id: string; nickname?: string; plan?: string; expired: boolean }[]; current_account_id?: string }; live: { edition?: "cn" | "global"; running: boolean; signedIn: boolean; imported: boolean; uncollectedLogin?: string }; }
 
 export function NativeAppAccounts({ app }: { app: "dsh" | "workbuddy" }) {
   const { t } = useTranslation();
@@ -43,14 +43,14 @@ export function NativeAppAccounts({ app }: { app: "dsh" | "workbuddy" }) {
     finally { setBusy(false); }
   };
   const wbAction = (actionName: string, accountId?: string) => action(() => invoke("workbuddy_account_action", { action: actionName, accountId }));
-  const directory = app === "dsh" ? "dshConfigDir" : settings.data?.workbuddyEdition === "global" ? "workbuddyAiConfigDir" : "workbuddyConfigDir";
+  const directory = app === "dsh" ? "dshConfigDir" : (settings.data?.workbuddyEdition ?? wb.data?.live.edition) === "global" ? "workbuddyAiConfigDir" : "workbuddyConfigDir";
   const saveSettings = async (updates: Partial<Settings>) => {
     if (!settings.data) return;
     await action(async () => { await settingsApi.save({ ...settings.data, ...updates }); await client.invalidateQueries({ queryKey: ["settings"] }); await client.invalidateQueries({ queryKey: ["providers", app] }); });
   };
   return <section className="space-y-4 rounded-xl border border-border/60 bg-card/60 p-6">
     <h4 className="font-medium">{app === "dsh" ? "DeepSeek Harness" : "WorkBuddy"}</h4>
-    {app === "workbuddy" && <div className="space-y-2"><Label htmlFor="workbuddy-edition">{t("nativeApps.edition", "版本")}</Label><select id="workbuddy-edition" className="h-9 w-full rounded-md border bg-background px-3" value={settings.data?.workbuddyEdition ?? "cn"} disabled={busy} onChange={e => void saveSettings({ workbuddyEdition: e.target.value as "cn" | "global" })}><option value="cn">WorkBuddy（国内版）</option><option value="global">WorkBuddy AI（国际版）</option></select></div>}
+    {app === "workbuddy" && <div className="space-y-2"><Label htmlFor="workbuddy-edition">{t("nativeApps.edition", "版本")}</Label><select id="workbuddy-edition" className="h-9 w-full rounded-md border bg-background px-3" value={settings.data?.workbuddyEdition ?? wb.data?.live.edition ?? "cn"} disabled={busy} onChange={e => void saveSettings({ workbuddyEdition: e.target.value as "cn" | "global" })}><option value="cn">WorkBuddy（国内版）</option><option value="global">WorkBuddy AI（国际版）</option></select></div>}
     <div className="space-y-2"><Label htmlFor={`native-dir-${app}`}>{t("nativeApps.configDir", "自定义配置目录（留空使用默认目录）")}</Label><Input id={`native-dir-${app}`} key={directory + String(settings.data?.[directory] ?? "")} defaultValue={settings.data?.[directory] ?? ""} onBlur={e => { if (e.target.value !== (settings.data?.[directory] ?? "")) void saveSettings({ [directory]: e.target.value.trim() || undefined }); }} /></div>
     {app === "dsh" ? <>
       <p className="break-all text-sm text-muted-foreground">{t("nativeApps.desktop", "桌面版")}: {desktop.data?.installed ? `${desktop.data.version ?? ""} ${desktop.data.installPath ?? ""}` : t("nativeApps.desktopMissing", "未检测到，可与命令行版共用账号和配置")}</p>

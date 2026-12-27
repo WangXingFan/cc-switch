@@ -1242,6 +1242,7 @@ pub fn run() {
             app.manage(app_state);
 
             // 初始化 SkillService
+            crate::workbuddy_config::init_edition_from_installed();
             app.manage(commands::WorkBuddyAccountState(std::sync::Arc::new(services::workbuddy_account::WorkBuddyAccountManager::new(config::get_app_config_dir()))));
             let skill_service = SkillService::new();
             app.manage(commands::skill::SkillServiceState(Arc::new(skill_service)));

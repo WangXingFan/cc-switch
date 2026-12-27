@@ -83,7 +83,7 @@ const DSH_PROVIDER_ID: &str = "_dsh_session";
 const DSH_PROVIDER_TYPE: &str = "dsh_session";
 /// DeepSeek 账号（OAuth 登录）路由的请求单独记一个占位供应商，用量面板能分开看
 /// 登录账号和 API Key 供应商各用了多少。Web 和 Desktop 共用同一份登录。
-const DSH_ACCOUNT_PROVIDER_ID: &str = "_dsh_account";
+const DSH_ACCOUNT_PROVIDER_ID: &str = "_dsh_account_session";
 const DSH_ACCOUNT_PROVIDER_TYPE: &str = "dsh_account_session";
 /// DSH 账号路由在会话日志 `source.provider` 里的名字（`@deepseek-ai/dsh-llm-deepseek-account`）。
 const DSH_ACCOUNT_ROUTE: &str = "deepseek-account";
@@ -1576,15 +1576,10 @@ mod tests {
         }
         use std::io::Write;
         let open_db = |path: &Path| {
-            let db = Database {
-                conn: std::sync::Arc::new(std::sync::Mutex::new(
-                    rusqlite::Connection::open(path).unwrap(),
-                )),
-                read_cache: Default::default(),
-                log_count_cache: std::sync::Arc::new(std::sync::Mutex::new(None)),
-                route_revisions: Default::default(),
-            };
+            let db = Database::memory().unwrap();
+            *db.conn.lock().unwrap() = rusqlite::Connection::open(path).unwrap();
             db.create_tables().unwrap();
+            db.apply_schema_migrations().unwrap();
             db
         };
         for compressed in [false, true] {

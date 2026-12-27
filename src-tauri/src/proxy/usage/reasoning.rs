@@ -45,7 +45,7 @@ mod configuration_update_tests {
         ]});
         assert_eq!(reasoning_effort(&body).as_deref(), Some("low"));
         let mut converted = body;
-        crate::proxy::providers::codex::sync_codex_configuration_update_effort(&mut converted);
+        crate::proxy::providers::sync_codex_configuration_update_effort(&mut converted);
         assert_eq!(converted["reasoning"]["effort"], "low");
     }
 }

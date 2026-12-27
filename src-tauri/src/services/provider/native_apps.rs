@@ -102,6 +102,10 @@ pub(super) fn remove(state: &AppState, app: &AppType, id: &str) -> Result<(), Ap
 
 pub(super) fn delete(state: &AppState, app: &AppType, id: &str) -> Result<(), AppError> {
     let _guard = futures::executor::block_on(state.proxy_service.lock_switch_for_app(app.as_str()));
+    if *app == AppType::WorkBuddy {
+        crate::workbuddy_config::remove_provider_from_all_editions(id)?;
+        return state.db.delete_provider(app.as_str(), id);
+    }
     mutate(app, id, None, false, || state.db.delete_provider(app.as_str(), id))
 }
 

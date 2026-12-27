@@ -1694,12 +1694,37 @@ pub fn get_workbuddy_override_dir(edition: WorkBuddyEdition) -> Option<std::path
         WorkBuddyEdition::Cn => settings.workbuddy_config_dir,
         WorkBuddyEdition::Global => settings.workbuddy_ai_config_dir,
     };
-    value.filter(|value| !value.trim().is_empty()).map(std::path::PathBuf::from)
+    value.filter(|value| !value.trim().is_empty()).map(|value| resolve_override_path(&value))
 }
 pub fn get_override_dir(app: &AppType) -> Option<std::path::PathBuf> {
     match app {
-        AppType::Dsh => get_settings().dsh_config_dir.filter(|value| !value.trim().is_empty()).map(std::path::PathBuf::from),
+        AppType::Dsh => get_settings().dsh_config_dir.filter(|value| !value.trim().is_empty()).map(|value| resolve_override_path(&value)),
         AppType::WorkBuddy => get_workbuddy_override_dir(crate::workbuddy_config::current_edition()),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod frontend_save_tests {
+    use super::*;
+
+    #[test]
+    fn stale_frontend_settings_keep_the_latest_provider_selection() {
+        if !crate::sync_utils::in_isolated_process("settings::frontend_save_tests::stale_frontend_settings_keep_the_latest_provider_selection") { return; }
+        let mut original = AppSettings::default();
+        original.current_provider_claude = Some("before".into());
+        original.current_provider_codex = Some("before-codex".into());
+        update_settings(original).unwrap();
+        let mut stale = get_settings();
+        set_current_provider(&AppType::Claude, Some("after")).unwrap();
+        set_current_provider(&AppType::Codex, Some("after-codex")).unwrap();
+        stale.show_in_tray = false;
+        update_settings_from_frontend(stale).unwrap();
+        assert_eq!(get_current_provider(&AppType::Claude).as_deref(), Some("after"));
+        assert_eq!(get_current_provider(&AppType::Codex).as_deref(), Some("after-codex"));
+        assert!(!get_settings().show_in_tray);
+        let saved = AppSettings::load_from_file();
+        assert_eq!(saved.current_provider_claude.as_deref(), Some("after"));
+        assert_eq!(saved.current_provider_codex.as_deref(), Some("after-codex"));
     }
 }

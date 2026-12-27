@@ -51,6 +51,8 @@ jobs:
           UI_PREVIEW_TOOLS: ${{ runner.temp }}/ui-preview-tools
           UPSTREAM_MAINTENANCE: "1"
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
           npm install --prefix "$UI_PREVIEW_TOOLS" playwright@1.58.2
           "$UI_PREVIEW_TOOLS/node_modules/.bin/playwright" install chromium
           node .github/scripts/selected-feature-preview.mjs

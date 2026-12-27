@@ -43,6 +43,14 @@ impl McpService {
         let mut found: IndexMap<String, Vec<String>> = IndexMap::new();
         let mut failed_apps = Vec::new();
         for app in MCP_IMPORT_APPS {
+            if matches!(app, AppType::Dsh | AppType::WorkBuddy) {
+                let ids = if app == AppType::Dsh { mcp::dsh::discover_ids() } else { mcp::workbuddy::discover_ids() };
+                match ids {
+                    Ok(ids) => for id in ids { if !managed.contains_key(&id) { found.entry(id).or_default().push(app.as_str().into()); } },
+                    Err(error) => { log::warn!("Cannot discover {} MCP servers: {error}", app.as_str()); failed_apps.push(app.as_str().into()); }
+                }
+                continue;
+            }
             match Self::read_from_app(&app) {
                 Ok(servers) => {
                     for id in servers.into_keys() {
