@@ -153,7 +153,7 @@ pub struct TrayAppSection {
 
 pub const TRAY_ID: &str = "cc-switch";
 
-pub const TRAY_SECTIONS: [TrayAppSection; 4] = [
+pub const TRAY_SECTIONS: [TrayAppSection; 2] = [
     TrayAppSection {
         app_type: AppType::Claude,
         prefix: "claude_",
@@ -167,20 +167,6 @@ pub const TRAY_SECTIONS: [TrayAppSection; 4] = [
         empty_id: "codex_empty",
         header_label: "Codex",
         log_name: "Codex",
-    },
-    TrayAppSection {
-        app_type: AppType::Gemini,
-        prefix: "gemini_",
-        empty_id: "gemini_empty",
-        header_label: "Gemini",
-        log_name: "Gemini",
-    },
-    TrayAppSection {
-        app_type: AppType::GrokBuild,
-        prefix: "grokbuild_",
-        empty_id: "grokbuild_empty",
-        header_label: "Grok Build",
-        log_name: "Grok Build",
     },
 ];
 
@@ -1319,17 +1305,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn tray_sections_include_grokbuild_provider_switching() {
-        let section = TRAY_SECTIONS
-            .iter()
-            .find(|section| section.app_type == AppType::GrokBuild)
-            .expect("Grok Build tray section should exist");
-
-        assert_eq!(section.prefix, "grokbuild_");
-        assert_eq!(section.empty_id, "grokbuild_empty");
-        assert_eq!(section.header_label, "Grok Build");
-    }
 
     fn make_quota(tool: &str, success: bool, tiers: Vec<QuotaTier>) -> SubscriptionQuota {
         SubscriptionQuota {
@@ -1405,43 +1380,8 @@ mod tests {
         );
     }
 
-    #[test]
-    fn gemini_summary_uses_p_and_f_labels() {
-        let quota = make_quota(
-            "gemini",
-            true,
-            vec![tier("gemini_pro", 15.0), tier("gemini_flash", 42.0)],
-        );
-        let s = format_subscription_summary(&quota).expect("should format");
-        assert!(s.contains("p15%"), "expected p15% in {s}");
-        assert!(s.contains("f42%"), "expected f42% in {s}");
-    }
 
-    #[test]
-    fn gemini_summary_includes_all_three_tiers() {
-        let quota = make_quota(
-            "gemini",
-            true,
-            vec![
-                tier("gemini_pro", 5.0),
-                tier("gemini_flash", 42.0),
-                tier("gemini_flash_lite", 80.0),
-            ],
-        );
-        let s = format_subscription_summary(&quota).expect("should format");
-        assert!(s.contains("p5%"), "expected p5% in {s}");
-        assert!(s.contains("f42%"), "expected f42% in {s}");
-        assert!(s.contains("l80%"), "expected l80% in {s}");
-    }
 
-    #[test]
-    fn gemini_summary_lite_only_still_renders() {
-        // flash_lite 如果是 API 返回的唯一 tier，仍应显示（避免前端 footer 能看到、
-        // 托盘空白的不对称）。
-        let quota = make_quota("gemini", true, vec![tier("gemini_flash_lite", 80.0)]);
-        let s = format_subscription_summary(&quota).expect("should format");
-        assert!(s.contains("l80%"), "expected l80% in {s}");
-    }
 
     #[test]
     fn codex_summary_thirty_day_only_still_renders() {
@@ -1453,24 +1393,6 @@ mod tests {
         assert!(s.contains("m85%"), "expected m85% in {s}");
     }
 
-    #[test]
-    fn gemini_summary_emoji_reflects_highest_tier_including_lite() {
-        // lite 是利用率最高的那条 → emoji 必须是红色，不能被 pro/flash 掩盖。
-        let quota = make_quota(
-            "gemini",
-            true,
-            vec![
-                tier("gemini_pro", 10.0),
-                tier("gemini_flash", 20.0),
-                tier("gemini_flash_lite", 95.0),
-            ],
-        );
-        let s = format_subscription_summary(&quota).unwrap();
-        assert!(
-            s.starts_with("\u{1F534}"),
-            "expected red emoji (lite worst) in {s}"
-        );
-    }
 
     #[test]
     fn worst_emoji_reflects_highest_utilization() {
@@ -1512,12 +1434,6 @@ mod tests {
         assert!(format_subscription_summary(&quota).is_none());
     }
 
-    #[test]
-    fn gemini_without_any_known_tiers_returns_none() {
-        // 完全没有 pro/flash/flash_lite 三种 tier 的退化响应 → None。
-        let quota = make_quota("gemini", true, vec![tier("some_future_tier", 80.0)]);
-        assert!(format_subscription_summary(&quota).is_none());
-    }
 
     fn usage_data(plan_name: Option<&str>, utilization: f64) -> UsageData {
         UsageData {
@@ -1649,25 +1565,6 @@ mod tests {
         assert!(s.starts_with("\u{1F534}"), "expected red emoji in {s}");
     }
 
-    #[test]
-    fn script_summary_official_subscription_gemini_uses_short_labels() {
-        let r = usage_result(
-            true,
-            vec![
-                usage_data(Some(TIER_GEMINI_PRO), 15.0),
-                usage_data(Some(TIER_GEMINI_FLASH), 42.0),
-                usage_data(Some(TIER_GEMINI_FLASH_LITE), 80.0),
-            ],
-        );
-        let s = format_script_summary(&r).expect("should format");
-        assert!(s.contains("p15%"), "expected p15% in {s}");
-        assert!(s.contains("f42%"), "expected f42% in {s}");
-        assert!(s.contains("l80%"), "expected l80% in {s}");
-        assert!(
-            !s.contains("gemini_"),
-            "Gemini tier machine names should not leak into label: {s}"
-        );
-    }
 
     #[test]
     fn script_summary_single_bucket_fallback_with_plan_name() {

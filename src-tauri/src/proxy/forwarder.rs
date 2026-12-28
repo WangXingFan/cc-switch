@@ -1406,14 +1406,14 @@ impl RequestForwarder {
         // Codex upstream conversion mode — computed early because the [1m]-suffix strip
         // below must be skipped on the Anthropic path (the marker has to survive to
         // catalog matching and to the transform's own strip+beta detection).
-        let codex_responses_to_chat = matches!(app_type, AppType::Codex | AppType::GrokBuild)
+        let codex_responses_to_chat = matches!(app_type, AppType::Codex)
             && super::providers::should_convert_codex_responses_to_chat(provider, endpoint);
         let codex_responses_to_gemini_native =
-            matches!(app_type, AppType::Codex | AppType::GrokBuild)
+            matches!(app_type, AppType::Codex)
                 && super::providers::should_convert_codex_responses_to_gemini_native(
                     provider, endpoint,
                 );
-        let codex_responses_to_anthropic = matches!(app_type, AppType::Codex | AppType::GrokBuild)
+        let codex_responses_to_anthropic = matches!(app_type, AppType::Codex)
             && super::providers::should_convert_codex_responses_to_anthropic(provider, endpoint);
         let codex_official_auth_passthrough = matches!(app_type, AppType::Codex)
             && super::providers::is_codex_official_provider(provider);
@@ -1478,10 +1478,7 @@ impl RequestForwarder {
         // 应用模型映射（独立于格式转换）
         // Claude Desktop proxy 模式必须先把 Desktop 可见的 claude-* route
         // 映射成真实上游模型名，并且未知 route 要直接报错，不能使用默认模型兜底。
-        let mapped_body = if matches!(app_type, AppType::ClaudeDesktop) {
-            crate::claude_desktop_config::map_proxy_request_model(body.clone(), provider)
-                .map_err(|e| ProxyError::InvalidRequest(e.to_string()))?
-        } else {
+        let mapped_body = {
             let (mapped_body, _original_model, _mapped_model) =
                 super::model_mapper::apply_model_mapping(body.clone(), provider);
             mapped_body
@@ -1507,9 +1504,6 @@ impl RequestForwarder {
         // Grok Build exposes a stable client-side model profile in config.toml.
         // Route requests to the provider's real upstream model before applying
         // the optional Responses -> Chat/Anthropic bridge.
-        if codex_responses_to_gemini_native || matches!(app_type, AppType::GrokBuild) {
-            super::providers::apply_codex_upstream_model(provider, &mut mapped_body);
-        }
 
         if is_copilot {
             mapped_body =
@@ -1925,7 +1919,7 @@ impl RequestForwarder {
         // One gate so rebase conflicts stay here plus the isolate file, not
         // scattered across sanitizers. Flatten namespaces first; then apply
         // xAI request rewrites (schema, agent_message, unknown models).
-        if matches!(app_type, AppType::Codex | AppType::GrokBuild)
+        if matches!(app_type, AppType::Codex)
             && !codex_responses_to_chat
             && !codex_responses_to_anthropic
             && !codex_responses_to_gemini_native
@@ -1968,7 +1962,7 @@ impl RequestForwarder {
             }
         }
 
-        if matches!(app_type, AppType::Codex | AppType::GrokBuild) {
+        if matches!(app_type, AppType::Codex) {
             self.apply_media_prevention(&mut request_body, provider);
         }
 
@@ -3216,16 +3210,15 @@ fn stream_mode_wire(
         return Some(UpstreamWire::AnthropicMessages);
     }
     match app_type {
-        AppType::Gemini => Some(UpstreamWire::GeminiNative),
-        AppType::Codex | AppType::GrokBuild
+        AppType::Codex
             if split_endpoint_and_query(effective_endpoint)
                 .0
                 .ends_with("/chat/completions") =>
         {
             Some(UpstreamWire::OpenAiChat)
         }
-        AppType::Codex | AppType::GrokBuild => Some(UpstreamWire::OpenAiResponses),
-        AppType::Claude | AppType::ClaudeDesktop => Some(UpstreamWire::AnthropicMessages),
+        AppType::Codex => Some(UpstreamWire::OpenAiResponses),
+        AppType::Claude => Some(UpstreamWire::AnthropicMessages),
         _ => None,
     }
 }

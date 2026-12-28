@@ -56,7 +56,6 @@ impl ProfileScope {
     pub fn parse(value: &str) -> Result<Self, AppError> {
         match value {
             "claude" => Ok(ProfileScope::Claude),
-            "claude-desktop" => Ok(ProfileScope::ClaudeDesktop),
             "codex" => Ok(ProfileScope::Codex),
             other => Err(AppError::InvalidInput(format!(
                 "Unknown profile scope: {other}"
@@ -68,7 +67,7 @@ impl ProfileScope {
     pub fn apps(&self) -> &'static [AppType] {
         match self {
             ProfileScope::Claude => &[AppType::Claude],
-            ProfileScope::ClaudeDesktop => &[AppType::ClaudeDesktop],
+            ProfileScope::ClaudeDesktop => &[],
             ProfileScope::Codex => &[AppType::Codex],
         }
     }
@@ -77,7 +76,6 @@ impl ProfileScope {
     pub fn for_app(app: &AppType) -> Option<Self> {
         match app {
             AppType::Claude => Some(ProfileScope::Claude),
-            AppType::ClaudeDesktop => Some(ProfileScope::ClaudeDesktop),
             AppType::Codex => Some(ProfileScope::Codex),
             _ => None,
         }
@@ -98,7 +96,6 @@ impl<T> PerApp<T> {
     pub fn get(&self, app: &AppType) -> Option<&T> {
         match app {
             AppType::Claude => Some(&self.claude),
-            AppType::ClaudeDesktop => Some(&self.claude_desktop),
             AppType::Codex => Some(&self.codex),
             _ => None,
         }
@@ -107,7 +104,6 @@ impl<T> PerApp<T> {
     pub fn get_mut(&mut self, app: &AppType) -> Option<&mut T> {
         match app {
             AppType::Claude => Some(&mut self.claude),
-            AppType::ClaudeDesktop => Some(&mut self.claude_desktop),
             AppType::Codex => Some(&mut self.codex),
             _ => None,
         }

@@ -1,7 +1,5 @@
 pub mod cache;
 pub mod content;
-#[cfg(windows)]
-pub(crate) mod hermes_wsl;
 pub mod model;
 pub mod providers;
 pub mod search;
@@ -17,7 +15,7 @@ use std::time::{Duration, Instant};
 
 // 其余模型类型从 `session_manager::model` 引用
 pub use model::SessionMessage;
-use providers::{claude, codex, dsh, gemini, grokbuild, hermes, openclaw, opencode, pi, workbuddy};
+use providers::{claude, codex, dsh, workbuddy};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -97,12 +95,6 @@ pub(crate) fn scan_sessions_with_status() -> SessionScan {
     let scanners: [(&str, Scanner); 10] = [
         ("codex", codex::scan_sessions_with_status),
         ("claude", claude::scan_sessions_with_status),
-        ("opencode", opencode::scan_sessions_with_status),
-        ("openclaw", openclaw::scan_sessions_with_status),
-        ("gemini", gemini::scan_sessions_with_status),
-        ("hermes", hermes::scan_sessions_with_status),
-        ("grokbuild", grokbuild::scan_sessions_with_status),
-        ("pi", pi::scan_sessions_with_status),
         ("dsh", dsh::scan_sessions_with_status),
         ("workbuddy", workbuddy::scan_sessions_with_status),
         // 以下来源的扫描还不报告读取失败，按完整处理
@@ -145,23 +137,11 @@ pub(crate) fn scan_sessions_with_status() -> SessionScan {
 
 pub fn load_messages(provider_id: &str, source_path: &str) -> Result<Vec<SessionMessage>, String> {
     // SQLite sessions use a "sqlite:" prefixed source_path
-    if provider_id == "opencode" && source_path.starts_with("sqlite:") {
-        return opencode::load_messages_sqlite(source_path);
-    }
-    if provider_id == "hermes" && source_path.starts_with("sqlite:") {
-        return hermes::load_messages_sqlite(source_path);
-    }
 
     let path = Path::new(source_path);
     match provider_id {
         "codex" => codex::load_messages(path),
         "claude" => claude::load_messages(path),
-        "opencode" => opencode::load_messages(path),
-        "openclaw" => openclaw::load_messages(path),
-        "gemini" => gemini::load_messages(path),
-        "grokbuild" => grokbuild::load_messages(path),
-        "hermes" => hermes::load_messages(path),
-        "pi" => pi::load_messages(path),
         "dsh" => dsh::load_messages(path),
         "workbuddy" => workbuddy::load_messages(path),
         _ => Err(format!("Unsupported provider: {provider_id}")),
@@ -213,12 +193,6 @@ fn delete_session_source(
     source_path: &str,
 ) -> Result<bool, String> {
     // SQLite sessions bypass the file-based deletion path
-    if provider_id == "opencode" && source_path.starts_with("sqlite:") {
-        return opencode::delete_session_sqlite(session_id, source_path);
-    }
-    if provider_id == "hermes" && source_path.starts_with("sqlite:") {
-        return hermes::delete_session_sqlite(session_id, source_path);
-    }
 
     let roots = provider_roots(provider_id)?;
     delete_session_with_roots(provider_id, session_id, Path::new(source_path), &roots)
@@ -246,12 +220,6 @@ fn delete_session_with_roots(
     match provider_id {
         "codex" => codex::delete_session(&validated_root, &validated_source, session_id),
         "claude" => claude::delete_session(&validated_root, &validated_source, session_id),
-        "opencode" => opencode::delete_session(&validated_root, &validated_source, session_id),
-        "openclaw" => openclaw::delete_session(&validated_root, &validated_source, session_id),
-        "gemini" => gemini::delete_session(&validated_root, &validated_source, session_id),
-        "grokbuild" => grokbuild::delete_session(&validated_root, &validated_source, session_id),
-        "hermes" => hermes::delete_session(&validated_root, &validated_source, session_id),
-        "pi" => pi::delete_session(&validated_root, &validated_source, session_id),
         _ => Err(format!("Unsupported provider: {provider_id}")),
     }
 }
@@ -260,12 +228,6 @@ fn provider_roots(provider_id: &str) -> Result<Vec<PathBuf>, String> {
     let roots = match provider_id {
         "codex" => codex::session_roots(),
         "claude" => vec![crate::config::get_claude_config_dir().join("projects")],
-        "opencode" => vec![opencode::get_opencode_data_dir()],
-        "openclaw" => vec![crate::openclaw_config::get_openclaw_dir().join("agents")],
-        "gemini" => vec![crate::gemini_config::get_gemini_dir().join("tmp")],
-        "grokbuild" => grokbuild::session_roots(),
-        "hermes" => vec![crate::hermes_config::get_hermes_dir().join("sessions")],
-        "pi" => pi::session_roots(),
         "dsh" => dsh::session_roots(),
         "workbuddy" => workbuddy::session_roots(),
         _ => return Err(format!("Unsupported provider: {provider_id}")),

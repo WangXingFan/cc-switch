@@ -1799,19 +1799,6 @@ mod tests {
         assert!(!credentials.exists());
     }
 
-    #[test]
-    fn provider_input_keeps_only_modalities_llm_pi_ai_accepts() {
-        let mut config = editor_config();
-        config["models"]["test-model"]["modalities"]["input"] = json!(["text", "image", "pdf"]);
-        config["models"]["pdf-only"] =
-            json!({"name":"Pdf","modalities":{"input":["pdf"],"output":["text"]}});
-        let (_, native) = native_provider("gateway", &config, "").unwrap();
-        let models = native["models"].as_array().unwrap();
-        let model = |id: &str| models.iter().find(|model| model["id"] == id).unwrap();
-        assert_eq!(model("test-model")["input"], json!(["text", "image"]));
-        assert!(model("pdf-only").get("input").is_none());
-        assert!(model("pdf-only").get("modalities").is_none());
-    }
 
     #[test]
     fn provider_reasoning_efforts_normalizes_false_key_and_filters_unknown_entries() {
@@ -2809,31 +2796,6 @@ mod tests {
         assert!(!root.join(".credentials.yaml.lock").exists());
     }
 
-    #[test]
-    #[serial_test::serial]
-    fn home_patch_llm_pi_ai_config_blocks_provider_writes() {
-        let home = DshHome::new();
-        let root = home.dir.path();
-        init_profiles(root, &["web"]);
-        fs::write(
-            root.join("cordis.patch.yml"),
-            "- id: other\n  config: {}\n- id: llm-pi-ai\n  disabled: false\n",
-        )
-        .unwrap();
-        set_provider("gateway", editor_config()).unwrap();
-        let written = profile_text(root, "web").unwrap();
-
-        fs::write(
-            root.join("cordis.patch.yml"),
-            "- id: llm-pi-ai\n  config:\n    providers: {}\n",
-        )
-        .unwrap();
-        let error = set_provider("gateway", editor_config()).unwrap_err();
-        assert!(error.to_string().contains("cordis.patch.yml"), "{error}");
-        assert_eq!(profile_text(root, "web").unwrap(), written);
-        save_and_commit("gateway", None, false, || Ok(())).unwrap();
-        assert!(get_providers().unwrap().is_empty());
-    }
 
     #[test]
     #[serial_test::serial]

@@ -94,12 +94,11 @@ fn is_gemini_generate_path(path: &str) -> bool {
 pub(crate) fn is_conversation_endpoint(app_type: &AppType, endpoint: &str) -> bool {
     let (path, _) = split_path(endpoint);
     match app_type {
-        AppType::Claude | AppType::ClaudeDesktop => path == "/v1/messages",
-        AppType::Codex | AppType::GrokBuild => matches!(
+        AppType::Claude => path == "/v1/messages",
+        AppType::Codex => matches!(
             path,
             "/responses" | "/v1/responses" | "/chat/completions" | "/v1/chat/completions"
         ),
-        AppType::Gemini => is_gemini_generate_path(path),
         _ => false,
     }
 }
@@ -128,9 +127,6 @@ pub(crate) fn rewrite_request(
     body: &mut Value,
 ) -> String {
     let streaming = mode.upstream_streaming();
-    if matches!(app_type, AppType::Gemini) {
-        return rewrite_gemini_endpoint(endpoint, streaming);
-    }
     if let Some(object) = body.as_object_mut() {
         object.insert("stream".to_string(), Value::Bool(streaming));
         if !streaming {

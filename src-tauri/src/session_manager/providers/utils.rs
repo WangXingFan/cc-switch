@@ -633,11 +633,4 @@ mod tests {
         assert_eq!(seen[1].1, json!({"b":"字"}));
     }
 
-    #[test]
-    fn extract_text_supports_pi_tool_calls() {
-        assert_eq!(
-            extract_text(&json!([{ "type": "toolCall", "name": "read" }])),
-            "[Tool: read]"
-        );
-    }
 }

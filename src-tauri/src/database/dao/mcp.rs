@@ -88,14 +88,9 @@ impl Database {
         let column = match app {
             AppType::Claude => Some("enabled_claude"),
             AppType::Codex => Some("enabled_codex"),
-            AppType::Gemini => Some("enabled_gemini"),
-            AppType::GrokBuild => Some("enabled_grokbuild"),
-            AppType::OpenCode => Some("enabled_opencode"),
-            AppType::Hermes => Some("enabled_hermes"),
             AppType::Dsh => Some("enabled_dsh"),
             AppType::WorkBuddy => Some("enabled_workbuddy"),
             // These applications intentionally have no MCP flag in the SSOT.
-            AppType::ClaudeDesktop | AppType::OpenClaw | AppType::Pi => None,
         };
 
         if let Some(column) = column {
@@ -257,18 +252,4 @@ mod tests {
         assert!(db.get_all_mcp_servers().expect("read servers").is_empty());
     }
 
-    #[test]
-    fn unsupported_mcp_apps_keep_the_existing_noop_semantics() {
-        let db = Database::memory().expect("create memory db");
-        let original = test_server();
-        db.save_mcp_server(&original).expect("seed server");
-
-        for app in [AppType::ClaudeDesktop, AppType::OpenClaw, AppType::Pi] {
-            let returned = db
-                .update_mcp_server_app_enabled("shared-server", &app, true)
-                .expect("toggle unsupported app")
-                .expect("server exists");
-            assert_eq!(returned.apps, original.apps);
-        }
-    }
 }

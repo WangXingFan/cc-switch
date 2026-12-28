@@ -359,25 +359,6 @@ fn ends_with_version_segment(url: &str) -> bool {
 mod tests {
     use super::*;
 
-    #[test]
-    fn model_fetch_headers_follow_pi_api_format() {
-        let anthropic =
-            build_model_fetch_headers("anthropic-key", Some("anthropic-messages"), None, None)
-                .unwrap();
-        assert_eq!(anthropic["x-api-key"], "anthropic-key");
-        assert_eq!(anthropic["anthropic-version"], "2023-06-01");
-        assert!(!anthropic.contains_key(AUTHORIZATION));
-
-        let google =
-            build_model_fetch_headers("google-key", Some("google-generative-ai"), None, None)
-                .unwrap();
-        assert_eq!(google["x-goog-api-key"], "google-key");
-        assert!(!google.contains_key(AUTHORIZATION));
-
-        let openai =
-            build_model_fetch_headers("openai-key", Some("openai-responses"), None, None).unwrap();
-        assert_eq!(openai[AUTHORIZATION], "Bearer openai-key");
-    }
 
     #[test]
     fn model_fetch_headers_allow_validated_header_only_auth_and_overrides() {

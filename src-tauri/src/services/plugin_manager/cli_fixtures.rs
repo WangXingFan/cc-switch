@@ -210,87 +210,14 @@ fn codex_action_results() {
 
 // ───────────────────────────── Grok Build 1.0.70 ─────────────────────────────
 
-#[test]
-fn grok_lists_read_status_and_config_toggle() {
-    let config = fixture!("grok-1.0.70/config.toml");
-    for text in [
-        fixture!("grok-1.0.70/plugin-list.json"),
-        fixture!("grok-1.0.70/plugin-list-available.json"),
-    ] {
-        let listing = grok::parse_listing(&json(text), config, None);
-        assert_eq!(ids(&listing.installed), ["hello"]);
-        let hello = &listing.installed[0];
-        assert_eq!(hello.marketplace, "gmkt");
-        assert_eq!(hello.version.as_deref(), Some("0.1.0"));
-        assert!(hello.installed && !hello.enabled, "disabled in config.toml");
-        assert!(hello.install_path.is_some());
-        assert!(listing.available.is_empty());
-    }
-}
 
-#[test]
-fn grok_marketplace_list() {
-    let markets = grok::parse_marketplaces(&json(fixture!("grok-1.0.70/marketplace-list.json")));
-    assert_eq!(markets.len(), 1);
-    assert_eq!(markets[0].name, "gmkt");
-    assert_eq!(markets[0].source.as_deref(), Some(r"C:\fixture\gmkt"));
-    assert_eq!(markets[0].location.as_deref(), Some(r"C:\fixture\gmkt"));
-}
 
-#[test]
-fn grok_update_output() {
-    assert!(!grok::update_changed(fixture!(
-        "grok-1.0.70/update-up-to-date.txt"
-    )));
-    assert!(grok::update_changed(fixture!(
-        "grok-1.0.70/update-changed.txt"
-    )));
-}
 
 // ───────────────────────────── MiniMax Code 0.7.4 ─────────────────────────────
 
 // ───────────────────────────── OpenClaw 2026.11.1 ─────────────────────────────
 
-#[test]
-fn openclaw_installed_list() {
-    let installed =
-        openclaw::parse_installed(&json(fixture!("openclaw-2026.11.1/plugins-list.json")));
-    assert_eq!(ids(&installed), ["a2a", "anthropic", "airtable"]);
-    let [a2a, anthropic, airtable] = installed.as_slice() else {
-        unreachable!()
-    };
-    assert!(!a2a.enabled && !a2a.removable, "bundled is toggle-only");
-    assert_eq!(a2a.display_name.as_deref(), Some("A2A"));
-    assert!(anthropic.enabled && !anthropic.removable);
-    assert!(airtable.enabled && airtable.removable, "origin global");
-    assert_eq!(airtable.version.as_deref(), Some("1.0.1"));
-    assert!(airtable.install_path.is_some());
-}
 
-#[test]
-fn openclaw_catalog_and_refresh() {
-    let catalog = openclaw::parse_catalog(&json(fixture!(
-        "openclaw-2026.11.1/marketplace-entries.json"
-    )));
-    assert_eq!(catalog.len(), 4);
-    let airtable = catalog
-        .iter()
-        .find(|e| e.id == "@openclaw/airtable")
-        .unwrap();
-    assert_eq!(airtable.display_name.as_deref(), Some("Airtable"));
-    assert_eq!(airtable.version.as_deref(), Some("1.0.1"));
-    assert_eq!(airtable.marketplace, "clawhub");
-    // 目录里的包名装好后对应已安装列表里的 `airtable`
-    assert_eq!(airtable.installed_id.as_deref(), Some("airtable"));
 
-    assert!(json(fixture!("openclaw-2026.11.1/marketplace-refresh.json")).is_object());
-}
-
-#[test]
-fn openclaw_update_output() {
-    assert!(!openclaw::update_changed(fixture!(
-        "openclaw-2026.11.1/update-up-to-date.txt"
-    )));
-}
 
 // ───────────────────────────── Antigravity 1.5.14 ─────────────────────────────

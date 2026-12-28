@@ -199,7 +199,7 @@ fn normalize_model_id(value: &str) -> String {
         .trim()
         .to_ascii_lowercase();
     if let Some(stripped) =
-        normalized.strip_suffix(crate::claude_desktop_config::ONE_M_CONTEXT_MARKER)
+        normalized.strip_suffix(crate::model_capabilities::ONE_M_CONTEXT_MARKER)
     {
         normalized = stripped.trim().to_string();
     }
@@ -289,3 +289,5 @@ mod tests {
         );
     }
 }
+
+pub const ONE_M_CONTEXT_MARKER: &str = "[1m]";

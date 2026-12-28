@@ -119,54 +119,6 @@ fn import_from_apps_does_not_rewrite_selected_app_directory() {
     );
 }
 
-#[test]
-fn sync_to_app_removes_disabled_and_orphaned_ssot_symlinks() {
-    let _guard = test_mutex().lock().expect("acquire test mutex");
-    reset_test_fs();
-    let home = ensure_test_home();
-
-    let ssot_dir = home.join(".cc-switch").join("skills");
-    let disabled_skill = ssot_dir.join("disabled-skill");
-    let orphan_skill = ssot_dir.join("orphan-skill");
-    write_skill(&disabled_skill, "Disabled");
-    write_skill(&orphan_skill, "Orphan");
-
-    let opencode_skills_dir = home.join(".config").join("opencode").join("skills");
-    fs::create_dir_all(&opencode_skills_dir).expect("create opencode skills dir");
-    symlink_dir(&disabled_skill, &opencode_skills_dir.join("disabled-skill"));
-    symlink_dir(&orphan_skill, &opencode_skills_dir.join("orphan-skill"));
-
-    let state = create_test_state().expect("create test state");
-    state
-        .db
-        .save_skill(&InstalledSkill {
-            id: "local:disabled-skill".to_string(),
-            name: "Disabled".to_string(),
-            description: None,
-            directory: "disabled-skill".to_string(),
-            repo_host: None,
-            repo_owner: None,
-            repo_name: None,
-            repo_branch: None,
-            readme_url: None,
-            apps: SkillApps::default(),
-            installed_at: 0,
-            content_hash: None,
-            updated_at: 0,
-        })
-        .expect("save disabled skill");
-
-    SkillService::sync_to_app(&state.db, &AppType::OpenCode).expect("reconcile skills");
-
-    assert!(
-        !opencode_skills_dir.join("disabled-skill").exists(),
-        "DB-known disabled skill should be removed from OpenCode live dir"
-    );
-    assert!(
-        !opencode_skills_dir.join("orphan-skill").exists(),
-        "orphaned symlink into SSOT should be cleaned up"
-    );
-}
 
 #[test]
 fn uninstall_skill_creates_backup_before_removing_ssot() {

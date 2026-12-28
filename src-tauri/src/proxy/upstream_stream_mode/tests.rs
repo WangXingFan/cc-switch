@@ -102,38 +102,6 @@ fn non_stream_rewrite_sets_flag_and_drops_stream_options() {
     assert_eq!(body["stream"], true);
 }
 
-#[test]
-fn gemini_rewrite_switches_method_and_alt_param() {
-    let mut body = json!({"contents": []});
-    assert_eq!(
-        rewrite_request(
-            UpstreamStreamMode::NonStream,
-            &AppType::Gemini,
-            "/v1beta/models/g:streamGenerateContent?alt=sse&key=k",
-            &mut body,
-        ),
-        "/v1beta/models/g:generateContent?key=k"
-    );
-    assert_eq!(
-        rewrite_request(
-            UpstreamStreamMode::Stream,
-            &AppType::Gemini,
-            "/v1beta/models/g:generateContent",
-            &mut body,
-        ),
-        "/v1beta/models/g:streamGenerateContent?alt=sse"
-    );
-    // Gemini CLI 的请求体里没有 stream，也不该加。
-    assert_eq!(body, json!({"contents": []}));
-    assert!(client_wants_streaming(
-        "/v1beta/models/g:streamGenerateContent?alt=sse",
-        &body
-    ));
-    assert!(!client_wants_streaming(
-        "/v1beta/models/g:generateContent",
-        &body
-    ));
-}
 
 fn sample_anthropic_message() -> Value {
     json!({

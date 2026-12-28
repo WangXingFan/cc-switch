@@ -27,10 +27,6 @@ const MCP_IMPORT_APPS: [AppType; 8] = [
     AppType::WorkBuddy,
     AppType::Claude,
     AppType::Codex,
-    AppType::Gemini,
-    AppType::GrokBuild,
-    AppType::OpenCode,
-    AppType::Hermes,
 ];
 
 /// MCP 相关业务逻辑（v3.7.0 统一结构）
@@ -94,10 +90,6 @@ impl McpService {
         let read_live: fn(&mut MultiAppConfig) -> Result<usize, AppError> = match app {
             AppType::Claude => mcp::import_from_claude,
             AppType::Codex => mcp::import_from_codex,
-            AppType::Gemini => mcp::import_from_gemini,
-            AppType::GrokBuild => mcp::import_from_grokbuild,
-            AppType::OpenCode => mcp::import_from_opencode,
-            AppType::Hermes => mcp::import_from_hermes,
             _ => return Ok(HashMap::new()),
         };
         // 这几个读取器只填内存里的临时结构，不碰原生文件和数据库
@@ -129,18 +121,6 @@ impl McpService {
         }
         if prev_apps.codex && !server.apps.codex {
             Self::remove_server_from_app(state, &server.id, &AppType::Codex)?;
-        }
-        if prev_apps.gemini && !server.apps.gemini {
-            Self::remove_server_from_app(state, &server.id, &AppType::Gemini)?;
-        }
-        if prev_apps.grokbuild && !server.apps.grokbuild {
-            Self::remove_server_from_app(state, &server.id, &AppType::GrokBuild)?;
-        }
-        if prev_apps.opencode && !server.apps.opencode {
-            Self::remove_server_from_app(state, &server.id, &AppType::OpenCode)?;
-        }
-        if prev_apps.hermes && !server.apps.hermes {
-            Self::remove_server_from_app(state, &server.id, &AppType::Hermes)?;
         }
 
         // 同步到各个启用的应用
@@ -209,41 +189,12 @@ impl McpService {
             AppType::Claude => {
                 mcp::sync_single_server_to_claude(&Default::default(), &server.id, &server.server)?;
             }
-            AppType::ClaudeDesktop => {
-                log::debug!("Claude Desktop 3P profiles do not use CC Switch MCP sync, skipping");
-            }
             AppType::Codex => {
                 // Codex uses TOML format, must use the correct function
                 mcp::sync_single_server_to_codex(&Default::default(), &server.id, &server.server)?;
             }
-            AppType::Gemini => {
-                mcp::sync_single_server_to_gemini(&Default::default(), &server.id, &server.server)?;
-            }
-            AppType::GrokBuild => {
-                mcp::sync_single_server_to_grokbuild(
-                    &Default::default(),
-                    &server.id,
-                    &server.server,
-                )?;
-            }
-            AppType::OpenCode => {
-                mcp::sync_single_server_to_opencode(
-                    &Default::default(),
-                    &server.id,
-                    &server.server,
-                )?;
-            }
-            AppType::OpenClaw => {
-                // OpenClaw MCP support is still in development (Issue #4834)
-                // Skip for now
-                log::debug!("OpenClaw MCP support is still in development, skipping sync");
-            }
-            AppType::Hermes => {
-                mcp::sync_single_server_to_hermes(&Default::default(), &server.id, &server.server)?;
-            }
             AppType::Dsh => mcp::dsh::sync(&server.id, Some(&server.server))?,
             AppType::WorkBuddy => mcp::workbuddy::sync(&server.id, Some(&server.server))?,
-            AppType::Pi => {}
         }
         Ok(())
     }
@@ -264,25 +215,9 @@ impl McpService {
     fn remove_server_from_app(_state: &AppState, id: &str, app: &AppType) -> Result<(), AppError> {
         match app {
             AppType::Claude => mcp::remove_server_from_claude(id)?,
-            AppType::ClaudeDesktop => {
-                log::debug!("Claude Desktop 3P profiles do not use CC Switch MCP sync, skipping");
-            }
             AppType::Codex => mcp::remove_server_from_codex(id)?,
-            AppType::Gemini => mcp::remove_server_from_gemini(id)?,
-            AppType::GrokBuild => mcp::remove_server_from_grokbuild(id)?,
-            AppType::OpenCode => {
-                mcp::remove_server_from_opencode(id)?;
-            }
-            AppType::OpenClaw => {
-                // OpenClaw MCP support is still in development
-                log::debug!("OpenClaw MCP support is still in development, skipping remove");
-            }
-            AppType::Hermes => {
-                mcp::remove_server_from_hermes(id)?;
-            }
             AppType::Dsh => mcp::dsh::sync(id, None)?,
             AppType::WorkBuddy => mcp::workbuddy::sync(id, None)?,
-            AppType::Pi => {}
         }
         Ok(())
     }
@@ -327,12 +262,6 @@ impl McpService {
         servers: &IndexMap<String, McpServer>,
         app: &AppType,
     ) -> Result<(), AppError> {
-        if matches!(
-            app,
-            AppType::OpenClaw | AppType::ClaudeDesktop | AppType::Pi
-        ) {
-            return Ok(());
-        }
 
         for server in servers.values() {
             if server.apps.is_enabled_for(app) {
@@ -431,21 +360,9 @@ impl McpService {
         Self::import_from_app(state, &AppType::Codex, None)
     }
 
-    pub fn import_from_gemini(state: &AppState) -> Result<usize, AppError> {
-        Self::import_from_app(state, &AppType::Gemini, None)
-    }
 
-    pub fn import_from_grokbuild(state: &AppState) -> Result<usize, AppError> {
-        Self::import_from_app(state, &AppType::GrokBuild, None)
-    }
 
-    pub fn import_from_opencode(state: &AppState) -> Result<usize, AppError> {
-        Self::import_from_app(state, &AppType::OpenCode, None)
-    }
 
-    pub fn import_from_hermes(state: &AppState) -> Result<usize, AppError> {
-        Self::import_from_app(state, &AppType::Hermes, None)
-    }
 
     /// 从所有支持 MCP 的应用导入服务器，返回新导入的数量。
     ///

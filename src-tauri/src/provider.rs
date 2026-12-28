@@ -283,39 +283,14 @@ impl Provider {
                 (base_url, api_key)
             }
             // Gemini uses Google-specific env keys (with a legacy GOOGLE_API_KEY fallback).
-            AppType::Gemini => {
-                let env = settings.get("env");
-                let base_url = str_at(env.and_then(|e| e.get("GOOGLE_GEMINI_BASE_URL")));
-                let api_key = first_non_empty(env, &["GEMINI_API_KEY", "GOOGLE_API_KEY"]);
-                (base_url, api_key)
-            }
             // GrokBuild 的 base_url 与 api_key 必须各自解析：extract_credentials 在
             // 凭据缺失时整个 Option 变 None，一并 unwrap_or_default 会把明明写在
             // 配置里的 base_url 也清成空串。凭据缺失是常态（env_key 指向的变量在
             // GUI 进程里读不到），端点不该被连坐——否则用量脚本的 {{baseUrl}} 变成
             // 相对路径、余额查询只报「API key is empty」掩盖真因。
             // 与上面 Codex 分支的写法保持一致。
-            AppType::GrokBuild => {
-                let config_text = settings.get("config").and_then(Value::as_str);
-                let base_url = config_text
-                    .and_then(crate::grok_config::extract_base_url)
-                    .unwrap_or_default();
-                let api_key = config_text
-                    .and_then(crate::grok_config::extract_credentials)
-                    .map(|(_, api_key)| api_key)
-                    .unwrap_or_default();
-                (base_url, api_key)
-            }
             // Hermes (config.yaml) flattens credentials at the top level, snake_case.
-            AppType::Hermes => (
-                str_at(settings.get("base_url")),
-                str_at(settings.get("api_key")),
-            ),
             // OpenClaw (openclaw.json) flattens credentials at the top level, camelCase.
-            AppType::OpenClaw => (
-                str_at(settings.get("baseUrl")),
-                str_at(settings.get("apiKey")),
-            ),
             // Pi custom providers use the native models.json field names.
             AppType::Dsh => (
                 str_at(settings.pointer("/options/baseURL")),
@@ -327,22 +302,11 @@ impl Provider {
                     .to_string(),
                 str_at(settings.get("apiKey")),
             ),
-            AppType::Pi => (
-                crate::pi_config::provider_base_url(settings).unwrap_or_default(),
-                str_at(settings.get("apiKey")),
-            ),
             // OpenCode (OMO) nests credentials under `options` (the SDK options object).
-            AppType::OpenCode => {
-                let options = settings.get("options");
-                (
-                    str_at(options.and_then(|o| o.get("baseURL"))),
-                    str_at(options.and_then(|o| o.get("apiKey"))),
-                )
-            }
             // Claude and Claude Desktop both use the Anthropic-style env map, keeping
             // the OpenRouter/Google key fallbacks the JS-script path relies on.
             // Listed explicitly (not `_`) so a new AppType fails to compile here.
-            AppType::Claude | AppType::ClaudeDesktop => {
+            AppType::Claude => {
                 let env = settings.get("env");
                 let base_url = str_at(env.and_then(|e| e.get("ANTHROPIC_BASE_URL")));
                 let api_key = first_non_empty(
@@ -1486,64 +1450,8 @@ mod tests {
         assert!(universal.to_codex_provider().is_none());
     }
 
-    #[test]
-    fn universal_provider_to_gemini_provider_defaults_model() {
-        let mut universal = UniversalProvider::new(
-            "u1".to_string(),
-            "Universal".to_string(),
-            "newapi".to_string(),
-            "https://api.example.com".to_string(),
-            "api-key".to_string(),
-        );
-        universal.apps.gemini = true;
 
-        let provider = universal.to_gemini_provider().expect("gemini provider");
 
-        assert_eq!(
-            provider
-                .settings_config
-                .pointer("/env/GEMINI_MODEL")
-                .and_then(|item| item.as_str()),
-            Some("gemini-2.5-pro")
-        );
-    }
-
-    #[test]
-    fn universal_provider_to_gemini_provider_uses_model() {
-        let mut universal = UniversalProvider::new(
-            "u1".to_string(),
-            "Universal".to_string(),
-            "newapi".to_string(),
-            "https://api.example.com".to_string(),
-            "api-key".to_string(),
-        );
-        universal.apps.gemini = true;
-        universal.models.gemini = Some(GeminiModelConfig {
-            model: Some("gemini-custom".to_string()),
-        });
-
-        let provider = universal.to_gemini_provider().expect("gemini provider");
-
-        assert_eq!(
-            provider
-                .settings_config
-                .pointer("/env/GEMINI_MODEL")
-                .and_then(|item| item.as_str()),
-            Some("gemini-custom")
-        );
-    }
-
-    #[test]
-    fn opencode_provider_config_defaults() {
-        let config = OpenCodeProviderConfig::default();
-        assert_eq!(config.npm, "@ai-sdk/openai-compatible");
-        assert!(config.name.is_none());
-        assert!(config.models.is_empty());
-        assert!(config.options.base_url.is_none());
-        assert!(config.options.api_key.is_none());
-        assert!(config.options.headers.is_none());
-        assert!(config.options.extra.is_empty());
-    }
 
     #[test]
     fn universal_codex_provider_origin_base_url_adds_v1() {
@@ -1645,18 +1553,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn resolve_credentials_gemini_env_with_google_fallback() {
-        let p = provider_with(json!({
-            "env": {
-                "GOOGLE_GEMINI_BASE_URL": "https://generativelanguage.googleapis.com",
-                "GOOGLE_API_KEY": "g-legacy",
-            }
-        }));
-        let (base_url, api_key) = p.resolve_usage_credentials(&AppType::Gemini);
-        assert_eq!(base_url, "https://generativelanguage.googleapis.com");
-        assert_eq!(api_key, "g-legacy");
-    }
 
     #[test]
     fn resolve_credentials_claude_skips_empty_primary_key() {
@@ -1675,108 +1571,11 @@ mod tests {
         assert_eq!(api_key, "sk-or");
     }
 
-    #[test]
-    fn resolve_credentials_gemini_skips_empty_primary_key() {
-        let p = provider_with(json!({
-            "env": {
-                "GOOGLE_GEMINI_BASE_URL": "https://generativelanguage.googleapis.com",
-                "GEMINI_API_KEY": "",
-                "GOOGLE_API_KEY": "g-real",
-            }
-        }));
-        let (_, api_key) = p.resolve_usage_credentials(&AppType::Gemini);
-        assert_eq!(api_key, "g-real");
-    }
 
-    #[test]
-    fn resolve_credentials_hermes_snake_case() {
-        let p = provider_with(json!({
-            "base_url": "https://api.deepseek.com",
-            "api_key": "sk-hermes",
-        }));
-        assert_eq!(
-            p.resolve_usage_credentials(&AppType::Hermes),
-            (
-                "https://api.deepseek.com".to_string(),
-                "sk-hermes".to_string()
-            )
-        );
-    }
 
-    #[test]
-    fn resolve_credentials_openclaw_camel_case() {
-        let p = provider_with(json!({
-            "baseUrl": "https://api.deepseek.com",
-            "apiKey": "sk-openclaw",
-        }));
-        assert_eq!(
-            p.resolve_usage_credentials(&AppType::OpenClaw),
-            (
-                "https://api.deepseek.com".to_string(),
-                "sk-openclaw".to_string()
-            )
-        );
-    }
 
-    #[test]
-    fn resolve_credentials_pi_uses_native_model_level_base_url() {
-        let p = provider_with(json!({
-            "apiKey": "sk-pi",
-            "models": [{
-                "id": "model-a",
-                "api": "openai-completions",
-                "baseUrl": "https://api.example.com/v1/"
-            }]
-        }));
-        assert_eq!(
-            p.resolve_usage_credentials(&AppType::Pi),
-            (
-                "https://api.example.com/v1".to_string(),
-                "sk-pi".to_string()
-            )
-        );
-    }
 
-    #[test]
-    fn resolve_credentials_opencode_options() {
-        // OpenCode (OMO) nests creds under options.{baseURL,apiKey}; useOpencodeFormState
-        // writes config.options.apiKey, so the stored provider keeps them there.
-        let p = provider_with(json!({
-            "npm": "@ai-sdk/openai-compatible",
-            "options": {
-                "baseURL": "https://api.deepseek.com/v1",
-                "apiKey": "sk-opencode",
-                "setCacheKey": true,
-            }
-        }));
-        assert_eq!(
-            p.resolve_usage_credentials(&AppType::OpenCode),
-            (
-                "https://api.deepseek.com/v1".to_string(),
-                "sk-opencode".to_string()
-            )
-        );
-    }
 
-    #[test]
-    fn resolve_credentials_claude_desktop_uses_env() {
-        // ClaudeDesktop persists the Anthropic env shape (ClaudeDesktopProviderForm
-        // reads env.ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN), so it resolves via
-        // the default env branch — it is NOT unsupported.
-        let p = provider_with(json!({
-            "env": {
-                "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
-                "ANTHROPIC_AUTH_TOKEN": "sk-desktop",
-            }
-        }));
-        assert_eq!(
-            p.resolve_usage_credentials(&AppType::ClaudeDesktop),
-            (
-                "https://api.deepseek.com/anthropic".to_string(),
-                "sk-desktop".to_string()
-            )
-        );
-    }
 
     #[test]
     fn resolve_credentials_trims_trailing_slash_on_base_url() {

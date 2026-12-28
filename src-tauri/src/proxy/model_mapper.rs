@@ -2,7 +2,7 @@
 //!
 //! 在请求转发前，根据 Provider 配置替换请求中的模型名称
 
-use crate::claude_desktop_config::ONE_M_CONTEXT_MARKER;
+use crate::model_capabilities::ONE_M_CONTEXT_MARKER;
 use crate::provider::Provider;
 use serde_json::Value;
 
@@ -175,7 +175,7 @@ pub fn strip_one_m_suffix_for_upstream_from_body(mut body: Value) -> Value {
 pub fn should_force_response_model_for_app(app_type: &crate::app_config::AppType) -> bool {
     matches!(
         app_type,
-        crate::app_config::AppType::Claude | crate::app_config::AppType::ClaudeDesktop
+        crate::app_config::AppType::Claude
     )
 }
 

@@ -850,45 +850,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn normalize_tool_gemini_opencode_pi_generic() {
-        use ToolKind::*;
-        assert_eq!(kind(ToolSource::Gemini, "run_shell_command"), Shell);
-        assert_eq!(kind(ToolSource::Gemini, "read_many_files"), Read);
-        assert_eq!(kind(ToolSource::Gemini, "list_directory"), Search);
-        assert_eq!(kind(ToolSource::Gemini, "replace"), Edit);
-        assert_eq!(kind(ToolSource::Gemini, "google_web_search"), Web);
-        assert_eq!(kind(ToolSource::Gemini, "write_todos"), Todo);
-        assert_eq!(
-            normalize_tool(ToolSource::Gemini, "github/search_issues", None),
-            NormalizedTool::mcp("github")
-        );
-
-        assert_eq!(kind(ToolSource::OpenCode, "bash"), Shell);
-        assert_eq!(kind(ToolSource::OpenCode, "ast_grep_search"), Search);
-        assert_eq!(kind(ToolSource::OpenCode, "patch"), Edit);
-        assert_eq!(kind(ToolSource::OpenCode, "background_output"), Agent);
-        assert_eq!(kind(ToolSource::OpenCode, "question"), Ask);
-        assert_eq!(kind(ToolSource::OpenCode, "todowrite"), Todo);
-        assert_eq!(kind(ToolSource::OpenCode, "invalid"), Other);
-        assert_eq!(
-            normalize_tool(ToolSource::OpenCode, "context7_resolve-library-id", None),
-            NormalizedTool::mcp("context7")
-        );
-
-        assert_eq!(kind(ToolSource::Pi, "bashExecution"), Shell);
-        assert_eq!(kind(ToolSource::Pi, "ls"), Search);
-        assert_eq!(kind(ToolSource::Pi, "fetch"), Web);
-        assert_eq!(kind(ToolSource::Pi, "custom"), Other);
-
-        assert_eq!(kind(ToolSource::Generic, "terminal"), Shell);
-        assert_eq!(kind(ToolSource::Generic, "read_file"), Read);
-        assert_eq!(kind(ToolSource::Generic, "search_files"), Search);
-        assert_eq!(kind(ToolSource::Generic, "web_search"), Web);
-        assert_eq!(kind(ToolSource::Generic, "patch"), Edit);
-        assert_eq!(kind(ToolSource::Generic, "write_file"), Write);
-        assert_eq!(kind(ToolSource::Generic, "vision_analyze"), Other);
-    }
 
     #[test]
     fn split_mcp_name_requires_server_and_tool() {

@@ -19,7 +19,6 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::model::{ContentRef, ImageRef, ImageSource};
-use super::providers::{hermes, opencode};
 use super::{canonicalize_existing_path, provider_roots};
 
 /// 单次读取的全文上限
@@ -77,24 +76,11 @@ impl ValidatedSource {
 
 /// 校验 `sourcePath` 归属，见模块文档。
 pub fn validate_source(provider_id: &str, source_path: &str) -> Result<ValidatedSource, String> {
-    let location = match provider_id {
-        "opencode" if source_path.starts_with("sqlite:") => validate_sqlite_source(
-            source_path,
-            opencode::parse_sqlite_source(source_path),
-            &crate::opencode_config::get_opencode_db_path(),
-        )?,
-        "hermes" if source_path.starts_with("sqlite:") => validate_sqlite_source(
-            source_path,
-            hermes::parse_sqlite_source(source_path),
-            &crate::hermes_config::get_hermes_dir().join("state.db"),
-        )?,
-        _ => {
+
             let roots = provider_roots(provider_id)?;
             let source = codex_source_or_sibling(provider_id, Path::new(source_path));
             let (root, path) = resolve_under_roots(provider_id, &source, &roots)?;
-            SourceLocation::Path { path, root }
-        }
-    };
+let location=SourceLocation::Path {path,root};
     Ok(ValidatedSource {
         provider_id: provider_id.to_string(),
         raw: source_path.to_string(),
@@ -151,19 +137,7 @@ pub(super) fn resolve_under_roots(
     ))
 }
 
-fn validate_sqlite_source(
-    raw: &str,
-    parsed: Option<(PathBuf, String)>,
-    expected_db: &Path,
-) -> Result<SourceLocation, String> {
-    let (db, session_id) = parsed.ok_or_else(|| format!("Invalid SQLite session source: {raw}"))?;
-    let db = canonicalize_existing_path(&db, "session database")?;
-    let expected = canonicalize_existing_path(expected_db, "session database")?;
-    if db != expected {
-        return Err("Session database is not the provider's own database".to_string());
-    }
-    Ok(SourceLocation::Sqlite { db, session_id })
-}
+
 
 // ── ContentRef ──────────────────────────────────────────────────────
 
@@ -232,24 +206,10 @@ pub fn resolve_content_ref(
             };
             let file = safe_join(root, rel_path)?;
             let bytes = read_limited(&file, MAX_TEXT_BYTES, TOO_LARGE_TEXT)?;
-            let value: Value = if source.provider_id == "gemini" {
-                // 指针按解析器还原后的 `/messages/<i>` 编号，JSONL 也要同样回放
-                std::str::from_utf8(&bytes)
-                    .ok()
-                    .and_then(super::providers::gemini::parse_session_document)
-                    .ok_or_else(|| STALE.to_string())?
-            } else {
+            let value: Value = {
                 serde_json::from_slice(&bytes).map_err(|_| STALE.to_string())?
             };
             // Gemini 多条思考合并成一个块：按解析器同一口径格式化，而不是返回 JSON
-            if source.provider_id == "gemini" && pointer.ends_with("/thoughts") {
-                if let Some(thoughts) = value
-                    .pointer(pointer)
-                    .and_then(super::providers::gemini::format_thoughts)
-                {
-                    return Ok(thoughts.text);
-                }
-            }
             extract_text(&value, pointer)
         }
         ContentRef::Sidecar { rel_path } => {
@@ -419,12 +379,7 @@ fn pretty_json(value: &Value) -> Result<String, String> {
 /// 各 provider 允许回取的 (表, 列)；id 与 session_id 用参数绑定，确保只能读本会话的行
 fn sqlite_allowed(provider_id: &str, table: &str, column: &str) -> bool {
     let (tables, columns): (&[&str], &[&str]) = match provider_id {
-        "opencode" => (
-            &["part", "message", "session_message"],
-            &["data", "content"],
-        ),
         // Hermes：正文、推理全文、tool_calls JSON（参数按 pointer 取）
-        "hermes" => (&["messages"], &["content", "reasoning", "tool_calls"]),
         _ => (&[], &[]),
     };
     tables.contains(&table) && columns.contains(&column)
@@ -442,19 +397,6 @@ fn read_sqlite_cell(
         return Err("不支持的内容引用".to_string());
     }
     #[cfg(windows)]
-    if provider_id == "hermes" && crate::session_manager::hermes_wsl::is_wsl(db) {
-        let value = crate::session_manager::hermes_wsl::read(
-            db,
-            serde_json::json!({
-                "operation":"cell", "session_id":session_id, "id":id,
-                "column":column, "max_bytes":MAX_TEXT_BYTES,
-            }),
-        )?;
-        return value
-            .as_str()
-            .map(str::to_string)
-            .ok_or_else(|| NOT_TEXT.to_string());
-    }
     let conn = Connection::open_with_flags(
         db,
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
@@ -631,16 +573,10 @@ fn project_dir_for(source: &ValidatedSource) -> Option<PathBuf> {
         return Some(dir.clone());
     }
 
-    use super::providers::{claude, codex, gemini, grokbuild, hermes, openclaw, opencode, pi};
+    use super::providers::{claude, codex};
     let sessions = match source.provider_id.as_str() {
         "codex" => codex::scan_sessions(),
         "claude" => claude::scan_sessions(),
-        "opencode" => opencode::scan_sessions(),
-        "openclaw" => openclaw::scan_sessions(),
-        "gemini" => gemini::scan_sessions(),
-        "grokbuild" => grokbuild::scan_sessions(),
-        "hermes" => hermes::scan_sessions(),
-        "pi" => pi::scan_sessions(),
         "dsh" => super::providers::dsh::scan_sessions(),
         "workbuddy" => super::providers::workbuddy::scan_sessions(),
         _ => return None,
@@ -868,220 +804,9 @@ mod tests {
         );
     }
 
-    /// Grok Build：sourcePath 是 summary.json，Jsonl 引用读同目录的 chat_history.jsonl
-    #[test]
-    fn grokbuild_jsonl_refs_read_chat_history_next_to_summary() {
-        use super::super::model::SessionBlock;
-        use super::super::providers::grokbuild;
-        use serde_json::json;
 
-        let root = tempdir().unwrap();
-        let dir = root.path().join("s1");
-        std::fs::create_dir(&dir).unwrap();
-        let summary = dir.join("summary.json");
-        std::fs::write(&summary, "{}").unwrap();
-        let output = (0..40).map(|i| format!("line {i}\n")).collect::<String>();
-        let lines = [
-            json!({ "type": "user", "content": "run it" }),
-            json!({ "type": "assistant", "content": "", "tool_calls": [{ "id": "c1", "function": { "name": "bash", "arguments": "{\"command\":\"ls\"}" } }] }),
-            json!({ "type": "tool", "tool_call_id": "c1", "content": output }),
-        ];
-        std::fs::write(
-            dir.join(GROK_CHAT_HISTORY),
-            lines.map(|l| format!("{l}\n")).concat(),
-        )
-        .unwrap();
 
-        let messages = grokbuild::load_messages(&summary).unwrap();
-        let full = messages
-            .iter()
-            .flat_map(|m| &m.blocks)
-            .find_map(|b| match b {
-                SessionBlock::ToolResult { full, .. } => full.clone(),
-                _ => None,
-            })
-            .expect("长输出应带引用");
-        let mut source = file_source(root.path(), &summary);
-        source.provider_id = "grokbuild".into();
-        assert_eq!(resolve_content_ref(&source, &full).unwrap(), output);
 
-        // 源不是 summary.json 时不改读别的文件
-        let mut other = file_source(root.path(), &dir.join(GROK_CHAT_HISTORY));
-        other.provider_id = "grokbuild".into();
-        assert_eq!(resolve_content_ref(&other, &full).unwrap_err(), OUTSIDE);
-
-        // chat_history.jsonl 是指向会话根外的符号链接时拒绝
-        #[cfg(unix)]
-        {
-            let outside = tempdir().unwrap();
-            let target = outside.path().join(GROK_CHAT_HISTORY);
-            std::fs::rename(dir.join(GROK_CHAT_HISTORY), &target).unwrap();
-            std::os::unix::fs::symlink(&target, dir.join(GROK_CHAT_HISTORY)).unwrap();
-            assert_eq!(resolve_content_ref(&source, &full).unwrap_err(), OUTSIDE);
-        }
-    }
-
-    /// Hermes：推理全文与 tool_calls 参数按白名单列回取，仍限定本会话的行
-    #[test]
-    fn hermes_sqlite_refs_cover_reasoning_and_tool_calls() {
-        if crate::config::sqlite_unsupported_in_temp_dir() {
-            return;
-        }
-        use super::super::model::SessionBlock;
-        use super::super::providers::hermes;
-
-        let dir = tempdir().unwrap();
-        let db = dir.path().join("state.db");
-        let conn = Connection::open(&db).unwrap();
-        conn.execute_batch(
-            "CREATE TABLE messages (
-                 id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL,
-                 role TEXT NOT NULL, content TEXT, tool_call_id TEXT, tool_calls TEXT,
-                 tool_name TEXT, timestamp REAL NOT NULL, reasoning TEXT);",
-        )
-        .unwrap();
-        let reasoning = "r".repeat(1000);
-        let command = "c".repeat(1000);
-        let calls = serde_json::json!([
-            { "id": "c1", "function": { "name": "terminal", "arguments": serde_json::json!({ "command": command }).to_string() } },
-            { "id": "c2", "name": "terminal", "arguments": serde_json::json!({ "command": command }).to_string() },
-        ]);
-        conn.execute(
-            "INSERT INTO messages (session_id, role, content, tool_calls, timestamp, reasoning)
-             VALUES ('s1', 'assistant', 'ok', ?1, 1.0, ?2)",
-            rusqlite::params![calls.to_string(), reasoning],
-        )
-        .unwrap();
-        drop(conn);
-
-        let messages =
-            hermes::load_messages_sqlite(&format!("sqlite:{}#s1", db.display())).unwrap();
-        let source = ValidatedSource {
-            provider_id: "hermes".into(),
-            raw: String::new(),
-            location: SourceLocation::Sqlite {
-                db: db.canonicalize().unwrap(),
-                session_id: "s1".into(),
-            },
-        };
-        let mut seen = Vec::new();
-        for block in messages.iter().flat_map(|m| &m.blocks) {
-            let full = match block {
-                SessionBlock::Thinking { full: Some(f), .. } => f,
-                SessionBlock::ToolCall {
-                    input_full: Some(f),
-                    ..
-                } => f,
-                _ => continue,
-            };
-            seen.push(resolve_content_ref(&source, full).unwrap());
-        }
-        let args = serde_json::json!({ "command": command }).to_string();
-        assert_eq!(seen, vec![reasoning, args.clone(), args]);
-
-        // 别的会话读不到这一行；白名单外的列被拒
-        let other = ValidatedSource {
-            location: SourceLocation::Sqlite {
-                db: db.canonicalize().unwrap(),
-                session_id: "s2".into(),
-            },
-            ..source.clone()
-        };
-        let cell = |column: &str| ContentRef::Sqlite {
-            table: "messages".into(),
-            id: "1".into(),
-            column: column.into(),
-            pointer: String::new(),
-        };
-        assert_eq!(
-            resolve_content_ref(&other, &cell("reasoning")).unwrap_err(),
-            STALE
-        );
-        assert!(resolve_content_ref(&source, &cell("role")).is_err());
-    }
-
-    /// Gemini：多条思考合并成一个块，全文按同一口径格式化（不是 JSON）
-    #[test]
-    fn gemini_merged_thoughts_resolve_to_formatted_text() {
-        use super::super::model::SessionBlock;
-        use super::super::providers::gemini;
-        use serde_json::json;
-
-        let root = tempdir().unwrap();
-        let chats = root.path().join("hash").join("chats");
-        std::fs::create_dir_all(&chats).unwrap();
-        let path = chats.join("session-1.json");
-        let long = "d".repeat(500);
-        let session = json!({
-            "sessionId": "s1",
-            "messages": [
-                { "id": "1", "type": "user", "content": "hi" },
-                { "id": "2", "type": "gemini", "content": "done", "thoughts": [
-                    { "subject": "Plan", "description": long, "timestamp": "x" },
-                    { "subject": "Check", "description": "ok" }
-                ] }
-            ]
-        });
-        std::fs::write(&path, session.to_string()).unwrap();
-
-        let messages = gemini::load_messages(&path).unwrap();
-        let (preview, full) = messages
-            .iter()
-            .flat_map(|m| &m.blocks)
-            .find_map(|b| match b {
-                SessionBlock::Thinking {
-                    text,
-                    full: Some(full),
-                    ..
-                } => Some((text.clone(), full.clone())),
-                _ => None,
-            })
-            .expect("长思考应带引用");
-        let mut source = file_source(root.path(), &path);
-        source.provider_id = "gemini".into();
-        let text = resolve_content_ref(&source, &full).unwrap();
-        assert_eq!(text, format!("**Plan**\n\n{long}\n\n**Check**\n\nok"));
-        assert!(text.starts_with(&preview));
-    }
-
-    /// Gemini JSONL：`/messages/<i>` 指针按回放后的消息编号解析
-    #[test]
-    fn gemini_jsonl_tool_output_resolves_by_replayed_index() {
-        use super::super::model::SessionBlock;
-        use super::super::providers::gemini;
-        use serde_json::json;
-
-        let root = tempdir().unwrap();
-        let chats = root.path().join("hash").join("chats");
-        std::fs::create_dir_all(&chats).unwrap();
-        let path = chats.join("session-1.jsonl");
-        let long: String = (1..=20).map(|i| format!("line {i}\n")).collect();
-        let lines = [
-            json!({ "sessionId": "s1", "projectHash": "h" }),
-            json!({ "id": "1", "type": "user", "content": [{ "text": "hi" }] }),
-            json!({ "id": "2", "type": "gemini", "content": "", "toolCalls": [
-                { "id": "c1", "name": "run_shell_command", "args": { "command": "ls" },
-                  "status": "success", "resultDisplay": long }
-            ] }),
-        ];
-        let data: String = lines.iter().map(|l| format!("{l}\n")).collect();
-        std::fs::write(&path, data).unwrap();
-
-        let messages = gemini::load_messages(&path).unwrap();
-        let full = messages
-            .iter()
-            .flat_map(|m| &m.blocks)
-            .find_map(|b| match b {
-                SessionBlock::ToolResult {
-                    full: Some(full), ..
-                } => Some(full.clone()),
-                _ => None,
-            })
-            .expect("长输出应带引用");
-        let mut source = file_source(root.path(), &path);
-        source.provider_id = "gemini".into();
-        assert_eq!(resolve_content_ref(&source, &full).unwrap(), long);
-    }
 
     #[test]
     fn jsonl_ref_reads_line_and_pointer() {

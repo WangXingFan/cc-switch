@@ -172,22 +172,7 @@ impl StreamCheckService {
             ));
         }
 
-        match app_type {
-            // 累加模式应用的 settings_config 结构与 Claude/Codex/Gemini 不同，
-            // 不走 adapter，直接按各自约定提取 base_url。
-            AppType::OpenCode => {
-                let npm = Self::extract_opencode_npm(provider);
-                Self::resolve_opencode_base_url(provider, npm.as_deref())
-            }
-            AppType::OpenClaw => Self::extract_openclaw_base_url(provider),
-            AppType::Hermes => Self::extract_hermes_base_url(provider),
-            AppType::Pi | AppType::Dsh | AppType::WorkBuddy => {
-                crate::pi_config::provider_base_url(&provider.settings_config)
-            }
-            AppType::ClaudeDesktop => ClaudeAdapter::new()
-                .extract_base_url(provider)
-                .map_err(|e| AppError::Message(format!("Failed to extract base_url: {e}"))),
-            _ => get_adapter(app_type)
+get_adapter(app_type)
                 .ok_or_else(|| {
                     AppError::InvalidInput(format!(
                         "{} does not support proxy adapters",
@@ -195,8 +180,7 @@ impl StreamCheckService {
                     ))
                 })?
                 .extract_base_url(provider)
-                .map_err(|e| AppError::Message(format!("Failed to extract base_url: {e}"))),
-        }
+ .map_err(|e| AppError::Message(format!("Failed to extract base_url: {e}")))
     }
 
     /// 轻量可达性探测：GET `base_url`，收到任意 HTTP 响应即可达。
@@ -462,53 +446,9 @@ mod tests {
         assert_eq!(r.status, HealthStatus::Degraded);
     }
 
-    #[test]
-    fn test_resolve_opencode_base_url_explicit_wins() {
-        let p = make_provider(serde_json::json!({
-            "npm": "@ai-sdk/openai",
-            "options": { "baseURL": "https://proxy.local/v1", "apiKey": "k" },
-            "models": {},
-        }));
-        let resolved =
-            StreamCheckService::resolve_opencode_base_url(&p, Some("@ai-sdk/openai")).unwrap();
-        assert_eq!(resolved, "https://proxy.local/v1");
-    }
 
-    #[test]
-    fn test_resolve_opencode_base_url_falls_back_for_known_npm() {
-        let p = make_provider(serde_json::json!({
-            "npm": "@ai-sdk/anthropic",
-            "options": { "apiKey": "k" },
-            "models": {},
-        }));
-        let resolved =
-            StreamCheckService::resolve_opencode_base_url(&p, Some("@ai-sdk/anthropic")).unwrap();
-        assert_eq!(resolved, "https://api.anthropic.com");
-    }
 
-    #[test]
-    fn test_resolve_opencode_base_url_errors_for_openai_compatible_without_url() {
-        let p = make_provider(serde_json::json!({
-            "npm": "@ai-sdk/openai-compatible",
-            "options": { "apiKey": "k" },
-            "models": {},
-        }));
-        let result =
-            StreamCheckService::resolve_opencode_base_url(&p, Some("@ai-sdk/openai-compatible"));
-        assert!(result.is_err());
-    }
 
-    #[test]
-    fn test_extract_openclaw_base_url_missing_errors() {
-        let p = make_provider(serde_json::json!({ "apiKey": "k", "api": "openai-completions" }));
-        assert!(StreamCheckService::extract_openclaw_base_url(&p).is_err());
-
-        let p2 = make_provider(serde_json::json!({ "baseUrl": "https://api.deepseek.com/v1" }));
-        assert_eq!(
-            StreamCheckService::extract_openclaw_base_url(&p2).unwrap(),
-            "https://api.deepseek.com/v1"
-        );
-    }
 
     #[test]
     fn test_resolve_base_url_uses_explicit_url_or_errors_when_missing() {

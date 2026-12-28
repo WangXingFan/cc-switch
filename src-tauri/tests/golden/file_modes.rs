@@ -123,8 +123,6 @@ fn switch_everything(state: &cc_switch_lib::AppState) -> (String, String) {
     for app in [
         AppType::Claude,
         AppType::Codex,
-        AppType::Gemini,
-        AppType::GrokBuild,
     ] {
         ProviderService::switch(state, app, "relay").expect("switch to relay");
     }

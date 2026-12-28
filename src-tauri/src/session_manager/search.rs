@@ -1287,8 +1287,6 @@ mod tests {
             return;
         }
         for (provider, table) in [
-            ("opencode", "part"),
-            ("hermes", "messages"),
             ("mcode", "local_runtime_messages"),
         ] {
             let dir = tempfile::tempdir().unwrap();
