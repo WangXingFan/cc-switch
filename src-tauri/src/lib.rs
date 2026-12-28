@@ -1472,6 +1472,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_providers,
+            commands::get_provider_groups,
+            commands::save_provider_groups,
             commands::get_current_provider,
             commands::add_provider,
             commands::update_provider,

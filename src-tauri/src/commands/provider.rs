@@ -20,6 +20,38 @@ const TEMPLATE_TYPE_BALANCE: &str = "balance";
 const TEMPLATE_TYPE_OFFICIAL_SUBSCRIPTION: &str = "official_subscription";
 const COPILOT_UNIT_PREMIUM: &str = "requests";
 
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderGroup {
+    name: String,
+    provider_ids: Vec<String>,
+}
+
+// Groups are list preferences. Never resave a provider or its live credentials
+// when moving a card, renaming a group or removing one.
+#[tauri::command]
+pub fn get_provider_groups(
+    state: State<'_, AppState>,
+    app: AppType,
+) -> Result<Vec<ProviderGroup>, String> {
+    let key = format!("provider_groups_{}", app.as_str());
+    match state.db.get_setting(&key).map_err(|e| e.to_string())? {
+        Some(raw) => serde_json::from_str(&raw).map_err(|e| e.to_string()),
+        None => Ok(Vec::new()),
+    }
+}
+
+#[tauri::command]
+pub fn save_provider_groups(
+    state: State<'_, AppState>,
+    app: AppType,
+    groups: Vec<ProviderGroup>,
+) -> Result<(), String> {
+    let key = format!("provider_groups_{}", app.as_str());
+    let data = serde_json::to_string(&groups).map_err(|e| e.to_string())?;
+    state.db.set_setting(&key, &data).map_err(|e| e.to_string())
+}
+
 /// 获取所有供应商
 #[tauri::command]
 pub async fn get_providers(

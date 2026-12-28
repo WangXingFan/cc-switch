@@ -97,6 +97,20 @@
     "windowClose": "关闭窗口"
   },
   "provider": {
+    "groups": {
+      "title": "供应商分组",
+      "all": "全部",
+      "ungrouped": "未分组",
+      "create": "新建分组",
+      "edit": "编辑分组",
+      "name": "分组名称",
+      "hint": "勾选要加入的供应商。已在其他组的供应商会移入本组。",
+      "move": "为 {{name}} 选择分组",
+      "empty": "该分组暂无供应商。",
+      "duplicate": "此名称已被使用，请换一个名称。",
+      "remove": "删除分组",
+      "confirm": "删除「{{name}}」后，组内供应商将回到“未分组”，配置不会被删除。"
+    },
     "connectivityCheck": "检测连通",
     "tabProvider": "供应商",
     "tabUniversal": "统一供应商",

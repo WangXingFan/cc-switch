@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
   GripVertical,
@@ -50,6 +50,7 @@ interface DragHandleProps {
 
 interface ProviderCardProps {
   provider: Provider;
+  groupMenu?: ReactNode;
   isCurrent: boolean;
   appId: AppId;
   isInConfig?: boolean; // OpenCode: 是否已添加到 opencode.json
@@ -168,6 +169,7 @@ const extractApiUrl = (provider: Provider, fallbackText: string) => {
 
 export function ProviderCard({
   provider,
+  groupMenu,
   isCurrent,
   appId,
   isInConfig = true,
@@ -462,6 +464,8 @@ export function ProviderCard({
                   })}
                 />
               )}
+
+              {groupMenu}
 
               {isOmo && (
                 <span className="inline-flex items-center rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">

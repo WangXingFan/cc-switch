@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Search, X } from "lucide-react";
@@ -32,6 +33,7 @@ import {
 } from "@/hooks/useHermes";
 import { useStreamCheck } from "@/hooks/useStreamCheck";
 import { ProviderCard } from "@/components/providers/ProviderCard";
+import { useProviderGroups } from "@/components/providers/ProviderGroups";
 import { ProviderEmptyState } from "@/components/providers/ProviderEmptyState";
 import {
   useAutoFailoverEnabled,
@@ -99,6 +101,7 @@ export function ProviderList({
     providers,
     appId,
   );
+  const { visible, toolbar, menuFor } = useProviderGroups(appId, sortedProviders);
 
   const { data: nativeLiveIds } = useQuery({
     queryKey: ["nativeAppLiveIds", appId],
@@ -315,14 +318,14 @@ export function ProviderList({
 
   const filteredProviders = useMemo(() => {
     const keyword = searchTerm.trim().toLowerCase();
-    if (!keyword) return sortedProviders;
-    return sortedProviders.filter((provider) => {
+    if (!keyword) return visible;
+    return visible.filter((provider) => {
       const fields = [provider.name, provider.notes, provider.websiteUrl];
       return fields.some((field) =>
         field?.toString().toLowerCase().includes(keyword),
       );
     });
-  }, [searchTerm, sortedProviders]);
+  }, [searchTerm, visible]);
 
   const claudeDesktopStatusMessages = useMemo(() => {
     if (appId !== "claude-desktop" || !claudeDesktopStatus) return [];
@@ -421,6 +424,7 @@ export function ProviderList({
   if (sortedProviders.length === 0) {
     return (
       <div className="mt-4 space-y-4">
+        {toolbar}
         {piStateErrorNotice}
         <ProviderEmptyState
           appId={appId}
@@ -464,6 +468,7 @@ export function ProviderList({
               <SortableProviderCard
                 key={provider.id}
                 provider={provider}
+                groupMenu={menuFor(provider)}
                 isCurrent={isCurrent}
                 appId={appId}
                 isInConfig={
@@ -530,6 +535,7 @@ export function ProviderList({
 
   return (
     <div className="mt-4 space-y-4">
+      {toolbar}
       {piStateErrorNotice}
       {claudeDesktopStatusMessages.length > 0 && (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
@@ -612,7 +618,7 @@ export function ProviderList({
 
       {filteredProviders.length === 0 ? (
         <div className="px-6 py-8 text-sm text-center border border-dashed rounded-lg border-border text-muted-foreground">
-          {t("provider.noSearchResults", {
+          {!visible.length ? t("provider.groups.empty") : t("provider.noSearchResults", {
             defaultValue: "No providers match your search.",
           })}
         </div>
@@ -625,6 +631,7 @@ export function ProviderList({
 
 interface SortableProviderCardProps {
   provider: Provider;
+  groupMenu: ReactNode;
   isCurrent: boolean;
   appId: AppId;
   isInConfig: boolean;
@@ -658,6 +665,7 @@ interface SortableProviderCardProps {
 
 function SortableProviderCard({
   provider,
+  groupMenu,
   isCurrent,
   appId,
   isInConfig,
@@ -705,6 +713,7 @@ function SortableProviderCard({
     <div ref={setNodeRef} style={style}>
       <ProviderCard
         provider={provider}
+        groupMenu={groupMenu}
         isCurrent={isCurrent}
         appId={appId}
         isInConfig={isInConfig}

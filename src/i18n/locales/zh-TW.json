@@ -97,6 +97,20 @@
     "windowClose": "關閉視窗"
   },
   "provider": {
+    "groups": {
+      "title": "供應商分組",
+      "all": "全部",
+      "ungrouped": "未分組",
+      "create": "新增分組",
+      "edit": "編輯分組",
+      "name": "分組名稱",
+      "hint": "勾選要加入的供應商。已在其他組的供應商會移入本組。",
+      "move": "為 {{name}} 選擇分組",
+      "empty": "此分組目前沒有供應商。",
+      "duplicate": "此名稱已被使用，請換一個名稱。",
+      "remove": "刪除分組",
+      "confirm": "刪除「{{name}}」後，組內供應商將回到「未分組」，設定不會被刪除。"
+    },
     "connectivityCheck": "檢測連通",
     "tabProvider": "供應商",
     "tabUniversal": "通用供應商",

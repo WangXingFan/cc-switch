@@ -97,6 +97,20 @@
     "windowClose": "Close window"
   },
   "provider": {
+    "groups": {
+      "title": "Provider groups",
+      "all": "All",
+      "ungrouped": "Ungrouped",
+      "create": "New group",
+      "edit": "Edit group",
+      "name": "Group name",
+      "hint": "Select providers to add. Providers in other groups will move to this one.",
+      "move": "Choose a group for {{name}}",
+      "empty": "No providers in this group.",
+      "duplicate": "This name is already in use.",
+      "remove": "Delete group",
+      "confirm": "Deleting “{{name}}” moves its providers to Ungrouped and keeps their settings."
+    },
     "connectivityCheck": "Connectivity check",
     "tabProvider": "Provider",
     "tabUniversal": "Universal",

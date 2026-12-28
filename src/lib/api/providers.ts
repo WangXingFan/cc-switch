@@ -12,6 +12,11 @@ export interface ProviderSortUpdate {
   sortIndex: number;
 }
 
+export interface ProviderGroup {
+  name: string;
+  providerIds: string[];
+}
+
 export interface ProviderSwitchEvent {
   appType: AppId;
   providerId: string;
@@ -65,6 +70,12 @@ export interface ClaudeDesktopDefaultRoute {
 }
 
 export const providersApi = {
+  async getGroups(app: AppId): Promise<ProviderGroup[]> {
+    return invoke("get_provider_groups", { app });
+  },
+  async saveGroups(app: AppId, groups: ProviderGroup[]): Promise<void> {
+    return invoke("save_provider_groups", { app, groups });
+  },
   async getNativeAppLiveIds(app: AppId): Promise<string[]> {
     return invoke("get_native_app_live_ids", { app });
   },

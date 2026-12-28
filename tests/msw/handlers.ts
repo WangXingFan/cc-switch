@@ -48,6 +48,8 @@ export const handlers = [
     success(null),
   ),
   http.post(`${TAURI_ENDPOINT}/list_profiles`, () => success([])),
+  http.post(`${TAURI_ENDPOINT}/get_provider_groups`, () => success([])),
+  http.post(`${TAURI_ENDPOINT}/save_provider_groups`, () => success(null)),
   http.post(`${TAURI_ENDPOINT}/get_common_config_snippet`, () => success(null)),
   http.post(`${TAURI_ENDPOINT}/get_providers`, async ({ request }) => {
     const { app } = await withJson<{ app: AppId }>(request);

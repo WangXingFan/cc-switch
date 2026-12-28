@@ -15,7 +15,7 @@ try {
   }
   browser = await chromium.launch();
   const views = process.env.UPSTREAM_MAINTENANCE === "1"
-    ? ["heatmap", "webdav", "s3", "dsh", "workbuddy", "native-auth"]
+    ? ["heatmap", "webdav", "s3", "dsh", "workbuddy", "native-auth", "providers"]
     : ["plugins", "sessions", "mcp", "settings"];
   for (const view of views) {
     const page = await browser.newPage({ viewport: { width: 1280, height: ["webdav", "s3"].includes(view) ? 1500 : 900 }, locale: "zh-CN", reducedMotion: "reduce" });
@@ -39,6 +39,11 @@ try {
       ];
       const summary = { totalRequests: 120, totalCost: "4.82", totalInputTokens: 32000, totalOutputTokens: 18000, totalCacheCreationTokens: 6000, totalCacheReadTokens: 94000, successRate: 99.2, realTotalTokens: 150000, cacheHitRate: 0.712 };
       const callbacks = new Map();
+      let groups = view === "providers" ? [
+        { name: "日常", providerIds: ["a", "b"] },
+        { name: "备用", providerIds: ["c"] },
+      ] : [];
+      settings.enableLocalProxy = true;
       let callbackId = 0;
       window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
       window.__TAURI_INTERNALS__ = {
@@ -52,6 +57,15 @@ try {
           if (command === "dsh_account_status") return { signedIn: true, expired: false, profile: { name: "DeepSeek Preview" }, wallets: [{currency:"CNY",balance:"128.00"}], bonusWallets: [] };
           if (command === "workbuddy_accounts") return { status: {accounts:[{id:"preview",nickname:"WorkBuddy Preview",plan:"Pro",expired:false}],current_account_id:"preview"},live:{running:false,signedIn:true,imported:true} };
           if (command === "get_settings") return settings;
+          if (command === "get_provider_groups") return groups;
+          if (command === "save_provider_groups") { groups = args.groups; return null; }
+          if (command === "get_providers" && view === "providers") {
+            return Object.fromEntries(["a", "b", "c", "d"].map((id, index) => [
+              id, { id, name: ["Atlas", "云端", "North", "本地模型"][index], sortIndex: index,
+                settingsConfig: { env: { ANTHROPIC_BASE_URL: `https://${id}.example.com` } },
+                category: "custom", websiteUrl: `https://${id}.example.com` },
+            ]));
+          }
           if (command === "check_env_conflicts") return [];
           if (command === "save_settings") { Object.assign(settings, args.settings); return true; }
           if (command === "get_providers" || command === "get_global_proxy_config" || command === "get_proxy_takeover_status") return {};
@@ -97,6 +111,16 @@ try {
     }, { view });
     try {
     await page.goto("http://127.0.0.1:4173");
+    if (view === "providers") {
+      await page.getByText("日常", { exact: true }).first().click();
+      await page.getByRole("heading", { name: "Atlas" }).waitFor();
+      await page.getByRole("heading", { name: "North" }).waitFor({ state: "hidden" });
+      await page.getByRole("button", { name: "编辑分组" }).click();
+      await page.getByRole("checkbox", { name: "North" }).click();
+      await page.screenshot({ path: "ui-preview/group-editor.png", animations: "disabled" });
+      await page.getByRole("button", { name: "保存", exact: true }).click();
+      await page.getByRole("heading", { name: "North" }).waitFor();
+    }
     if (view === "dsh" || view === "workbuddy") {
       await page.getByRole("button", { name: "添加供应商", exact: true }).click();
       await page.getByLabel("供应商标识", { exact: true }).waitFor();
