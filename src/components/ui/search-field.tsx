@@ -68,7 +68,7 @@ export const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
             }
             onKeyDown?.(event);
           }}
-          spellCheck={false}
+          spellCheck={undefined}
           aria-busy={busy || undefined}
           className={cn("pe-8 ps-8", className)}
           {...props}

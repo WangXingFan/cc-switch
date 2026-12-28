@@ -438,12 +438,6 @@ requires_openai_auth = true
     })
 }
 
-
-
-
-
-
-
 /// Build settings for OpenClaw (camelCase live config).
 /// Format: { baseUrl, apiKey, api, models }
 fn build_additive_app_settings(request: &DeepLinkImportRequest) -> serde_json::Value {
@@ -470,8 +464,6 @@ fn build_additive_app_settings(request: &DeepLinkImportRequest) -> serde_json::V
 
     json!(config)
 }
-
-
 
 // =============================================================================
 // Config Merge Logic
@@ -667,10 +659,6 @@ fn merge_codex_config(
     Ok(())
 }
 
-
-
-
-
 /// Merge configuration for additive mode apps (OpenClaw, OpenCode)
 ///
 /// These apps use JSON config directly, so we only extract common fields
@@ -729,13 +717,6 @@ fn extract_codex_base_url(toml_value: &toml::Value) -> Option<String> {
 mod tests {
     use super::*;
 
-    
-
-
-
-
-
-
     #[test]
     fn build_codex_settings_uses_custom_key_and_preserves_display_name() {
         let request = DeepLinkImportRequest {
@@ -776,5 +757,4 @@ mod tests {
             Some("https://api.example.com/v1")
         );
     }
-
 }

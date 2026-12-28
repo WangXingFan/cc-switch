@@ -1,5 +1,5 @@
 export type { AppId } from "./types";
-export { piApi } from "./pi";
+
 export { providersApi, universalProvidersApi } from "./providers";
 export type {
   ProviderEditorInactiveField,
@@ -17,9 +17,9 @@ export { usageApi } from "./usage";
 export { subscriptionApi } from "./subscription";
 export { vscodeApi } from "./vscode";
 export { proxyApi } from "./proxy";
-export { openclawApi } from "./openclaw";
+
 export { sessionsApi } from "./sessions";
-export { workspaceApi } from "./workspace";
+
 export * as configApi from "./config";
 export * as authApi from "./auth";
 export * as copilotApi from "./copilot";

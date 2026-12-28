@@ -68,10 +68,6 @@ fn import_default_config_claude_persists_provider() {
     );
 }
 
-
-
-
-
 #[test]
 fn import_default_config_without_live_file_returns_error() {
     use support::create_test_state;
@@ -597,8 +593,6 @@ command = "echo"
     assert!(entry.apps.claude, "shared should enable Claude");
     assert!(entry.apps.codex, "shared should enable Codex");
 }
-
-
 
 #[test]
 fn enabling_claude_mcp_skips_when_claude_config_absent() {

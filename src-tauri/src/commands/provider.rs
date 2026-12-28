@@ -265,7 +265,6 @@ pub async fn switch_provider(
 }
 
 fn import_default_config_internal(state: &AppState, app_type: AppType) -> Result<bool, AppError> {
-
     let imported = ProviderService::import_default_config(state, app_type.clone())?;
 
     if imported {
@@ -307,10 +306,6 @@ pub fn import_default_config(state: State<'_, AppState>, app: String) -> Result<
     import_default_config_internal(&state, app_type).map_err(Into::into)
 }
 
-
-
-
-
 #[tauri::command]
 pub fn ensure_codex_official_provider(state: State<'_, AppState>) -> Result<bool, String> {
     state
@@ -318,9 +313,6 @@ pub fn ensure_codex_official_provider(state: State<'_, AppState>) -> Result<bool
         .ensure_official_seed_by_id(crate::database::CODEX_OFFICIAL_PROVIDER_ID, AppType::Codex)
         .map_err(|e| e.to_string())
 }
-
-
-
 
 #[allow(non_snake_case)]
 #[tauri::command]
@@ -817,8 +809,6 @@ pub fn sync_universal_provider(
 
     Ok(result)
 }
-
-
 
 // ============================================================================
 // OpenClaw 专属命令 → 已迁移至 commands/openclaw.rs

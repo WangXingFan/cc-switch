@@ -12,10 +12,5 @@ describe("getCacheWriteAvailability", () => {
     expect(getCacheWriteAvailability([])).toBe("ok");
   });
 
-  it("treats a zero cache write as unreported only for Gemini and Grok Build", () => {
-    expect(omitsCacheWrites("codex")).toBe(false);
-    expect(omitsCacheWrites("claude")).toBe(false);
-    expect(omitsCacheWrites("gemini")).toBe(true);
-    expect(omitsCacheWrites("grokbuild")).toBe(true);
-  });
+  
 });

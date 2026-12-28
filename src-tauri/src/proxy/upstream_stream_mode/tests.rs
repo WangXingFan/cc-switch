@@ -102,7 +102,6 @@ fn non_stream_rewrite_sets_flag_and_drops_stream_options() {
     assert_eq!(body["stream"], true);
 }
 
-
 fn sample_anthropic_message() -> Value {
     json!({
         "id": "msg_1",

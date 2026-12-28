@@ -120,10 +120,7 @@ fn seed_all_providers(state: &cc_switch_lib::AppState) {
 fn switch_everything(state: &cc_switch_lib::AppState) -> (String, String) {
     ProviderService::switch(state, AppType::Codex, "codex-official").expect("codex official");
     let after_official = inventory();
-    for app in [
-        AppType::Claude,
-        AppType::Codex,
-    ] {
+    for app in [AppType::Claude, AppType::Codex] {
         ProviderService::switch(state, app, "relay").expect("switch to relay");
     }
     (after_official, inventory())

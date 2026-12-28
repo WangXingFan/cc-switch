@@ -359,7 +359,6 @@ fn ends_with_version_segment(url: &str) -> bool {
 mod tests {
     use super::*;
 
-
     #[test]
     fn model_fetch_headers_allow_validated_header_only_auth_and_overrides() {
         let custom = BTreeMap::from([

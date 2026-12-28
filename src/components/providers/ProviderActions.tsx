@@ -26,10 +26,7 @@ import { cn } from "@/lib/utils";
 import type { AppId } from "@/lib/api";
 import { isAdditiveAppId } from "@/config/appConfig";
 
-interface OpenClawDefaultModelOption {
-  id: string;
-  name?: string;
-}
+
 
 interface ProviderActionsProps {
   appId?: AppId;
@@ -37,7 +34,7 @@ interface ProviderActionsProps {
   isInConfig?: boolean;
   isTesting?: boolean;
   isProxyTakeover?: boolean;
-  isOmo?: boolean;
+  false?: boolean;
   onSwitch: () => void;
   onEdit: () => void;
   onDuplicate?: () => void;
@@ -79,7 +76,7 @@ export function ProviderActions({
   isInConfig = false,
   isTesting,
   isProxyTakeover = false,
-  isOmo = false,
+   = false,
   onSwitch,
   onEdit,
   onDuplicate,
@@ -87,7 +84,7 @@ export function ProviderActions({
   onConfigureUsage,
   onDelete,
   onRemoveFromConfig,
-  onDisableOmo,
+  
   onOpenTerminal,
   isAutoFailoverEnabled = false,
   isInFailoverQueue = false,
@@ -107,22 +104,16 @@ export function ProviderActions({
   // Additive provider membership: providers can coexist in the native config.
   const isAdditiveMode =
     Boolean(appId && isAdditiveAppId(appId)) &&
-    !(appId === "opencode" && isOmo);
+    !(false);
 
   // 故障转移模式下的按钮逻辑（累加模式和 OMO 应用不支持故障转移）
   const isFailoverMode =
-    !isAdditiveMode && !isOmo && isAutoFailoverEnabled && onToggleFailover;
+    !isAdditiveMode && isAutoFailoverEnabled && onToggleFailover;
   const isMembershipMode = isAdditiveMode;
-  const piStateChangeHint = t("pi.current.stateUnavailableHint");
+  
 
   const handleMainButtonClick = () => {
-    if (isOmo) {
-      if (isCurrent) {
-        onDisableOmo?.();
-      } else {
-        onSwitch();
-      }
-    } else if (isMembershipMode) {
+    if (isMembershipMode) {
       // 累加模式：切换配置状态（添加/移除）
       if (isInConfig) {
         if (onRemoveFromConfig) {
@@ -141,25 +132,7 @@ export function ProviderActions({
   };
 
   const getMainButtonState = (): MainButtonState => {
-    if (isOmo) {
-      if (isCurrent) {
-        return {
-          disabled: false,
-          variant: "secondary" as const,
-          className:
-            "bg-gray-200 text-muted-foreground hover:bg-gray-200 hover:text-muted-foreground dark:bg-gray-700 dark:hover:bg-gray-700",
-          icon: <Check className="h-4 w-4" />,
-          text: t("provider.inUse"),
-        };
-      }
-      return {
-        disabled: false,
-        variant: "default" as const,
-        className: "",
-        icon: <Play className="h-4 w-4" />,
-        text: t("provider.enable"),
-      };
-    }
+    
 
     // 累加模式（OpenCode 非 OMO / OpenClaw）
     if (isMembershipMode) {
@@ -198,9 +171,7 @@ export function ProviderActions({
           "bg-emerald-500 hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-700",
         icon: <Plus className="h-4 w-4" />,
         text:
-          appId === "pi"
-            ? t("provider.enable", { defaultValue: "启用" })
-            : t("provider.addToConfig", { defaultValue: "添加" }),
+          t("provider.addToConfig", { defaultValue: "添加" }),
       };
     }
 
@@ -261,35 +232,27 @@ export function ProviderActions({
   const buttonState = getMainButtonState();
   const canDelete =
     !isReadOnly &&
-    (appId === "pi"
-      ? !isStateChangeProtected
-      : isOmo || isAdditiveMode
+    (isAdditiveMode
         ? true
         : !isCurrent);
   const readOnlyHint = t("provider.managedByHermesHint", {
     defaultValue: "由 Hermes 管理，请在 Hermes Web UI 中编辑",
   });
   const deleteHint =
-    appId === "pi" && isStateChangeProtected
-      ? piStateChangeHint
-      : isReadOnly
+    isReadOnly
         ? readOnlyHint
         : t("common.delete");
 
   return (
     <div className="flex items-center gap-1.5">
-      {(appId === "openclaw" || appId === "hermes") &&
+      {(false) &&
         isInConfig &&
         onSetAsDefault &&
         (() => {
           const activeLabel =
-            appId === "hermes"
-              ? t("provider.inUse", { defaultValue: "已在用" })
-              : t("provider.isDefault", { defaultValue: "当前默认" });
+            t("provider.isDefault", { defaultValue: "当前默认" });
           const inactiveLabel =
-            appId === "hermes"
-              ? t("provider.enable", { defaultValue: "启用" })
-              : t("provider.setAsDefault", { defaultValue: "设为默认" });
+            t("provider.setAsDefault", { defaultValue: "设为默认" });
           const defaultButtonClassName = cn(
             "w-fit px-2.5",
             isDefaultModel
@@ -297,53 +260,7 @@ export function ProviderActions({
               : "bg-blue-500 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700",
           );
 
-          if (
-            appId === "openclaw" &&
-            !isDefaultModel &&
-            defaultModelOptions.length > 1
-          ) {
-            return (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    size="sm"
-                    variant="default"
-                    className={defaultButtonClassName}
-                  >
-                    <Zap className="h-4 w-4" />
-                    {inactiveLabel}
-                    <ChevronDown className="h-3.5 w-3.5 opacity-70" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="max-h-72 min-w-64 overflow-y-auto"
-                >
-                  <DropdownMenuLabel>
-                    {t("openclaw.selectDefaultModel", {
-                      defaultValue: "选择默认模型",
-                    })}
-                  </DropdownMenuLabel>
-                  {defaultModelOptions.map((model) => (
-                    <DropdownMenuItem
-                      key={model.id}
-                      onSelect={() => onSetAsDefault(model.id)}
-                      className="flex min-w-0 flex-col items-start gap-0.5"
-                    >
-                      <span className="max-w-72 truncate">
-                        {model.name?.trim() || model.id}
-                      </span>
-                      {model.name?.trim() && model.name.trim() !== model.id && (
-                        <span className="max-w-72 truncate font-mono text-xs text-muted-foreground">
-                          {model.id}
-                        </span>
-                      )}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            );
-          }
+          
 
           return (
             <Button

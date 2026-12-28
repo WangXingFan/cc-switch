@@ -1,13 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { claudeDesktopProviderPresets } from "@/config/claudeDesktopProviderPresets";
+
 import { providerPresets } from "@/config/claudeProviderPresets";
 import { codexProviderPresets } from "@/config/codexProviderPresets";
-import { hermesProviderPresets } from "@/config/hermesProviderPresets";
-import {
-  openclawProviderPresets,
-  rebaseOpenClawSuggestedDefaults,
-} from "@/config/openclawProviderPresets";
-import { opencodeProviderPresets } from "@/config/opencodeProviderPresets";
+
+
+
 import {
   extractCodexBaseUrl,
   extractCodexModelName,
@@ -533,42 +530,9 @@ describe("Tencent Token Plan provider presets", () => {
     }
   });
 
-  it("rebases OpenClaw defaults to the submitted provider key", () => {
-    const preset = openclawProviderPresets.find(
-      (item) => item.name === "Tencent Token Plan",
-    );
-    expect(preset?.suggestedDefaults).toBeDefined();
-
-    const rebased = rebaseOpenClawSuggestedDefaults(
-      preset!.suggestedDefaults!,
-      "my-tencent",
-    );
-    expect(rebased.model?.primary).toBe("my-tencent/tc-code-latest");
-    expect(rebased.modelCatalog).toHaveProperty("my-tencent/tc-code-latest");
-  });
+  
 });
 
 // OpenClaw 把 agents.defaults.models 当白名单：modelCatalog 的 key 若在
 // settingsConfig.models 里没有对应条目，导入后会被静默丢弃（openclaw#30152）。
-describe("OpenClaw suggestedDefaults.modelCatalog", () => {
-  it("only references models the preset declares", () => {
-    const orphans: string[] = [];
 
-    for (const preset of openclawProviderPresets) {
-      const catalog = preset.suggestedDefaults?.modelCatalog;
-      if (!catalog) continue;
-
-      const declared = new Set(
-        (preset.settingsConfig?.models ?? []).map((model) => model.id),
-      );
-      for (const key of Object.keys(catalog)) {
-        const modelId = key.slice(key.indexOf("/") + 1);
-        if (!declared.has(modelId)) {
-          orphans.push(`${preset.name}: ${key}`);
-        }
-      }
-    }
-
-    expect(orphans).toEqual([]);
-  });
-});

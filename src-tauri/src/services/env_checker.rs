@@ -207,7 +207,6 @@ mod tests {
         assert_eq!(get_keywords_for_app("unknown"), Vec::<EnvKeyword>::new());
     }
 
-
     #[test]
     fn broad_app_keywords_match_only_at_the_start() {
         let keywords = get_keywords_for_app("claude");

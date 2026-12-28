@@ -578,7 +578,7 @@ export function UsageDashboard({
       Math.min(...apps.map((app) => rank.get(app) ?? Infinity));
     return KNOWN_APP_TYPES.flatMap((app) => {
       const sourceApps: readonly AppId[] =
-        app === "claude" ? ["claude", "claude-desktop"] : [app];
+        app === "claude" ? ["claude"] : [app];
       const shownApps = sourceApps.filter((id) => visible[id]);
       if (shownApps.length === 0 && app !== appType) return [];
       return [

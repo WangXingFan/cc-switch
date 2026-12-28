@@ -87,8 +87,6 @@ fn test_parse_deeplink_with_notes() {
     assert_eq!(request.notes, Some("Test notes".to_string()));
 }
 
-
-
 #[test]
 fn test_parse_invalid_scheme() {
     let url = "https://v1/import?resource=provider&app=claude&name=Test";
@@ -162,8 +160,6 @@ fn test_infer_homepage() {
 // =============================================================================
 // Provider Tests
 // =============================================================================
-
-
 
 #[test]
 fn test_deeplink_usage_script_does_not_copy_provider_credentials() {
@@ -486,7 +482,6 @@ experimental_bearer_token = "sk-rightcode"
     assert_eq!(merged.model, Some("gpt-5-codex".to_string()));
 }
 
-
 #[test]
 fn test_parse_and_merge_config_url_override() {
     let config_json = r#"{"env":{"ANTHROPIC_AUTH_TOKEN":"sk-old","ANTHROPIC_BASE_URL":"https://api.anthropic.com/v1"}}"#;
@@ -723,7 +718,6 @@ fn test_parse_prompt_deeplink() {
     assert!(request.enabled.unwrap());
 }
 
-
 #[test]
 fn test_parse_mcp_deeplink() {
     let config = r#"{"mcpServers":{"test":{"command":"echo"}}}"#;
@@ -739,7 +733,6 @@ fn test_parse_mcp_deeplink() {
     assert_eq!(request.config.unwrap(), config_b64);
     assert!(request.enabled.unwrap());
 }
-
 
 #[test]
 fn test_parse_skill_deeplink() {

@@ -180,10 +180,7 @@ export const getApiKeyFromConfig = (
     if (!env) return "";
 
     // Gemini API Key
-    if (appType === "gemini") {
-      const geminiKey = env.GEMINI_API_KEY;
-      return typeof geminiKey === "string" ? geminiKey : "";
-    }
+    
 
     // Codex API Key
     if (appType === "codex") {
@@ -270,9 +267,7 @@ export const hasApiKeyField = (
       return true;
     }
 
-    if (appType === "gemini") {
-      return Object.prototype.hasOwnProperty.call(env, "GEMINI_API_KEY");
-    }
+    
 
     if (appType === "codex") {
       return Object.prototype.hasOwnProperty.call(env, "CODEX_API_KEY");
@@ -326,16 +321,7 @@ export const setApiKeyInConfig = (
     const env = config.env as Record<string, any>;
 
     // Gemini API Key
-    if (appType === "gemini") {
-      if ("GEMINI_API_KEY" in env) {
-        env.GEMINI_API_KEY = apiKey;
-      } else if (createIfMissing) {
-        env.GEMINI_API_KEY = apiKey;
-      } else {
-        return jsonString;
-      }
-      return JSON.stringify(config, null, 2);
-    }
+    
 
     // Codex API Key
     if (appType === "codex") {
@@ -767,13 +753,7 @@ export const isCodexAnthropicWireApi = (
   ].includes((wireApi ?? "").trim().toLowerCase());
 
 export const isCodexGeminiNativeWireApi = (value?: string | null) =>
-  [
-    "gemini_native",
-    "gemini-native",
-    "gemini",
-    "google_generative_ai",
-    "google-generative-ai",
-  ].includes(value?.trim().toLowerCase() ?? "");
+  ["gemini_native", "gemini-native", "google_generative_ai", "google-generative-ai"].includes(value?.trim().toLowerCase() ?? "");
 export const codexApiFormatFromWireApi = (
   wireApi: string | undefined | null,
 ): CodexApiFormat | undefined => {

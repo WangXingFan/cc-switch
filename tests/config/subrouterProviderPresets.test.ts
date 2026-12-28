@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { claudeDesktopProviderPresets } from "@/config/claudeDesktopProviderPresets";
+
 import { providerPresets } from "@/config/claudeProviderPresets";
 import { codexProviderPresets } from "@/config/codexProviderPresets";
-import { geminiProviderPresets } from "@/config/geminiProviderPresets";
-import { hermesProviderPresets } from "@/config/hermesProviderPresets";
-import { openclawProviderPresets } from "@/config/openclawProviderPresets";
-import { opencodeProviderPresets } from "@/config/opencodeProviderPresets";
+
+
+
+
 import { hasIcon } from "@/icons/extracted";
 
 const WEBSITE_URL = "https://subrouter.ai";
@@ -60,69 +60,13 @@ describe("SubRouter provider presets", () => {
     expect(env.GEMINI_MODEL).toBe("gemini-3.6-flash");
   });
 
-  it("uses OpenAI-compatible config for OpenCode", () => {
-    const preset = opencodeProviderPresets.find(
-      (item) => item.name === "SubRouter",
-    );
+  
 
-    expect(preset).toBeDefined();
-    expect(preset?.settingsConfig.npm).toBe("@ai-sdk/openai-compatible");
-    expect(preset?.settingsConfig.options?.baseURL).toBe(
-      "https://subrouter.ai/v1",
-    );
-    expect(preset?.settingsConfig.options?.apiKey).toBe("");
-    expect(preset?.settingsConfig.models).toHaveProperty("gpt-5.6-sol");
-  });
+  
 
-  it("uses OpenAI completions config for OpenClaw without hardcoded pricing", () => {
-    const preset = openclawProviderPresets.find(
-      (item) => item.name === "SubRouter",
-    );
-    const [model] = preset?.settingsConfig.models ?? [];
+  
 
-    expect(preset).toBeDefined();
-    expect(preset?.settingsConfig.baseUrl).toBe("https://subrouter.ai/v1");
-    expect(preset?.settingsConfig.api).toBe("openai-completions");
-    expect(model).toMatchObject({
-      id: "gpt-5.6-sol",
-      name: "GPT-5.6 Sol",
-      contextWindow: 400000,
-    });
-    expect(model).not.toHaveProperty("cost");
-    expect(preset?.suggestedDefaults?.model).toEqual({
-      primary: "subrouter/gpt-5.6-sol",
-    });
-  });
-
-  it("uses chat completions config for Hermes", () => {
-    const preset = hermesProviderPresets.find(
-      (item) => item.name === "SubRouter",
-    );
-
-    expect(preset).toBeDefined();
-    expect(preset?.settingsConfig).toMatchObject({
-      name: "subrouter",
-      base_url: "https://subrouter.ai/v1",
-      api_key: "",
-      api_mode: "chat_completions",
-    });
-    expect(preset?.suggestedDefaults?.model).toEqual({
-      default: "gpt-5.6-sol",
-      provider: "subrouter",
-    });
-  });
-
-  it("uses direct Anthropic routing for Claude Desktop", () => {
-    const preset = claudeDesktopProviderPresets.find(
-      (item) => item.name === "SubRouter",
-    );
-
-    expect(preset).toBeDefined();
-    expect(preset?.baseUrl).toBe("https://subrouter.ai");
-    expect(preset?.mode).toBe("direct");
-    expect(preset?.apiFormat).toBe("anthropic");
-    expect(preset?.modelRoutes?.length).toBeGreaterThan(0);
-  });
+  
 
   it("registers the SubRouter provider icon", () => {
     expect(hasIcon("subrouter")).toBe(true);

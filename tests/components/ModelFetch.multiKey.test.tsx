@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ClaudeFormFields } from "@/components/providers/forms/ClaudeFormFields";
 import { CodexFormFields } from "@/components/providers/forms/CodexFormFields";
-import { GeminiFormFields } from "@/components/providers/forms/GeminiFormFields";
+
 import { Form } from "@/components/ui/form";
 import type { MultiKeyConfig } from "@/types";
 

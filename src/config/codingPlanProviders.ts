@@ -114,9 +114,7 @@ export function extractBaseUrlForUsageDetection(
   let raw: unknown;
   switch (appId) {
     case "claude":
-    case "claude-desktop":
-      raw = settingsConfig.env?.ANTHROPIC_BASE_URL;
-      break;
+    
     case "codex":
       raw = extractCodexBaseUrl(
         typeof settingsConfig.config === "string"
@@ -124,12 +122,8 @@ export function extractBaseUrlForUsageDetection(
           : null,
       );
       break;
-    case "opencode":
-      raw = settingsConfig.options?.baseURL;
-      break;
-    case "pi":
-      raw = settingsConfig.baseUrl;
-      break;
+    
+    
     default:
       return null;
   }

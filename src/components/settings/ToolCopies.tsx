@@ -88,7 +88,7 @@ export function ToolCopies({
       ))}
       <div className="flex flex-wrap gap-1">
         {button("install")}
-        {tool !== "hermes" && button("npm")}
+        {button("npm")}
       </div>
       {pending && (
         <div role="alert" className="mt-2 space-y-2 rounded-lg border p-2">

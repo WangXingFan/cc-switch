@@ -1305,7 +1305,6 @@ mod tests {
         }
     }
 
-
     fn make_quota(tool: &str, success: bool, tiers: Vec<QuotaTier>) -> SubscriptionQuota {
         SubscriptionQuota {
             tool: tool.to_string(),
@@ -1380,9 +1379,6 @@ mod tests {
         );
     }
 
-
-
-
     #[test]
     fn codex_summary_thirty_day_only_still_renders() {
         // Codex 免费方案的唯一 tier 是 30 天窗口。前端 footer 已能显示（TIER_I18N_KEYS
@@ -1392,7 +1388,6 @@ mod tests {
         let s = format_subscription_summary(&quota).expect("should format");
         assert!(s.contains("m85%"), "expected m85% in {s}");
     }
-
 
     #[test]
     fn worst_emoji_reflects_highest_utilization() {
@@ -1433,7 +1428,6 @@ mod tests {
         let quota = make_quota("claude", true, vec![tier("one_hour", 80.0)]);
         assert!(format_subscription_summary(&quota).is_none());
     }
-
 
     fn usage_data(plan_name: Option<&str>, utilization: f64) -> UsageData {
         UsageData {
@@ -1564,7 +1558,6 @@ mod tests {
         assert!(s.contains("w95%"), "expected w95% in {s}");
         assert!(s.starts_with("\u{1F534}"), "expected red emoji in {s}");
     }
-
 
     #[test]
     fn script_summary_single_bucket_fallback_with_plan_name() {

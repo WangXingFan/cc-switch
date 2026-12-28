@@ -27,12 +27,12 @@ import {
 } from "@/hooks/useSessionContentSearch";
 import { useSettings } from "@/hooks/useSettings";
 import {
-  piKeys,
+  
   useDeleteSessionMutation,
   useSessionsQuery,
   useSettingsQuery,
 } from "@/lib/query";
-import { piApi, sessionsApi, type AppId } from "@/lib/api";
+import {  sessionsApi, type AppId } from "@/lib/api";
 import type { SessionMeta } from "@/types";
 import { DEFAULT_VISIBLE_APPS } from "@/config/appConfig";
 import { Button } from "@/components/ui/button";
@@ -236,12 +236,7 @@ export function SessionManagerPage({
     }
   }, [expanded]);
 
-  const piSessionDiscovery = useQuery({
-    queryKey: piKeys.sessionDiscovery,
-    queryFn: () => piApi.getSessionDiscovery(),
-    enabled: appFilter === "pi",
-    staleTime: 30 * 1000,
-  });
+  
 
   // 下拉里只列「应用」页设为显示的应用；Claude Code 的会话在 Claude Desktop 显示时也算，
   // DeepSeek Harness（Web 与 Desktop 共用会话目录，合并成一项）在 Desktop 显示时也算
@@ -1136,7 +1131,7 @@ export function SessionManagerPage({
     );
   };
 
-  const piStatus = piSessionDiscovery.data?.status;
+  
 
   return (
     <div

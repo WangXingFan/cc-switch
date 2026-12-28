@@ -6,28 +6,28 @@ import { cn } from "@/lib/utils";
 /** 应用名：品牌名不翻译，四种语言都写原文。 */
 export const APP_DISPLAY_NAME: Record<AppId, string> = {
   claude: "Claude Code",
-  "claude-desktop": "Claude Desktop",
+  
   codex: "Codex",
-  gemini: "Gemini CLI",
-  grokbuild: "Grok Build",
-  opencode: "OpenCode",
-  openclaw: "OpenClaw",
-  hermes: "Hermes",
-  pi: "Pi",
+  
+  
+  
+  
+  
+  
   dsh: "DeepSeek Harness",
   workbuddy: "WorkBuddy",
 };
 
 const APP_ICON_NAME: Record<AppId, string> = {
   claude: "claude",
-  "claude-desktop": "claude",
+  
   codex: "openai",
-  gemini: "gemini",
-  grokbuild: "grok",
-  opencode: "opencode",
-  openclaw: "openclaw",
-  hermes: "hermes",
-  pi: "pi",
+  
+  
+  
+  
+  
+  
   dsh: "deepseek",
   workbuddy: "workbuddy",
 };
@@ -35,7 +35,7 @@ const APP_ICON_NAME: Record<AppId, string> = {
 // Claude Code 和 Claude Desktop 用同一个图标，靠右下角的小角标区分终端与桌面
 const APP_BADGE_ICON: Partial<Record<AppId, typeof Terminal>> = {
   claude: Terminal,
-  "claude-desktop": Monitor,
+  
 };
 
 interface AppGlyphProps {
@@ -68,7 +68,7 @@ export function AppGlyph({
         icon={APP_ICON_NAME[app]}
         name=""
         size={size}
-        showFallback={false}
+        showFallback={undefined}
       />
       {BadgeIcon && (
         <span

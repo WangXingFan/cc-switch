@@ -1450,9 +1450,6 @@ mod tests {
         assert!(universal.to_codex_provider().is_none());
     }
 
-
-
-
     #[test]
     fn universal_codex_provider_origin_base_url_adds_v1() {
         let mut p = UniversalProvider::new(
@@ -1553,7 +1550,6 @@ mod tests {
         );
     }
 
-
     #[test]
     fn resolve_credentials_claude_skips_empty_primary_key() {
         // Presets seed ANTHROPIC_AUTH_TOKEN as a present-but-empty placeholder.
@@ -1570,12 +1566,6 @@ mod tests {
         let (_, api_key) = p.resolve_usage_credentials(&AppType::Claude);
         assert_eq!(api_key, "sk-or");
     }
-
-
-
-
-
-
 
     #[test]
     fn resolve_credentials_trims_trailing_slash_on_base_url() {

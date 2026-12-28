@@ -617,15 +617,15 @@ mod tests {
                 "codex",
                 include_str!("../../../tests/fixtures/sessions/codex.messages.json"),
             ),
-            (
-                include_str!("../../../tests/fixtures/sessions/gemini.messages.json"),
-            ),
-            (
-                include_str!("../../../tests/fixtures/sessions/opencode.messages.json"),
-            ),
-            (
-                include_str!("../../../tests/fixtures/sessions/pi.messages.json"),
-            ),
+            (include_str!(
+                "../../../tests/fixtures/sessions/gemini.messages.json"
+            ),),
+            (include_str!(
+                "../../../tests/fixtures/sessions/opencode.messages.json"
+            ),),
+            (include_str!(
+                "../../../tests/fixtures/sessions/pi.messages.json"
+            ),),
             (
                 "generic",
                 include_str!("../../../tests/fixtures/sessions/generic.messages.json"),

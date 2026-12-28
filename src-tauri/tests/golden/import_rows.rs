@@ -52,8 +52,6 @@ fn deeplink_codex_rows() {
     );
 }
 
-
-
 /// 首启：先把 live 导入成 `default`，再 seed 官方预设（顺序同 `lib.rs` 的启动流程）。
 /// live 里供应商以外的部分进了通用配置片段，片段也一起锁。关键字段（模型名、推理档位
 /// 等）不进片段、留在 `default` 行里：片段已冻结，收进去就再也写不回 live。
@@ -132,5 +130,3 @@ command = "external"
     );
     first_run_import(AppType::Codex, "rows/first-run-codex.txt", &[]);
 }
-
-

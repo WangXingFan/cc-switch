@@ -112,9 +112,7 @@ pub struct ToolVersion {
     wsl_distro: Option<String>,
 }
 
-const VALID_TOOLS: [&str; 9] = [
-    "claude", "codex",       "dsh",
-];
+const VALID_TOOLS: [&str; 9] = ["claude", "codex", "dsh"];
 
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -544,8 +542,6 @@ fn powershell_encoded_command(script: &str) -> String {
     STANDARD.encode(bytes)
 }
 
-
-
 /// Codex 官方独立安装器（`install.sh` / `install.ps1`）装出的一处安装。
 ///
 /// 布局（2026-09 实测 install.sh、读 install.ps1）：发布包在
@@ -629,7 +625,6 @@ fn codex_installer_update_command(install: &CodexStandaloneInstall) -> String {
     )
 }
 
-
 #[derive(Debug, Clone, Copy)]
 enum LifecycleCommandShell {
     Posix,
@@ -681,8 +676,6 @@ fn tool_action_shell_command_for_shell(
     // xAI's primary Windows distribution is the native PowerShell installer.
     // Keep npm as the network/policy fallback, matching the POSIX installer chain.
     #[cfg(target_os = "windows")]
-
-
     let install = npm_install_command_for(tool)?;
     match action {
         ToolLifecycleAction::Install => Some(install.to_string()),
@@ -1148,7 +1141,6 @@ fn drop_latest_behind_local(latest: Option<String>, local_version: Option<&str>)
         .is_some_and(|ord| ord == std::cmp::Ordering::Greater);
     (!local_leads).then_some(latest)
 }
-
 
 /// Helper function to fetch latest version from PyPI
 async fn fetch_pypi_latest_version(client: &reqwest::Client, package: &str) -> Option<String> {
@@ -1672,8 +1664,6 @@ fn extend_windows_cli_manager_search_paths(paths: &mut Vec<std::path::PathBuf>, 
     push_unique_path(paths, program_data.join("scoop").join("shims"));
 }
 
-
-
 fn tool_executable_candidates(tool: &str, dir: &Path) -> Vec<std::path::PathBuf> {
     #[cfg(target_os = "windows")]
     {
@@ -1964,7 +1954,6 @@ fn build_tool_search_paths(tool: &str) -> Vec<std::path::PathBuf> {
             }
         }
     }
-
 
     let path_env = effective_path_os();
     extend_from_cli_path_env(&mut search_paths, path_env);
@@ -2637,7 +2626,6 @@ fn is_brew_managed_path(real: &str) -> bool {
     brew_formula_from_path(real).is_some() || brew_cask_from_path(real).is_some()
 }
 
-
 /// 含空格才用 POSIX 单引号包一层,否则保持裸路径——命令展示更干净。
 /// claude / brew / volta / bun / npm 五个锚定分支共用,避免"含空格"判定漂移。
 ///
@@ -2794,8 +2782,6 @@ fn anchored_official_update_command(tool: &str, bin_path: &str) -> Option<String
 fn anchored_official_update_command(tool: &str, bin_path: &str) -> Option<String> {
     official_update_args(tool).map(|args| format!("{} {args}", win_quote_path_for_batch(bin_path)))
 }
-
-
 
 /// 哪些工具的"官方 self-update"优先于包管理器升级（生成 `<tool> update || <pkg-mgr>`）。
 ///
@@ -5496,9 +5482,6 @@ mod tests {
         );
     }
 
-
-
-
     #[test]
     fn test_compare_semver() {
         use std::cmp::Ordering;
@@ -5907,8 +5890,6 @@ mod tests {
             assert_eq!(cmd.as_deref(), Some(expected.as_str()));
         }
 
-
-
         #[test]
         fn npm_windows_default_branch() {
             // 任意 system 类路径(不命中 volta/pnpm)→ 兜底 sibling npm.cmd 锚定。
@@ -5923,9 +5904,6 @@ mod tests {
             );
             assert_eq!(cmd.as_deref(), Some(expected.as_str()));
         }
-
-
-
 
         #[test]
         fn codex_standalone_windows_reruns_installer_in_place() {
@@ -5955,8 +5933,6 @@ mod tests {
             let expected = format!("{} update", expect_quoted_path(&bin_path));
             assert_eq!(cmd.as_deref(), Some(expected.as_str()));
         }
-
-
 
         #[test]
         fn windows_path_with_space_is_double_quoted() {
@@ -6134,8 +6110,6 @@ mod tests {
             // bin_path 没有目录部分(纯文件名) → parent_dir 空串 → 返 None。
             assert!(sibling_bin_with_ext("codex.cmd", "npm", &["cmd"]).is_none());
         }
-
-
 
         #[test]
         fn wsl_install_uses_posix_install_priority() {
@@ -6326,10 +6300,6 @@ mod tests {
             assert_eq!(cmd.as_deref(), Some("/Users/me/.local/bin/claude update"));
         }
 
-
-
-
-
         #[test]
         fn codex_homebrew_formula_uses_brew_not_self_update() {
             // Homebrew formula 归 brew 管理;即使 Codex 有 self-update,也不先改动
@@ -6372,8 +6342,6 @@ mod tests {
                 Some("/usr/local/bin/brew upgrade --cask codex")
             );
         }
-
-
 
         #[test]
         fn codex_nvm_anchors_to_that_npm() {
@@ -6479,9 +6447,6 @@ mod tests {
                 Some("'/Users/my name/.bun/bin/opencode' upgrade || '/Users/my name/.bun/bin/bun' add -g opencode-ai@latest")
             );
         }
-
-
-
 
         #[test]
         fn fnm_install_anchors_to_that_npm() {
@@ -6999,7 +6964,6 @@ mod tests {
             assert!(parts[1].contains("npm i -g"), "npm second: {cmd}");
         }
 
-
         #[test]
         fn codex_install_keeps_static_npm() {
             // OpenAI 暂无独立 native installer,保持原裸 npm,不引入兜底链(无东西可兜底)。
@@ -7007,10 +6971,6 @@ mod tests {
             assert_eq!(cmd, "npm i -g @openai/codex@latest");
             assert!(!cmd.contains("||"));
         }
-
-
-
-
 
         #[test]
         fn update_fallbacks_use_official_cli_only_when_supported() {
@@ -7047,8 +7007,6 @@ mod tests {
             );
             assert!(!static_fallback_command("pi").contains("pi update"));
         }
-
-
     }
 
     #[cfg(target_os = "windows")]
@@ -7100,11 +7058,6 @@ mod tests {
             assert!(!is_valid_wsl_distro_name(&"a".repeat(65)));
         }
     }
-
-
-
-
-
 
     #[test]
     fn cli_path_env_search_paths_include_path_entries_and_dedupe() {
@@ -7736,11 +7689,8 @@ fn command_v_abs_path_line(raw: &str) -> Option<&str> {
 const COMMAND_V_MARKER: &str = "__CC_SWITCH_COMMAND_V__";
 
 fn installed_npm_package(tool: &str, bin_path: &str, real: &str) -> Option<&'static str> {
-    
-        npm_package_for(tool)
-    
+    npm_package_for(tool)
 }
-
 
 fn quote_tool_update_path(path: &str) -> String {
     #[cfg(target_os = "windows")]
@@ -7753,12 +7703,9 @@ fn quote_tool_update_path(path: &str) -> String {
     }
 }
 
-
-
 #[cfg(test)]
 mod maintenance_tests {
     use super::*;
-
 }
 
 fn is_dsh_bundled(tool: &str, path: &str) -> bool {

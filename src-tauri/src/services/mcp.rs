@@ -262,7 +262,6 @@ impl McpService {
         servers: &IndexMap<String, McpServer>,
         app: &AppType,
     ) -> Result<(), AppError> {
-
         for server in servers.values() {
             if server.apps.is_enabled_for(app) {
                 Self::sync_server_to_app(state, server, app)?;
@@ -359,10 +358,6 @@ impl McpService {
     pub fn import_from_codex(state: &AppState) -> Result<usize, AppError> {
         Self::import_from_app(state, &AppType::Codex, None)
     }
-
-
-
-
 
     /// 从所有支持 MCP 的应用导入服务器，返回新导入的数量。
     ///

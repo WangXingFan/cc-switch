@@ -119,7 +119,6 @@ fn import_from_apps_does_not_rewrite_selected_app_directory() {
     );
 }
 
-
 #[test]
 fn uninstall_skill_creates_backup_before_removing_ssot() {
     let _guard = test_mutex().lock().expect("acquire test mutex");

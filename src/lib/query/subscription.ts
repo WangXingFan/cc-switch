@@ -97,7 +97,7 @@ export function useSubscriptionQuota(
     enabled:
       policy.autoAllowed &&
       enabled &&
-      ["claude", "codex", "gemini", "grokbuild"].includes(appId),
+      ["claude", "codex"].includes(appId),
     refetchInterval,
     refetchIntervalInBackground: Boolean(refetchInterval),
     refetchOnWindowFocus: Boolean(refetchInterval),

@@ -13,13 +13,7 @@ import { useSwitchProviderMutation } from "@/lib/query/mutations";
 import { useUsageSummary, useUsageTrends } from "@/lib/query/usage";
 import type { AppId } from "@/lib/api/types";
 
-const APPS: Array<{ id: AppId; label: string }> = [
-  { id: "claude", label: "Claude" },
-  { id: "codex", label: "Codex" },
-  { id: "gemini", label: "Gemini" },
-  { id: "grokbuild", label: "Grok" },
-  { id: "claude-desktop", label: "Desktop" },
-];
+const APPS: Array<{ id: AppId; label: string }> = [{ id: "claude", label: "Claude" }, { id: "codex", label: "Codex" }];
 
 export function TrayPanel() {
   const { t } = useTranslation();
@@ -158,8 +152,7 @@ function AppPanel({
             autoQueryInterval={0}
           />
         ) : (
-          current?.category === "official" &&
-          appId !== "claude-desktop" && (
+          current?.category === "official" && (
             <SubscriptionQuotaFooter
               inline
               isCurrent

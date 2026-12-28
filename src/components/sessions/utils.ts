@@ -7,18 +7,7 @@ import type { SessionMeta, SessionTextRange } from "@/types";
 export const UNKNOWN_PROJECT_DIR_KEY = "__unknown_project_dir__";
 
 /** 会话来源：10 个应用（Claude Desktop 没有自己的会话记录，用 Claude Code 的）。 */
-export const SESSION_APP_IDS = [
-  "claude",
-  "codex",
-  "opencode",
-  "hermes",
-  "gemini",
-  "pi",
-  "dsh",
-  "workbuddy",
-  "grokbuild",
-  "openclaw",
-] as const satisfies readonly AppId[];
+export const SESSION_APP_IDS = ["claude", "codex", "dsh", "workbuddy"] as const satisfies readonly AppId[];
 
 export type SessionAppId = (typeof SESSION_APP_IDS)[number];
 
@@ -29,12 +18,12 @@ export const isSessionAppId = (value: string): value is SessionAppId =>
 export const SESSION_SOURCE_PATHS: Record<SessionAppId, string[]> = {
   claude: ["~/.claude/projects"],
   codex: ["~/.codex/sessions", "~/.codex/archived_sessions"],
-  gemini: ["~/.gemini/tmp/<project>/chats"],
-  grokbuild: ["~/.grok/sessions", "~/.grok/archived_sessions"],
-  opencode: ["~/.local/share/opencode"],
-  openclaw: ["~/.openclaw/agents/<agent>/sessions"],
-  hermes: ["~/.hermes/state.db", "~/.hermes/sessions"],
-  pi: ["~/.pi/agent/sessions"],
+  
+  
+  
+  
+  
+  
   dsh: ["~/.dsh/sessions"],
   workbuddy: ["~/.workbuddy/projects", "~/.workbuddy-ai/projects"],
 };

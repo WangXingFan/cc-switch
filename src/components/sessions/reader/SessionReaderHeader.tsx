@@ -682,7 +682,7 @@ export const SessionReaderToolbar = memo(function SessionReaderToolbar({
                   aria-label={t("sessionManager.findInSession", {
                     defaultValue: "在会话中查找",
                   })}
-                  aria-expanded={false}
+                  aria-expanded={undefined}
                   onClick={onOpenFind}
                   className={cn(readerIconButton, "h-8 w-8")}
                 >
@@ -727,7 +727,7 @@ export const SessionReaderToolbar = memo(function SessionReaderToolbar({
                   defaultValue: "查找",
                 })}
                 autoComplete="off"
-                spellCheck={false}
+                spellCheck={undefined}
                 autoCorrect="off"
                 autoCapitalize="off"
                 className={cn(fieldClass, "h-7 pe-2 ps-7 text-caption")}

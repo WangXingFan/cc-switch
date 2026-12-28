@@ -173,10 +173,7 @@ pub fn strip_one_m_suffix_for_upstream_from_body(mut body: Value) -> Value {
 
 /// Claude `/v1/messages` 是否应把响应中的 `model` 字段回写为客户端可见的请求模型。
 pub fn should_force_response_model_for_app(app_type: &crate::app_config::AppType) -> bool {
-    matches!(
-        app_type,
-        crate::app_config::AppType::Claude
-    )
+    matches!(app_type, crate::app_config::AppType::Claude)
 }
 
 /// 返回本次请求应当回写到 Claude 响应中的客户端模型名；不适用或缺失/无效时返回 `None`。

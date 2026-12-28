@@ -124,7 +124,7 @@ export const useApplyProfileMutation = () => {
         queryKey: ["providers", "claude"],
       });
       await queryClient.invalidateQueries({
-        queryKey: ["providers", "claude-desktop"],
+        queryKey: ["providers"],
       });
       await queryClient.invalidateQueries({ queryKey: ["providers", "codex"] });
       await queryClient.invalidateQueries({ queryKey: ["mcp", "all"] });

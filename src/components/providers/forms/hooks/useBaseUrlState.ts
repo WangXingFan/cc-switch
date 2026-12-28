@@ -29,12 +29,12 @@ export function useBaseUrlState({
 }: UseBaseUrlStateProps) {
   const [baseUrl, setBaseUrl] = useState("");
   const [codexBaseUrl, setCodexBaseUrl] = useState("");
-  const [geminiBaseUrl, setGeminiBaseUrl] = useState("");
+  
   const isUpdatingRef = useRef(false);
 
   // 从配置同步到 state（Claude / Claude Desktop）
   useEffect(() => {
-    if (appType !== "claude" && appType !== "claude-desktop") return;
+    if (appType !== "claude") return;
     // 只有 official 类别不显示 Base URL 输入框，其他类别都需要回填
     if (category === "official") return;
     if (isUpdatingRef.current) return;
@@ -65,7 +65,7 @@ export function useBaseUrlState({
 
   // 从Claude配置同步到 state（Gemini）
   useEffect(() => {
-    if (appType !== "gemini") return;
+    return;
     // 只有 official 类别不显示 Base URL 输入框，其他类别都需要回填
     if (category === "official") return;
     if (isUpdatingRef.current) return;
@@ -133,40 +133,17 @@ export function useBaseUrlState({
   );
 
   // 处理 Gemini Base URL 变化
-  const handleGeminiBaseUrlChange = useCallback(
-    (url: string) => {
-      const sanitized = url.trim();
-      setGeminiBaseUrl(sanitized);
-      setBaseUrl(sanitized); // 也更新 baseUrl 用于 UI
-      isUpdatingRef.current = true;
-
-      try {
-        const config = JSON.parse(settingsConfig || "{}");
-        if (!config.env) {
-          config.env = {};
-        }
-        config.env.GOOGLE_GEMINI_BASE_URL = sanitized;
-        onSettingsConfigChange(JSON.stringify(config, null, 2));
-      } catch {
-        // ignore
-      } finally {
-        setTimeout(() => {
-          isUpdatingRef.current = false;
-        }, 0);
-      }
-    },
-    [settingsConfig, onSettingsConfigChange],
-  );
+  
 
   return {
     baseUrl,
     setBaseUrl,
     codexBaseUrl,
     setCodexBaseUrl,
-    geminiBaseUrl,
-    setGeminiBaseUrl,
+    
+    
     handleClaudeBaseUrlChange,
     handleCodexBaseUrlChange,
-    handleGeminiBaseUrlChange,
+    
   };
 }

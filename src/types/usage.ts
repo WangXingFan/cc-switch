@@ -237,19 +237,9 @@ export type AppType =
 
 export type AppTypeFilter = "all" | AppType;
 
-export const KNOWN_APP_TYPES: ReadonlyArray<AppType> = [
-  "claude",
-  "codex",
-  "gemini",
-  "grokbuild",
-  "opencode",
-  "pi",
-];
+export const KNOWN_APP_TYPES: ReadonlyArray<AppType> = ["claude", "codex"];
 
-const NO_CACHE_WRITE_APP_TYPES: ReadonlySet<string> = new Set([
-  "gemini",
-  "grokbuild",
-]);
+const NO_CACHE_WRITE_APP_TYPES: ReadonlySet<string> = new Set([]);
 
 /** Session import stores 0 cache writes for these apps, so a 0 in the log means "not reported". */
 export function omitsCacheWrites(appType: string): boolean {
@@ -258,7 +248,7 @@ export function omitsCacheWrites(appType: string): boolean {
 
 // Pi and Oh My Pi sessions can mix Anthropic and OpenAI APIs, but the dashboard
 // aggregates only by app type. Treat cache-write coverage as partial.
-const PARTIAL_CACHE_WRITE_APP_TYPES: ReadonlySet<string> = new Set(["pi"]);
+const PARTIAL_CACHE_WRITE_APP_TYPES: ReadonlySet<string> = new Set([]);
 
 export type CacheWriteAvailability = "ok" | "partial" | "na";
 

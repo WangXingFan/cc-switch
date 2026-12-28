@@ -42,7 +42,7 @@ const McpFormModal: React.FC<McpFormModalProps> = ({
   onClose,
   existingIds = [],
   defaultFormat = "json",
-  defaultEnabledApps = ["claude", "codex", "gemini", "grokbuild"],
+  defaultEnabledApps = ["claude", "codex"],
 }) => {
   const { t } = useTranslation();
   const { formatTomlError, validateTomlConfig, validateJsonConfig } =
@@ -73,17 +73,17 @@ const McpFormModal: React.FC<McpFormModalProps> = ({
     if (initialData?.apps) {
       return {
         ...initialData.apps,
-        grokbuild: initialData.apps.grokbuild ?? false,
+        
       };
     }
     return {
       claude: defaultEnabledApps.includes("claude"),
       codex: defaultEnabledApps.includes("codex"),
-      gemini: defaultEnabledApps.includes("gemini"),
-      grokbuild: defaultEnabledApps.includes("grokbuild"),
-      opencode: defaultEnabledApps.includes("opencode"),
-      openclaw: defaultEnabledApps.includes("openclaw"),
-      hermes: defaultEnabledApps.includes("hermes"),
+      
+      
+      
+      
+      
     };
   });
 
@@ -567,7 +567,7 @@ const McpFormModal: React.FC<McpFormModalProps> = ({
                     id="enable-gemini"
                     checked={enabledApps.gemini}
                     onCheckedChange={(checked: boolean) =>
-                      setEnabledApps({ ...enabledApps, gemini: checked })
+                      setEnabledApps({ ...enabledApps,  })
                     }
                   />
                   <label
@@ -583,7 +583,7 @@ const McpFormModal: React.FC<McpFormModalProps> = ({
                     id="enable-grokbuild"
                     checked={enabledApps.grokbuild}
                     onCheckedChange={(checked: boolean) =>
-                      setEnabledApps({ ...enabledApps, grokbuild: checked })
+                      setEnabledApps({ ...enabledApps,  })
                     }
                   />
                   <label
@@ -599,7 +599,7 @@ const McpFormModal: React.FC<McpFormModalProps> = ({
                     id="enable-opencode"
                     checked={enabledApps.opencode}
                     onCheckedChange={(checked: boolean) =>
-                      setEnabledApps({ ...enabledApps, opencode: checked })
+                      setEnabledApps({ ...enabledApps,  })
                     }
                   />
                   <label
@@ -615,7 +615,7 @@ const McpFormModal: React.FC<McpFormModalProps> = ({
                     id="enable-hermes"
                     checked={enabledApps.hermes}
                     onCheckedChange={(checked: boolean) =>
-                      setEnabledApps({ ...enabledApps, hermes: checked })
+                      setEnabledApps({ ...enabledApps,  })
                     }
                   />
                   <label

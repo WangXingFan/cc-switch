@@ -159,11 +159,5 @@ describe("新增对话框的草稿投影", () => {
     );
   });
 
-  it("Grok Build：打开新增对话框时，显示内容等于底", async () => {
-    const bases: Base[] = [];
-    renderForm("grokbuild", bases);
-
-    const base = await firstBase(bases);
-    await waitFor(() => expect(editorTexts()).toContain(String(base!.config)));
-  });
+  
 });

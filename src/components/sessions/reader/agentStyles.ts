@@ -136,34 +136,7 @@ const gemini: AgentReaderStyle = {
   monoTitles: true,
 };
 
-const opencode: AgentReaderStyle = {
-  id: "opencode",
-  accentVar: "--agent-opencode",
-  assistantGlyph: "",
-  userGlyph: "",
-  step: { success: "✓", error: "✗", pending: "~", interrupted: "✗" },
-  resultFrame: "tree",
-  resultConnector: "│",
-  thinkingGlyph: "",
-  thinkingLabelKey: "sessionManager.reader.thinking.opencode",
-  titleFormat: "icon",
-  verbs: {
-    shell: "",
-    read: "Read",
-    search: "Grep",
-    edit: "Edit",
-    write: "Wrote",
-    web: "WebFetch",
-    agent: "Task",
-    ask: "Asked",
-    todo: "Todos",
-  },
-  merge: { readSearchRuns: false, mcpSameServerRuns: false },
-  showDiffCounts: true,
-  showStepCost: true,
-  showExitCode: "nonzero",
-  monoTitles: true,
-};
+
 
 const pi: AgentReaderStyle = {
   id: "pi",
@@ -225,7 +198,7 @@ const generic: AgentReaderStyle = {
 
 export const AGENT_READER_STYLES: Readonly<
   Record<ReaderStyleId, AgentReaderStyle>
-> = { claude, codex, gemini, opencode, pi, generic };
+> = { claude, codex, gemini,  pi, generic };
 
 /** 按会话来源取风格；没有专属配置的来源映射到 generic */
 export const getAgentReaderStyle = (

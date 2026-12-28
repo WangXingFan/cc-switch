@@ -27,8 +27,10 @@ use crate::settings::CustomEndpoint;
 use crate::store::AppState;
 
 // Re-export sub-module functions for external access
-pub use live::{import_default_config, read_live_settings, should_import_default_config_on_startup, sync_current_to_live, update_toml_common_config_snippet};
-
+pub use live::{
+    import_default_config, read_live_settings, should_import_default_config_on_startup,
+    sync_current_to_live, update_toml_common_config_snippet,
+};
 
 pub use claude_editor::{EditorSave, EditorView};
 
@@ -221,9 +223,6 @@ mod tests {
         }
     }
 
-
-
-
     fn test_guard() -> std::sync::MutexGuard<'static, ()> {
         static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
         LOCK.get_or_init(|| Mutex::new(()))
@@ -341,11 +340,6 @@ mod tests {
         });
         provider
     }
-
-
-
-
-
 
     #[test]
     #[serial]
@@ -740,7 +734,6 @@ mod tests {
         });
     }
 
-
     /// 造一个「已被污染」的现场：片段里带 A 账号的凭据 + 一个合法可共享键。
     #[test]
     fn sensitive_key_matcher_covers_common_credential_namings() {
@@ -792,8 +785,6 @@ mod tests {
             );
         }
     }
-
-
 
     /// Saving the active provider while takeover has never been enabled must
     /// rewrite the real live file immediately.
@@ -1034,15 +1025,6 @@ mod tests {
             Some("https://api.new.example")
         );
     }
-
-
-
-
-
-
-
-
-
 
     #[test]
     fn extract_claude_common_config_strips_all_credentials_keeps_shareable() {
@@ -1590,7 +1572,6 @@ requires_openai_auth = true
             .expect("stop proxy service");
     }
 
-
     #[test]
     #[serial]
     fn rename_rejects_missing_original_provider() {
@@ -1667,11 +1648,6 @@ requires_openai_auth = true
             assert_eq!(saved.name, "DeepSeek Edited");
         });
     }
-
-
-
-
-
 
     #[test]
     #[serial]
@@ -2818,10 +2794,6 @@ wire_api = "responses"
         });
     }
 
-
-
-
-
     #[test]
     #[serial]
     fn legacy_additive_provider_still_errors_on_live_config_parse_failure() {
@@ -2849,10 +2821,6 @@ wire_api = "responses"
         });
     }
 
-
-
-
-
     #[test]
     #[serial]
     fn sync_universal_to_apps_preserves_child_metadata() {
@@ -2877,7 +2845,7 @@ wire_api = "responses"
             ProviderService::sync_universal_to_apps(state, &universal.id).unwrap();
 
             let mut expected = Vec::new();
-            for (index, app) in ["claude", "codex", ].iter().enumerate() {
+            for (index, app) in ["claude", "codex"].iter().enumerate() {
                 let id = format!("universal-{app}-metadata");
                 let mut child = state.db.get_provider_by_id(&id, app).unwrap().unwrap();
                 assert_eq!(
@@ -2919,7 +2887,7 @@ wire_api = "responses"
                 universal.meta = parent_meta;
                 state.db.save_universal_provider(&universal).unwrap();
                 ProviderService::sync_universal_to_apps(state, &universal.id).unwrap();
-                for (app, before) in ["claude", "codex", ].iter().zip(&expected) {
+                for (app, before) in ["claude", "codex"].iter().zip(&expected) {
                     let after = state
                         .db
                         .get_provider_by_id(&before.id, app)
@@ -3941,7 +3909,6 @@ impl ProviderService {
         Self::keep_row_if_written(state, &app_type, &provider.id, existing.as_ref(), written)
     }
 
-
     /// 编辑器保存先存行、再写 live（`written`）。写 live 失败时：文件已经发布、只是落定
     /// 状态失败的，pending 会在下次操作或启动时补完，行要留着；还没发布就失败（没有
     /// pending），撤回刚存的行。
@@ -4163,9 +4130,7 @@ impl ProviderService {
         // Additive mode apps (OpenCode, OpenClaw): only sync to live when the provider
         // already exists in live config. Editing a DB-only provider must not auto-add it.
         if app_type.is_additive_mode() {
-            let omo_variant = {
-                None
-            };
+            let omo_variant = { None };
             if let Some(variant) = omo_variant {
                 let is_current = state.db.is_omo_provider_current(
                     app_type.as_str(),
@@ -4318,12 +4283,6 @@ impl ProviderService {
         Ok(true)
     }
 
-
-    
-
-    
-
-
     /// Delete a provider
     ///
     /// 同时检查本地 settings 和数据库的当前供应商，防止删除任一端正在使用的供应商。
@@ -4337,7 +4296,6 @@ impl ProviderService {
         if app_type.is_additive_mode() {
             // Single DB read shared across all additive-mode sub-paths below.
             let existing = state.db.get_provider_by_id(id, app_type.as_str())?;
-
 
             // Non-OMO path for both OpenCode and OpenClaw:
             // remove from live first (atomicity), then DB.
@@ -4419,7 +4377,6 @@ impl ProviderService {
         // OMO providers are switched through their own exclusive path.
 
         // OMO Slim providers are switched through their own exclusive path.
-
 
         // 切换和进入 / 退出代理都会改客户端文件和指针。按应用串行，拿到锁、补完上一次
         // 没做完的写入之后再读模式和指针：刚进入代理的应用不会被一次直连写入覆盖，上次
@@ -4604,7 +4561,6 @@ impl ProviderService {
         }
         Ok(result)
     }
-
 
     /// Sync current provider to live configuration (re-export)
     pub fn sync_current_to_live(state: &AppState) -> Result<(), AppError> {
@@ -4953,10 +4909,6 @@ impl ProviderService {
 
         Ok(cleaned.trim().to_string())
     }
-
-
-
-
 
     /// Import default configuration from live files (re-export)
     ///

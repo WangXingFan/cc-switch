@@ -76,11 +76,10 @@ impl ValidatedSource {
 
 /// 校验 `sourcePath` 归属，见模块文档。
 pub fn validate_source(provider_id: &str, source_path: &str) -> Result<ValidatedSource, String> {
-
-            let roots = provider_roots(provider_id)?;
-            let source = codex_source_or_sibling(provider_id, Path::new(source_path));
-            let (root, path) = resolve_under_roots(provider_id, &source, &roots)?;
-let location=SourceLocation::Path {path,root};
+    let roots = provider_roots(provider_id)?;
+    let source = codex_source_or_sibling(provider_id, Path::new(source_path));
+    let (root, path) = resolve_under_roots(provider_id, &source, &roots)?;
+    let location = SourceLocation::Path { path, root };
     Ok(ValidatedSource {
         provider_id: provider_id.to_string(),
         raw: source_path.to_string(),
@@ -136,8 +135,6 @@ pub(super) fn resolve_under_roots(
         source.display()
     ))
 }
-
-
 
 // ── ContentRef ──────────────────────────────────────────────────────
 
@@ -206,9 +203,7 @@ pub fn resolve_content_ref(
             };
             let file = safe_join(root, rel_path)?;
             let bytes = read_limited(&file, MAX_TEXT_BYTES, TOO_LARGE_TEXT)?;
-            let value: Value = {
-                serde_json::from_slice(&bytes).map_err(|_| STALE.to_string())?
-            };
+            let value: Value = { serde_json::from_slice(&bytes).map_err(|_| STALE.to_string())? };
             // Gemini 多条思考合并成一个块：按解析器同一口径格式化，而不是返回 JSON
             extract_text(&value, pointer)
         }
@@ -803,10 +798,6 @@ mod tests {
             &[&developer, &agents, &compacted],
         );
     }
-
-
-
-
 
     #[test]
     fn jsonl_ref_reads_line_and_pointer() {

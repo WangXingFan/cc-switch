@@ -814,8 +814,6 @@ mod ensure_official_seed_tests {
         GROKBUILD_OFFICIAL_PROVIDER_ID,
     };
 
-
-
     #[test]
     fn ensure_recreates_codex_official_seed_after_deletion() {
         let db = Database::memory().expect("memory db");
@@ -834,8 +832,6 @@ mod ensure_official_seed_tests {
         assert_eq!(provider.category.as_deref(), Some("official"));
         assert_eq!(provider.settings_config["auth"], serde_json::json!({}));
     }
-
-
 
     #[test]
     fn ensure_rejects_seed_app_type_mismatch() {

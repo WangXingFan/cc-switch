@@ -35,12 +35,7 @@ export async function restoreEnvBackup(backupPath: string): Promise<void> {
   return invoke<void>("restore_env_backup", { backupPath });
 }
 
-export const ENV_CHECK_APPS = [
-  "claude",
-  "codex",
-  "gemini",
-  "grokbuild",
-] as const;
+export const ENV_CHECK_APPS = ["claude", "codex"] as const;
 
 let inflightCheckAllEnvConflicts: Promise<
   Record<string, EnvConflict[]>

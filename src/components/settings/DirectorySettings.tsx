@@ -35,10 +35,10 @@ export function DirectorySettings({
   codexDir,
   geminiDir,
   grokDir,
-  opencodeDir,
-  openclawDir,
-  hermesDir,
-  piDir,
+  
+  
+  
+  
   onDirectoryChange,
   onBrowseDirectory,
   onResetDirectory,

@@ -2164,9 +2164,6 @@ fn legacy_common_config_migration_flag_roundtrip() {
     );
 }
 
-
-
-
 #[test]
 fn provider_service_switch_claude_updates_live_and_state() {
     let _guard = test_mutex().lock().unwrap_or_else(|e| e.into_inner());
@@ -3300,7 +3297,6 @@ fn claude_editor_keeps_a_legacy_bedrock_key_where_older_versions_read_it() {
         json!("rotated-key")
     );
 }
-
 
 /// 新增对话框：底是还没套预设的 live，预设带的独有字段归新供应商，live 里用户自己的
 /// 独有字段不归它。

@@ -27,14 +27,14 @@ const PromptFormPanel: React.FC<PromptFormPanelProps> = ({
   const appName = t(`apps.${appId}`);
   const filenameMap: Record<AppId, string> = {
     claude: "CLAUDE.md",
-    "claude-desktop": "CLAUDE.md",
+    
     codex: "AGENTS.md",
-    gemini: "GEMINI.md",
-    grokbuild: "AGENTS.md",
-    opencode: "AGENTS.md",
-    openclaw: "AGENTS.md",
-    hermes: "SOUL.md",
-    pi: "AGENTS.md",
+    
+    
+    
+    
+    
+    
     dsh: "AGENTS.md",
     workbuddy: "MEMORY.md",
   };
@@ -68,8 +68,8 @@ const PromptFormPanel: React.FC<PromptFormPanelProps> = ({
         id,
         name: name.trim(),
         description: description.trim() || undefined,
-        content: appId === "pi" ? content : content.trim(),
-        enabled: initialData?.enabled || false,
+        content: content.trim(),
+        enabled: initialData?.enabled,
         createdAt: initialData?.createdAt || timestamp,
         updatedAt: timestamp,
       };

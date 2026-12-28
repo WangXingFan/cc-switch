@@ -16,7 +16,7 @@ const APP_BADGE_ICON: Partial<
   Record<AppId, { icon: typeof Terminal; offsetY?: number }>
 > = {
   claude: { icon: Terminal },
-  "claude-desktop": { icon: Monitor, offsetY: 0.5 },
+  
 };
 
 interface AppSwitcherProps {
@@ -29,28 +29,28 @@ const STORAGE_KEY = "cc-switch-last-app";
 
 const APP_ICON_NAME: Record<AppId, string> = {
   claude: "claude",
-  "claude-desktop": "claude",
+  
   codex: "openai",
-  gemini: "gemini",
-  grokbuild: "grok",
-  opencode: "opencode",
-  openclaw: "openclaw",
-  hermes: "hermes",
-  pi: "pi",
+  
+  
+  
+  
+  
+  
   dsh: "deepseek",
   workbuddy: "workbuddy",
 };
 
 const APP_DISPLAY_NAME: Record<AppId, string> = {
   claude: "Claude Code",
-  "claude-desktop": "Claude Desktop",
+  
   codex: "Codex",
-  gemini: "Gemini",
-  grokbuild: "Grok Build",
-  opencode: "OpenCode",
-  openclaw: "OpenClaw",
-  hermes: "Hermes",
-  pi: "Pi",
+  
+  
+  
+  
+  
+  
   dsh: "DeepSeek Harness",
   workbuddy: "WorkBuddy",
 };
@@ -218,7 +218,7 @@ export function AppSwitcher({
                 }}
                 className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
-                <AppGlyph app={app} isActive={false} />
+                <AppGlyph app={app} isActive={undefined} />
                 <span className="truncate">{APP_DISPLAY_NAME[app]}</span>
               </button>
             ))}

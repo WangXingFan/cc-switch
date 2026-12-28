@@ -102,75 +102,9 @@ describe("useAddProviderMutation", () => {
     expect(provider).not.toHaveProperty("addToLive");
   });
 
-  it("duplicates Claude Desktop official providers with a fresh id", async () => {
-    const { wrapper } = createWrapper();
-    const { result } = renderHook(
-      () => useAddProviderMutation("claude-desktop"),
-      { wrapper },
-    );
+  
 
-    const duplicatedProvider = await act(async () =>
-      result.current.mutateAsync({
-        name: "Claude Desktop Official copy",
-        settingsConfig: { env: {} },
-        category: "official",
-      }),
-    );
-
-    expect(apiMocks.ensureClaudeDesktopOfficialProvider).not.toHaveBeenCalled();
-    expect(apiMocks.add).toHaveBeenCalledTimes(1);
-    expect(apiMocks.add).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: "generated-uuid",
-        name: "Claude Desktop Official copy",
-        category: "official",
-      }),
-      "claude-desktop",
-      undefined,
-      undefined,
-    );
-    expect(duplicatedProvider.id).toBe("generated-uuid");
-    expect(duplicatedProvider.id).not.toBe("claude-desktop-official");
-  });
-
-  it("returns the persisted seed row for the Claude Desktop official preset", async () => {
-    const seedProvider: Provider = {
-      id: "claude-desktop-official",
-      name: "Claude Desktop Official",
-      settingsConfig: { env: {} },
-      websiteUrl: "https://claude.ai/download",
-      category: "official",
-      icon: "anthropic",
-      iconColor: "#D4915D",
-      createdAt: 123,
-    };
-    apiMocks.getAll.mockResolvedValueOnce({
-      "claude-desktop-official": seedProvider,
-    });
-    const { wrapper } = createWrapper();
-    const { result } = renderHook(
-      () => useAddProviderMutation("claude-desktop"),
-      { wrapper },
-    );
-
-    const persistedProvider = await act(async () =>
-      result.current.mutateAsync({
-        name: "Renamed by form",
-        settingsConfig: { env: { ignored: true } },
-        websiteUrl: "https://example.invalid",
-        category: "official",
-        icon: "custom-icon",
-        ensureClaudeDesktopOfficialSeed: true,
-      }),
-    );
-
-    expect(apiMocks.ensureClaudeDesktopOfficialProvider).toHaveBeenCalledTimes(
-      1,
-    );
-    expect(apiMocks.getAll).toHaveBeenCalledWith("claude-desktop");
-    expect(apiMocks.add).not.toHaveBeenCalled();
-    expect(persistedProvider).toEqual(seedProvider);
-  });
+  
 
   it("adds a managed Codex account as a separate official card", async () => {
     const { wrapper } = createWrapper();
@@ -276,58 +210,7 @@ describe("useAddProviderMutation", () => {
     expect(secondProvider.id).toBe("unbound-official-2");
   });
 
-  it("adds a Pi provider without a separate default-model command", async () => {
-    const { wrapper } = createWrapper();
-    const { result } = renderHook(() => useAddProviderMutation("pi"), {
-      wrapper,
-    });
+  
 
-    const provider = await act(async () =>
-      result.current.mutateAsync({
-        name: "Pi Provider",
-        providerKey: "pi-provider",
-        settingsConfig: {
-          api: "openai-responses",
-          baseUrl: "https://example.com/v1",
-          apiKey: "secret",
-          models: [{ id: "model-a" }],
-        },
-      }),
-    );
-
-    expect(apiMocks.add).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "pi-provider" }),
-      "pi",
-      undefined,
-      undefined,
-    );
-    expect(provider.id).toBe("pi-provider");
-  });
-
-  it("reports a Pi provider add failure", async () => {
-    apiMocks.add.mockRejectedValueOnce(new Error("provider add failed"));
-    const { wrapper } = createWrapper();
-    const { result } = renderHook(() => useAddProviderMutation("pi"), {
-      wrapper,
-    });
-
-    await act(async () => {
-      await expect(
-        result.current.mutateAsync({
-          name: "Pi Provider",
-          providerKey: "pi-provider",
-          settingsConfig: { models: [{ id: "model-a" }] },
-        }),
-      ).rejects.toThrow("provider add failed");
-    });
-
-    expect(apiMocks.add).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "pi-provider" }),
-      "pi",
-      undefined,
-      undefined,
-    );
-    expect(toastMocks.error).toHaveBeenCalled();
-    expect(toastMocks.warning).not.toHaveBeenCalled();
-  });
+  
 });

@@ -255,10 +255,8 @@ fn cli_context(app: PluginApp) -> (Vec<(&'static str, String)>, PathBuf) {
             let dir = crate::codex_config::get_codex_config_dir();
             let env = vec![("CODEX_HOME", dir.to_string_lossy().into_owned())];
             (dir, env)
-        }
-        // 下面几个同理总是显式传，CLI 和 CC Switch 用同一个目录（Grok Build 的启停状态由
-        // CC Switch 直接读 `<GROK_HOME>/config.toml`）。
-
+        } // 下面几个同理总是显式传，CLI 和 CC Switch 用同一个目录（Grok Build 的启停状态由
+          // CC Switch 直接读 `<GROK_HOME>/config.toml`）。
     };
     // CC Switch 启动时给自己设了 RUST_BACKTRACE=1（panic_hook），子进程会继承：Codex 这类
     // Rust 写的 CLI 一报错就把整段堆栈打进 stderr，进而塞满失败提示。这里显式关掉。
@@ -520,9 +518,7 @@ pub(super) fn wsl_root_for_app(app: PluginApp) -> Option<PathBuf> {
         let override_dir = (match app.app_type() {
             AppType::Claude => crate::settings::get_claude_override_dir(),
             AppType::Codex => crate::settings::get_codex_override_dir(),
-            AppType::Dsh | AppType::WorkBuddy => {
-                crate::settings::get_pi_override_dir()
-            }
+            AppType::Dsh | AppType::WorkBuddy => crate::settings::get_pi_override_dir(),
             _ => None,
         })?;
         wsl_unc_root(&override_dir)
@@ -857,7 +853,6 @@ fn run_list(app: PluginApp, with_catalog: bool) -> Result<PluginListing, String>
     Ok(match app {
         PluginApp::Claude => parse_claude_listing(&value, wsl_root.as_deref()),
         PluginApp::Codex => parse_codex_listing(&value, wsl_root.as_deref()),
-
         // OpenClaw、Pi、Antigravity 的列表命令不同，不走这里
     })
 }
@@ -866,7 +861,6 @@ fn run_list(app: PluginApp, with_catalog: bool) -> Result<PluginListing, String>
 /// 几千项），每次启停、安装后的刷新都走这条便宜的路。
 pub fn list_installed(app: PluginApp) -> Result<Vec<PluginEntry>, String> {
     match app {
-
         _ => run_list(app, false).map(|listing| listing.installed),
     }
 }
@@ -875,7 +869,6 @@ pub fn list_installed(app: PluginApp) -> Result<Vec<PluginEntry>, String> {
 /// 目录只在市场增删、刷新时变，前端用「目录 − 已安装」得到「发现」，装、卸都不用重读它。
 pub fn list_catalog(app: PluginApp) -> Result<Vec<PluginEntry>, String> {
     match app {
-
         _ => run_list(app, true).map(catalog_from_listing),
     }
 }
@@ -1019,9 +1012,8 @@ pub fn set_plugin_enabled(
                 changed,
                 ..Default::default()
             })
-        }
-        // 不代传 `--accept-capabilities`：要权限确认的插件，CLI 会报错让用户去终端里确认
-        // Pi 没有包级开关命令，改 settings.json 里的资源过滤
+        } // 不代传 `--accept-capabilities`：要权限确认的插件，CLI 会报错让用户去终端里确认
+          // Pi 没有包级开关命令，改 settings.json 里的资源过滤
     }
 }
 
@@ -1156,8 +1148,7 @@ pub fn update_plugin(
                 .map(|v| ok_outcome(&v))?;
             restore_codex_plugin_disabled_if_needed(db, id, was_disabled, epoch_before)?;
             Ok(outcome)
-        }
-        // 本地来源直接加载目录，没有可更新的
+        } // 本地来源直接加载目录，没有可更新的
     }
 }
 
@@ -1175,8 +1166,7 @@ pub fn add_marketplace(app: PluginApp, source: &str) -> Result<PluginActionOutco
             } else {
                 codex_action_result(&out).map(|v| codex_marketplace_add_outcome(&v))
             }
-        }
-        // Grok Build 的 `marketplace add` 不认 `--json`
+        } // Grok Build 的 `marketplace add` 不认 `--json`
     }
 }
 
@@ -1194,8 +1184,7 @@ pub fn remove_marketplace(app: PluginApp, name: &str) -> Result<PluginActionOutc
             } else {
                 codex_action_result(&out).map(|v| ok_outcome(&v))
             }
-        }
-        // 连带卸掉从这个市场装的插件（CLI 自己的行为，前端确认框里写明了）
+        } // 连带卸掉从这个市场装的插件（CLI 自己的行为，前端确认框里写明了）
     }
 }
 

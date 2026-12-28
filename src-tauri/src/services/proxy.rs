@@ -315,8 +315,6 @@ impl ProxyService {
                 .is_some_and(crate::codex_config::codex_config_has_official_proxy_route)
     }
 
-
-
     // ==================== Live 配置读写辅助方法 ====================
 
     fn read_claude_live(&self) -> Result<Value, String> {
@@ -354,8 +352,6 @@ impl ProxyService {
         crate::codex_config::read_codex_live_settings()
             .map_err(|e| format!("读取 Codex Live 配置失败: {e}"))
     }
-
-
 
     // ==================== 原有方法 ====================
 
@@ -504,7 +500,7 @@ mod tests {
     use super::*;
     async fn seed_distinct_app_proxy_configs(db: &Database) -> Vec<Value> {
         let mut configs = Vec::new();
-        for (app, retries) in [("claude", 6), ("codex", 0),  ] {
+        for (app, retries) in [("claude", 6), ("codex", 0)] {
             let mut config = db.get_proxy_config_for_app(app).await.unwrap();
             config.enabled = retries % 2 == 0;
             config.auto_failover_enabled = retries % 2 != 0;

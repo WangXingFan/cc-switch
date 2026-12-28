@@ -220,28 +220,7 @@ describe("useDirectorySettings", () => {
     expect(result.current.resolvedDirs.appConfig).toBe("/home/mock/.cc-switch");
   });
 
-  it("updates openclaw directory when browsing succeeds", async () => {
-    selectConfigDirectoryMock.mockResolvedValue("/picked/openclaw");
-
-    const { result } = renderHook(() =>
-      useDirectorySettings({
-        settings: createSettings({ openclawConfigDir: undefined }),
-        onUpdateSettings,
-      }),
-    );
-
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    await act(async () => {
-      await result.current.browseDirectory("openclaw");
-    });
-
-    expect(selectConfigDirectoryMock).toHaveBeenCalledWith("/remote/openclaw");
-    expect(onUpdateSettings).toHaveBeenCalledWith({
-      openclawConfigDir: "/picked/openclaw",
-    });
-    expect(result.current.resolvedDirs.openclaw).toBe("/picked/openclaw");
-  });
+  
 
   it("resetAllDirectories applies provided resolved values", async () => {
     const { result } = renderHook(() =>

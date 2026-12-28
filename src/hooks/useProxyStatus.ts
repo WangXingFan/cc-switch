@@ -149,7 +149,7 @@ export function useProxyStatus() {
 
   return {
     status,
-    isRunning: status?.running || false,
+    isRunning: status?.running,
     takeoverStatus,
     isInitialStatusPending: isProxyStatusPending || isTakeoverStatusPending,
 

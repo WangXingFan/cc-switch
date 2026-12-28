@@ -33,8 +33,6 @@ pub fn claude(projection: &ClaudeProjection) -> Contract {
     }
 }
 
-
-
 fn sorted(map: &Map<String, Value>) -> Value {
     let mut entries: Vec<_> = map.iter().collect();
     entries.sort_by(|a, b| a.0.cmp(b.0));

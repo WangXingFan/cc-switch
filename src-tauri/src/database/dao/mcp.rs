@@ -251,5 +251,4 @@ mod tests {
         assert!(updated.is_none());
         assert!(db.get_all_mcp_servers().expect("read servers").is_empty());
     }
-
 }

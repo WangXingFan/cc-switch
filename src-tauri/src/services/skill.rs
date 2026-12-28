@@ -742,8 +742,7 @@ impl SkillService {
     /// 获取所有已安装的 Skills
     pub fn get_all_installed(db: &Arc<Database>) -> Result<Vec<InstalledSkill>> {
         let mut skills = db.get_all_installed_skills()?;
-        for skill in skills.values_mut() {
-        }
+        for skill in skills.values_mut() {}
         Ok(skills.into_values().collect())
     }
 
@@ -1025,34 +1024,30 @@ impl SkillService {
         // 全项目只有这一处调用且未暴露为命令，若在此直接返回 Err，用户就再也无法
         // 从界面删掉这条记录，只能手改 SQLite。安全目标是「不碰危险路径」，
         // 不是「把用户锁在坏状态里」。
-let backup_path =
-            match Self::require_valid_directory(&skill.directory) {
-                Ok(directory) => {
-                    let ssot_dir = Self::get_ssot_dir()?;
-let backup_path = Self::create_uninstall_backup(&skill)?.map(|path| path.to_string_lossy().to_string());
-                    for app in AppType::all() {
-                        let _ = Self::remove_from_app_preserving(
-                            &directory,
-                            &app,
-None,
-                        );
-                    }
-
-                    // 从 SSOT 删除
-                    let skill_path = ssot_dir.join(&directory);
-if skill_path.exists() {
-                        fs::remove_dir_all(&skill_path)?;
-                    }
-backup_path
+        let backup_path = match Self::require_valid_directory(&skill.directory) {
+            Ok(directory) => {
+                let ssot_dir = Self::get_ssot_dir()?;
+                let backup_path = Self::create_uninstall_backup(&skill)?
+                    .map(|path| path.to_string_lossy().to_string());
+                for app in AppType::all() {
+                    let _ = Self::remove_from_app_preserving(&directory, &app, None);
                 }
-                Err(err) => {
-                    log::warn!(
+
+                // 从 SSOT 删除
+                let skill_path = ssot_dir.join(&directory);
+                if skill_path.exists() {
+                    fs::remove_dir_all(&skill_path)?;
+                }
+                backup_path
+            }
+            Err(err) => {
+                log::warn!(
                     "Skill {id} 的 directory 非法（{:?}），跳过文件清理，仅删除数据库记录: {err}",
                     skill.directory
                 );
-None
-                }
-            };
+                None
+            }
+        };
 
         // 从数据库删除
         db.delete_skill(id)?;
@@ -1066,9 +1061,7 @@ None
                 .unwrap_or_default()
         );
 
-        Ok(SkillUninstallResult {
-            backup_path,
-        })
+        Ok(SkillUninstallResult { backup_path })
     }
 
     // ========== 更新检测 ==========
@@ -1119,7 +1112,6 @@ None
         }
         Ok(())
     }
-
 
     fn collect_tree_entries(current: &Path, entries: &mut Vec<PathBuf>) -> Result<()> {
         for entry in
@@ -2038,7 +2030,12 @@ None
         app_dir.join(directory).is_dir()
     }
 
-fn preflight_install_destination(_source: &Path, _directory: &str, app: &AppType) -> Result<()> { Self::get_distinct_app_skills_dir(&Self::get_ssot_dir()?, app)?;
+    fn preflight_install_destination(
+        _source: &Path,
+        _directory: &str,
+        app: &AppType,
+    ) -> Result<()> {
+        Self::get_distinct_app_skills_dir(&Self::get_ssot_dir()?, app)?;
         Ok(())
     }
 
@@ -2062,10 +2059,6 @@ fn preflight_install_destination(_source: &Path, _directory: &str, app: &AppType
         Ok(())
     }
 
-
-
-
-
     /// 获取当前同步方式配置
     fn get_sync_method() -> SyncMethod {
         crate::settings::get_skill_sync_method()
@@ -2078,7 +2071,6 @@ fn preflight_install_destination(_source: &Path, _directory: &str, app: &AppType
     /// - Symlink: 仅使用 symlink
     /// - Copy: 仅使用文件复制
     pub fn sync_to_app_dir(directory: &str, app: &AppType) -> Result<()> {
-
         // directory 可能来自被污染的 DB 行（如同步导入的远端快照），join 前必须校验。
         let directory = Self::require_valid_directory(directory)?;
 
@@ -2091,7 +2083,6 @@ fn preflight_install_destination(_source: &Path, _directory: &str, app: &AppType
         fs::create_dir_all(&app_dir)?;
 
         let dest = app_dir.join(&directory);
-
 
         let sync_method = Self::get_sync_method();
 
@@ -2259,7 +2250,6 @@ fn preflight_install_destination(_source: &Path, _directory: &str, app: &AppType
         app: &AppType,
         preserved_path: Option<&Path>,
     ) -> Result<()> {
-
         // directory 可能来自被污染的 DB 行（如同步导入的远端快照），
         // 这里执行的是删除操作，join 前必须校验，防止任意目录删除。
         let directory = Self::require_valid_directory(directory)?;
@@ -2289,7 +2279,6 @@ fn preflight_install_destination(_source: &Path, _directory: &str, app: &AppType
 
     /// Caller must hold either the Skills state read or write guard.
     fn sync_to_app_unlocked(db: &Arc<Database>, app: &AppType) -> Result<()> {
-
         let skills = db.get_all_installed_skills()?;
         let ssot_dir = Self::get_ssot_dir()?;
         let app_dir = Self::get_distinct_app_skills_dir(&ssot_dir, app)?;
@@ -5663,20 +5652,6 @@ mod tests {
         .expect("write SKILL.md");
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     /// CC_SWITCH_TEST_HOME 隔离守卫（serial 测试间互斥由 #[serial] 保证，
     /// 守卫只负责在测试结束后恢复原值）。
     struct TestHomeGuard(Option<std::ffi::OsString>);
@@ -5919,7 +5894,6 @@ mod tests {
         assert!(victim.exists(), "victim directory must not be deleted");
     }
 
-
     #[test]
     #[serial_test::serial]
     fn migrate_storage_rejects_an_aliased_destination_before_moving_skills() {
@@ -5950,7 +5924,6 @@ mod tests {
             "validation must happen before any source is moved"
         );
     }
-
 
     #[test]
     #[serial_test::serial]
@@ -5986,8 +5959,6 @@ mod tests {
             "poisoned row must be deleted from the database"
         );
     }
-
-
 
     #[test]
     #[serial_test::serial]

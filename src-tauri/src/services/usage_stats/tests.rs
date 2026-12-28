@@ -942,7 +942,6 @@ fn test_effective_filter_dedups_only_codex_request_model_alias() -> Result<(), A
     Ok(())
 }
 
-
 #[test]
 fn test_effective_filter_dedups_claude_session_against_desktop_proxy() -> Result<(), AppError> {
     let conn = Connection::open_in_memory()?;
@@ -966,7 +965,6 @@ fn test_effective_filter_dedups_claude_session_against_desktop_proxy() -> Result
 
     Ok(())
 }
-
 
 #[test]
 fn test_backfill_missing_usage_costs_uses_new_gpt_5_5_pricing() -> Result<(), AppError> {
@@ -1266,7 +1264,6 @@ fn test_request_logs_report_fresh_input_like_the_summary() -> Result<(), AppErro
     );
     Ok(())
 }
-
 
 #[test]
 fn test_backfill_missing_usage_costs_uses_stored_multiplier() -> Result<(), AppError> {
@@ -3224,7 +3221,6 @@ fn test_agy_session_includes_first_token_in_speed_duration() -> Result<(), AppEr
     Ok(())
 }
 
-
 #[test]
 fn test_get_provider_stats_excludes_partial_rollup_boundary_days() -> Result<(), AppError> {
     let db = Database::memory()?;
@@ -4168,8 +4164,6 @@ fn test_hydrogen_orchestrator_backfills_without_transcripts() -> Result<(), AppE
     assert_eq!(totals, (3, 3_000_000, 300_000, 3_000_000));
     Ok(())
 }
-
-
 
 #[test]
 fn test_orchestrator_cli_worker_alias_pricing_and_orphan_backfill() -> Result<(), AppError> {

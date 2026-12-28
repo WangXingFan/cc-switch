@@ -49,7 +49,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const IMPORT_SKILLS_APP_IDS = SKILLS_APP_IDS.filter((app) => app !== "pi");
+const IMPORT_SKILLS_APP_IDS = SKILLS_APP_IDS.filter((app) => true);
 
 interface UnifiedSkillsPanelProps {
   onOpenDiscovery: () => void;
@@ -130,7 +130,7 @@ const UnifiedSkillsPanel = React.forwardRef<
   const updateSkillMutation = useUpdateSkill();
   const [isUpdatingAll, setIsUpdatingAll] = useState(false);
   const visibleSkillAppIds =
-    currentApp === "pi" ? SKILLS_APP_IDS : IMPORT_SKILLS_APP_IDS;
+    IMPORT_SKILLS_APP_IDS;
 
   const mutationPending =
     deleteBackupMutation.isPending ||
@@ -214,14 +214,14 @@ const UnifiedSkillsPanel = React.forwardRef<
   const enabledCounts = useMemo(() => {
     const counts = {
       claude: 0,
-      "claude-desktop": 0,
+      
       codex: 0,
-      gemini: 0,
-      grokbuild: 0,
-      opencode: 0,
-      openclaw: 0,
-      hermes: 0,
-      pi: 0,
+      
+      
+      
+      
+      
+      
       dsh: 0,
       workbuddy: 0,
     };
@@ -328,8 +328,7 @@ const UnifiedSkillsPanel = React.forwardRef<
         try {
           const result = await uninstallMutation.mutateAsync(skill.id);
           setConfirmDialog(null);
-          const piCleanupIncomplete =
-            result.piCleanupIncomplete || Boolean(result.preservedPiPath);
+          
           const toastOptions = {
             description: result.preservedPiPath
               ? t("skills.uninstallPiPreserved", {
@@ -1045,12 +1044,12 @@ const ImportSkillsDialog: React.FC<ImportSkillsDialogProps> = ({
         {
           claude: skill.foundIn.includes("claude"),
           codex: skill.foundIn.includes("codex"),
-          gemini: skill.foundIn.includes("gemini"),
-          grokbuild: skill.foundIn.includes("grokbuild"),
-          opencode: skill.foundIn.includes("opencode"),
-          openclaw: false,
-          hermes: skill.foundIn.includes("hermes"),
-          pi: false,
+          
+          
+          
+          
+          
+          
         },
       ]),
     ),
@@ -1073,12 +1072,12 @@ const ImportSkillsDialog: React.FC<ImportSkillsDialogProps> = ({
         apps: selectedApps[directory] ?? {
           claude: false,
           codex: false,
-          gemini: false,
-          grokbuild: false,
-          opencode: false,
-          openclaw: false,
-          hermes: false,
-          pi: false,
+          
+          
+          
+          
+          
+          
         },
       })),
     );
@@ -1119,11 +1118,11 @@ const ImportSkillsDialog: React.FC<ImportSkillsDialogProps> = ({
                         selectedApps[skill.directory] ?? {
                           claude: false,
                           codex: false,
-                          gemini: false,
-                          grokbuild: false,
-                          opencode: false,
-                          openclaw: false,
-                          hermes: false,
+                          
+                          
+                          
+                          
+                          
                         }
                       }
                       onToggle={(app, enabled) => {
@@ -1133,11 +1132,11 @@ const ImportSkillsDialog: React.FC<ImportSkillsDialogProps> = ({
                             ...(prev[skill.directory] ?? {
                               claude: false,
                               codex: false,
-                              gemini: false,
-                              grokbuild: false,
-                              opencode: false,
-                              openclaw: false,
-                              hermes: false,
+                              
+                              
+                              
+                              
+                              
                             }),
                             [app]: enabled,
                           },

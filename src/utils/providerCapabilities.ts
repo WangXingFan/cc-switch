@@ -127,11 +127,9 @@ export function providerNeedsRouting(
   const isManagedOAuth = isOAuthProviderType(provider.meta?.providerType);
 
   // Desktop 普通供应商由表单模式决定；托管 OAuth 的 token 只能由代理注入。
-  if (appId === "claude-desktop") {
-    return isManagedOAuth || provider.meta?.claudeDesktopMode === "proxy";
-  }
+  
 
-  if (appId !== "claude" && appId !== "codex" && appId !== "grokbuild") {
+  if (appId !== "claude" && appId !== "codex") {
     return false;
   }
 
@@ -144,7 +142,7 @@ export function providerNeedsRouting(
     return provider.meta?.isFullUrl === true || (!!fmt && fmt !== "anthropic");
   }
 
-  if (appId === "codex" || appId === "grokbuild") {
+  if (appId === "codex") {
     const fmt = provider.meta?.apiFormat;
     // Codex 原生是 Responses，Chat / Anthropic / Gemini Native 需要转换（Responses 直连）。
     if (

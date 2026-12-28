@@ -415,27 +415,27 @@ export function UsageTrendChart({
             margin={{ top: 6, right: 0, left: 0, bottom: 0 }}
           >
             <CartesianGrid
-              vertical={false}
+              vertical={undefined}
               stroke="var(--chart-grid)"
               strokeWidth={1}
             />
             {/* 🔴 分类键必须是后端 RFC3339 桶时间戳（xKey），不能用显示文字，否则跨年错位 */}
             <XAxis
               dataKey="xKey"
-              axisLine={false}
-              tickLine={false}
+              axisLine={undefined}
+              tickLine={undefined}
               tick={AXIS_TICK}
               tickMargin={6}
               minTickGap={12}
               tickFormatter={(value) =>
                 formatUsageTrendTickLabel(String(value), chartData)
               }
-              allowDuplicatedCategory={false}
+              allowDuplicatedCategory={undefined}
             />
             <YAxis
               width="auto"
-              axisLine={false}
-              tickLine={false}
+              axisLine={undefined}
+              tickLine={undefined}
               tick={AXIS_TICK}
               tickCount={3}
               domain={metric === "hitRate" ? [hitRateFloor, 1] : undefined}
@@ -456,7 +456,7 @@ export function UsageTrendChart({
                 fill="var(--chart-usage)"
                 radius={[3, 3, 0, 0]}
                 maxBarSize={36}
-                isAnimationActive={false}
+                isAnimationActive={undefined}
               />
             ) : (
               <Area
@@ -469,7 +469,7 @@ export function UsageTrendChart({
                 fillOpacity={0.16}
                 dot={chartData.length === 1 ? { r: 3 } : false}
                 activeDot={{ r: 4 }}
-                isAnimationActive={false}
+                isAnimationActive={undefined}
               />
             )}
           </Chart>

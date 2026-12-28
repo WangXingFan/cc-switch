@@ -1561,7 +1561,13 @@ pub async fn get_coding_plan_quota(
 
 #[cfg(test)]
 mod tests {
-    use super::{detect_provider, parse_afp_tiers, parse_coding_plan_tiers, parse_minimax_tiers, parse_zhipu_token_tiers, query_zhipu_team_at, volcengine_canonical_query, volcengine_is_auth_error_code, volcengine_region, volcengine_response_error, volcengine_sign, zhipu_quota_base, CodingPlanProvider, TIER_FIVE_HOUR, TIER_MONTHLY, TIER_WEEKLY_LIMIT};
+    use super::{
+        detect_provider, parse_afp_tiers, parse_coding_plan_tiers, parse_minimax_tiers,
+        parse_zhipu_token_tiers, query_zhipu_team_at, volcengine_canonical_query,
+        volcengine_is_auth_error_code, volcengine_region, volcengine_response_error,
+        volcengine_sign, zhipu_quota_base, CodingPlanProvider, TIER_FIVE_HOUR, TIER_MONTHLY,
+        TIER_WEEKLY_LIMIT,
+    };
     use serde_json::json;
 
     #[test]
@@ -1583,11 +1589,6 @@ mod tests {
         assert!(detect_provider("https://api.minimax.cn.example.com/v1").is_none());
         assert!(detect_provider("https://api.minimax.io.example.com/v1").is_none());
     }
-
-
-
-
-
 
     #[test]
     fn zhipu_new_plan_two_tiers_sorted_by_reset_time() {

@@ -10,7 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UNKNOWN_PROJECT_DIR_KEY } from "@/components/sessions/utils";
 import { SessionManagerPage } from "@/components/sessions/SessionManagerPage";
-import { piApi } from "@/lib/api/pi";
+
 import { sessionsApi } from "@/lib/api/sessions";
 import { settingsApi } from "@/lib/api/settings";
 import type { SessionMessage, SessionMeta } from "@/types";
@@ -258,18 +258,7 @@ describe("SessionManagerPage", () => {
     vi.useRealTimers();
   });
 
-  it("surfaces a relative Pi sessionDir instead of presenting an empty scan as authoritative", async () => {
-    const discovery = vi.spyOn(piApi, "getSessionDiscovery").mockResolvedValue({
-      status: "requires_project_context",
-      configuredPath: ".pi/sessions",
-    });
-
-    renderPage("pi");
-
-    expect(await screen.findByText(".pi/sessions")).toBeInTheDocument();
-    expect(discovery).toHaveBeenCalledTimes(1);
-    discovery.mockRestore();
-  });
+  
 
   it("lists the current app's sessions grouped by project with unknown last", async () => {
     renderPage("codex");
@@ -625,14 +614,7 @@ describe("SessionManagerPage", () => {
     );
   });
 
-  it("shows the Claude Desktop note when coming from Claude Desktop", async () => {
-    renderPage("claude", { fromApp: "claude-desktop" });
-    expect(
-      await screen.findByText(
-        "Claude Desktop 没有单独的会话记录，这里显示 Claude Code 的会话。",
-      ),
-    ).toBeInTheDocument();
-  });
+  
 
   it("filters by search and offers to clear an empty search", async () => {
     renderPage("codex");
@@ -702,21 +684,7 @@ describe("SessionManagerPage", () => {
     expect(await screen.findByText("Alpha Session")).toBeInTheDocument();
   });
 
-  it("explains why a Hermes session cannot be resumed", async () => {
-    renderPage("hermes");
-    await screen.findByText("Hermes Session");
-    openRow("Hermes Session");
-
-    expect(
-      await screen.findByText("暂不支持从命令行恢复 Hermes 会话"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "复制恢复命令" }),
-    ).toHaveAttribute("aria-disabled", "true");
-    expect(
-      screen.getByText("Hermes 只显示最近 500 个会话"),
-    ).toBeInTheDocument();
-  });
+  
 
   it("shows the read error instead of an empty session", async () => {
     const spy = vi

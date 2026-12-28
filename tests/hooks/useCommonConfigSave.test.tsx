@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCodexCommonConfig } from "@/components/providers/forms/hooks/useCodexCommonConfig";
-import { useGeminiCommonConfig } from "@/components/providers/forms/hooks/useGeminiCommonConfig";
+
 
 const getCommonConfigSnippetMock = vi.fn();
 const setCommonConfigSnippetMock = vi.fn();

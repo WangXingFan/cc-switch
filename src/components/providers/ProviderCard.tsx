@@ -11,7 +11,7 @@ import type {
   DraggableAttributes,
   DraggableSyntheticListeners,
 } from "@dnd-kit/core";
-import type { OpenClawProviderConfig, Provider } from "@/types";
+import type {  Provider } from "@/types";
 import type { AppId } from "@/lib/api";
 import { authApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ import CopilotQuotaFooter from "@/components/CopilotQuotaFooter";
 import CodexOauthQuotaFooter from "@/components/CodexOauthQuotaFooter";
 import XaiOauthQuotaFooter from "@/components/XaiOauthQuotaFooter";
 import { PROVIDER_TYPES, TEMPLATE_TYPES } from "@/config/constants";
-import { isHermesReadOnlyProvider } from "@/config/hermesProviderPresets";
+
 import { ProviderHealthBadge } from "@/components/providers/ProviderHealthBadge";
 import { FailoverPriorityBadge } from "@/components/providers/FailoverPriorityBadge";
 import {
@@ -54,7 +54,7 @@ interface ProviderCardProps {
   isCurrent: boolean;
   appId: AppId;
   isInConfig?: boolean; // OpenCode: 是否已添加到 opencode.json
-  isOmo?: boolean;
+  false?: boolean;
   isOmoSlim?: boolean;
   onSwitch: (provider: Provider) => void;
   onEdit: (provider: Provider) => void;
@@ -107,15 +107,7 @@ function isOfficialProvider(provider: Provider, appId: AppId): boolean {
       (!apiKey || (typeof apiKey === "string" && apiKey.trim() === ""))
     );
   }
-  if (appId === "gemini") {
-    // 无 GEMINI_API_KEY 且无 GOOGLE_GEMINI_BASE_URL → Google OAuth 官方模式
-    const apiKey = config?.env?.GEMINI_API_KEY;
-    const baseUrl = config?.env?.GOOGLE_GEMINI_BASE_URL;
-    return (
-      (!apiKey || (typeof apiKey === "string" && apiKey.trim() === "")) &&
-      (!baseUrl || (typeof baseUrl === "string" && baseUrl.trim() === ""))
-    );
-  }
+  
   return false;
 }
 
@@ -173,14 +165,14 @@ export function ProviderCard({
   isCurrent,
   appId,
   isInConfig = true,
-  isOmo = false,
-  isOmoSlim = false,
+   = false,
+   = false,
   onSwitch,
   onEdit,
   onDelete,
   onRemoveFromConfig,
-  onDisableOmo,
-  onDisableOmoSlim,
+  
+  
   onConfigureUsage,
   onOpenWebsite,
   onDuplicate,
@@ -235,11 +227,11 @@ export function ProviderCard({
   );
 
   // OMO and OMO Slim share the same card behavior
-  const isAnyOmo = isOmo || isOmoSlim;
-  const handleDisableAnyOmo = isOmoSlim ? onDisableOmoSlim : onDisableOmo;
+  
+  
   const isAdditiveMode =
-    (appId === "opencode" && !isAnyOmo) ||
-    ["pi", "dsh", "workbuddy"].includes(appId);
+    (false) ||
+    ["dsh", "workbuddy"].includes(appId);
 
   const { data: health } = useProviderHealth(
     provider.id,
@@ -255,14 +247,7 @@ export function ProviderCard({
     return extractApiUrl(provider, fallbackUrlText);
   }, [provider, fallbackUrlText]);
 
-  const openclawDefaultModelOptions = useMemo(() => {
-    if (appId !== "openclaw") return [];
-    const config = provider.settingsConfig as OpenClawProviderConfig;
-    if (!Array.isArray(config?.models)) return [];
-    return config.models
-      .filter((model) => typeof model.id === "string" && model.id.trim())
-      .map((model) => ({ id: model.id, name: model.name }));
-  }, [appId, provider.settingsConfig]);
+  
 
   const isClickableUrl = useMemo(() => {
     if (provider.notes?.trim()) {
@@ -285,7 +270,7 @@ export function ProviderCard({
     hasKeyBalanceQuery;
   const isOfficial = isOfficialProvider(provider, appId);
   const supportsOfficialSubscription =
-    isOfficial && ["claude", "codex", "gemini", "grokbuild"].includes(appId);
+    isOfficial && ["claude", "codex"].includes(appId);
   const isOfficialSubscriptionUsage =
     provider.meta?.usage_script?.templateType ===
     TEMPLATE_TYPES.OFFICIAL_SUBSCRIPTION;
@@ -312,8 +297,7 @@ export function ProviderCard({
     provider.meta?.usage_script?.templateType === "github_copilot";
   // Hermes v12+ overlay entries live under the `providers:` dict and are
   // read-only here — writes have to go through Hermes Web UI.
-  const isHermesReadOnly =
-    appId === "hermes" && isHermesReadOnlyProvider(provider.settingsConfig);
+  
   const isCodexOauth =
     appId === "codex"
       ? isBoundCodexOfficial
@@ -370,11 +354,7 @@ export function ProviderCard({
   // - 普通模式：isCurrent
   const isActiveProvider = isAnyOmo
     ? isCurrent
-    : appId === "openclaw"
-      ? Boolean(isDefaultModel)
-      : appId === "opencode" || appId === "pi"
-        ? false
-        : isAutoFailoverEnabled
+    : isAutoFailoverEnabled
           ? activeProviderId === provider.id
           : isCurrent;
 
@@ -467,11 +447,7 @@ export function ProviderCard({
 
               {groupMenu}
 
-              {isOmo && (
-                <span className="inline-flex items-center rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
-                  OMO
-                </span>
-              )}
+              
 
               {isOmoSlim && (
                 <span className="inline-flex items-center rounded-md bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
@@ -479,15 +455,7 @@ export function ProviderCard({
                 </span>
               )}
 
-              {appId === "claude-desktop" &&
-                providerNeedsRouting(appId, provider) && (
-                  <ProviderStatusBadge
-                    tone="info"
-                    label={t("provider.needsRouting", {
-                      defaultValue: "需要路由",
-                    })}
-                  />
-                )}
+              
 
               {appId === "claude" && providerNeedsRouting(appId, provider) && (
                 <ProviderStatusBadge
@@ -734,7 +702,7 @@ export function ProviderCard({
               isProxyTakeover={isProxyTakeover}
               isOfficialBlockedByProxy={isOfficialBlockedByProxy}
               isReadOnly={isHermesReadOnly}
-              isOmo={isAnyOmo}
+              false={isAnyOmo}
               onSwitch={() => onSwitch(provider)}
               onEdit={() => onEdit(provider)}
               onDuplicate={() => onDuplicate(provider)}
@@ -762,7 +730,7 @@ export function ProviderCard({
                   ? () => onRemoveFromConfig(provider)
                   : undefined
               }
-              onDisableOmo={handleDisableAnyOmo}
+              
               onOpenTerminal={
                 onOpenTerminal ? () => onOpenTerminal(provider) : undefined
               }
@@ -776,7 +744,7 @@ export function ProviderCard({
               isRemovalProtected={isRemovalProtected}
               isStateChangeProtected={isStateChangeProtected}
               defaultModelOptions={openclawDefaultModelOptions}
-              onSetAsDefault={onSetAsDefault}
+              
             />
           </div>
         </div>
@@ -791,7 +759,7 @@ export function ProviderCard({
             usageEnabled={usageEnabled}
             isCurrent={isCurrent}
             isInConfig={isInConfig}
-            inline={false}
+            inline={undefined}
           />
         </div>
       )}

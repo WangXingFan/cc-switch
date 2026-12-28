@@ -17,21 +17,7 @@ base_url = "https://opencode.ai/zen/go/v1"
 wire_api = "responses"
 requires_openai_auth = true`;
 
-describe("detectCodingPlanProvider (OpenCode Go)", () => {
-  it("matches both base variants across apps", () => {
-    // claude/claude-desktop 预设是 /zen/go，codex/opencode/pi 是 /zen/go/v1
-    expect(detectCodingPlanProvider("https://opencode.ai/zen/go")).toBe(
-      "opencode_go",
-    );
-    expect(detectCodingPlanProvider("https://opencode.ai/zen/go/v1")).toBe(
-      "opencode_go",
-    );
-  });
 
-  it("does not match OpenCode Zen (pay-as-you-go, no usage API)", () => {
-    expect(detectCodingPlanProvider("https://opencode.ai/zen/v1")).toBeNull();
-  });
-});
 
 describe("detectCodingPlanProvider (MiniMax)", () => {
   it.each([
@@ -73,18 +59,7 @@ describe("extractBaseUrlForUsageDetection", () => {
     ).toBe("https://opencode.ai/zen/go/v1");
   });
 
-  it("reads options.baseURL for opencode and baseUrl for pi", () => {
-    expect(
-      extractBaseUrlForUsageDetection("opencode", {
-        options: { baseURL: "https://opencode.ai/zen/go/v1" },
-      }),
-    ).toBe("https://opencode.ai/zen/go/v1");
-    expect(
-      extractBaseUrlForUsageDetection("pi", {
-        baseUrl: "https://opencode.ai/zen/go/v1",
-      }),
-    ).toBe("https://opencode.ai/zen/go/v1");
-  });
+  
 
   it("returns null for unsupported apps", () => {
     expect(
@@ -111,39 +86,7 @@ describe("injectCodingPlanUsageScript", () => {
     });
   };
 
-  it("injects OpenCode Go for every app that ships its preset", () => {
-    expectInjected(
-      inject("claude", {
-        settingsConfig: {
-          env: { ANTHROPIC_BASE_URL: "https://opencode.ai/zen/go" },
-        },
-      }),
-    );
-    expectInjected(
-      inject("claude-desktop", {
-        settingsConfig: {
-          env: { ANTHROPIC_BASE_URL: "https://opencode.ai/zen/go" },
-        },
-      }),
-    );
-    expectInjected(
-      inject("codex", {
-        settingsConfig: { config: OPENCODE_GO_CODEX_TOML },
-      }),
-    );
-    expectInjected(
-      inject("opencode", {
-        settingsConfig: {
-          options: { baseURL: "https://opencode.ai/zen/go/v1" },
-        },
-      }),
-    );
-    expectInjected(
-      inject("pi", {
-        settingsConfig: { baseUrl: "https://opencode.ai/zen/go/v1" },
-      }),
-    );
-  });
+  
 
   it("keeps the existing claude behavior for other coding plans", () => {
     const injected = inject("claude", {

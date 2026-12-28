@@ -33,19 +33,7 @@ describe("ProviderCard layout", () => {
     );
   });
 
-  it("does not add a Pi-only model list to provider cards", () => {
-    expect(source).not.toContain("ProviderModelSummary");
-    expect(source).not.toContain("extractPiModelSummaryItems");
-  });
+  
 
-  it("keeps Pi provider cards independent from routing capability state", () => {
-    const listSource = fs.readFileSync(PROVIDER_LIST_TSX, "utf8");
-
-    expect(source).not.toContain("piCurrentRoute");
-    expect(source).not.toContain("isFailoverEligible");
-    expect(listSource).not.toContain("gatewayStatus");
-    expect(listSource).not.toContain("activeRoute");
-    expect(listSource).not.toContain("pi.gatewayReason");
-    expect(listSource).not.toContain("pi.route");
-  });
+  
 });

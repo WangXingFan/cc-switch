@@ -328,8 +328,7 @@ fn settings_contain_common_config(app_type: &AppType, settings: &Value, snippet:
 
             toml_item_is_subset(target_doc.as_item(), source_doc.as_item())
         }
-        AppType::Dsh
-        | AppType::WorkBuddy => false,
+        AppType::Dsh | AppType::WorkBuddy => false,
     }
 }
 
@@ -390,8 +389,7 @@ pub(crate) fn remove_common_config_from_settings(
             }
             Ok(result)
         }
-        AppType::Dsh
-        | AppType::WorkBuddy => Ok(settings.clone()),
+        AppType::Dsh | AppType::WorkBuddy => Ok(settings.clone()),
     }
 }
 
@@ -421,7 +419,6 @@ pub(crate) fn write_live_for_state(
         )?;
         return Ok(());
     }
-
 
     write_live_snapshot(app_type, provider)
 }
@@ -792,8 +789,7 @@ pub fn import_default_config(state: &AppState, app_type: AppType) -> Result<bool
             v
         }
         // OpenCode, OpenClaw and Hermes use additive mode and are handled by early return above
-        AppType::Dsh
-        | AppType::WorkBuddy => {
+        AppType::Dsh | AppType::WorkBuddy => {
             unreachable!("additive mode apps are handled by early return")
         }
     };
@@ -861,12 +857,6 @@ pub fn should_import_default_config_on_startup(
 
     Ok(!state.db.has_any_provider_for_app(app_type.as_str())?)
 }
-
-
-
-
-
-
 
 #[cfg(test)]
 mod tests {

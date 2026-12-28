@@ -1799,7 +1799,6 @@ mod tests {
         assert!(!credentials.exists());
     }
 
-
     #[test]
     fn provider_reasoning_efforts_normalizes_false_key_and_filters_unknown_entries() {
         let mut config = editor_config();
@@ -2795,7 +2794,6 @@ mod tests {
         assert!(!root.join("profiles/web/cordis.patch.yml.lock").exists());
         assert!(!root.join(".credentials.yaml.lock").exists());
     }
-
 
     #[test]
     #[serial_test::serial]

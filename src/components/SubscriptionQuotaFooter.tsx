@@ -468,7 +468,7 @@ const SubscriptionQuotaFooter: React.FC<SubscriptionQuotaFooterProps> = ({
       loading={loading}
       refetch={refetch}
       // expiredHint 里的 {tool} 是 CLI 命令名：Grok 的命令是 `grok` 而非 appId
-      appIdForExpiredHint={appId === "grokbuild" ? "grok" : appId}
+      appIdForExpiredHint={appId}
       inline={inline}
     />
   );

@@ -192,7 +192,7 @@ export function SessionItem({
           />
           <Checkbox
             tabIndex={-1}
-            checked={false}
+            checked={undefined}
             aria-label={t("sessionManager.selectSessionLabel", {
               defaultValue: "选择 {{title}}",
               title,

@@ -173,17 +173,7 @@ requires_openai_auth = true`;
   }, [codexEnabled, baseUrl, apiKey, models.codex]);
 
   // 计算 Gemini 配置 JSON 预览
-  const geminiConfigJson = useMemo(() => {
-    if (!geminiEnabled) return null;
-    const model = models.gemini?.model || "gemini-2.5-pro";
-    return {
-      env: {
-        GOOGLE_GEMINI_BASE_URL: baseUrl,
-        GEMINI_API_KEY: apiKey,
-        GEMINI_MODEL: model,
-      },
-    };
-  }, [geminiEnabled, baseUrl, apiKey, models.gemini]);
+  
 
   // 提交表单
   const handleSubmit = useCallback(() => {

@@ -1408,11 +1408,10 @@ impl RequestForwarder {
         // catalog matching and to the transform's own strip+beta detection).
         let codex_responses_to_chat = matches!(app_type, AppType::Codex)
             && super::providers::should_convert_codex_responses_to_chat(provider, endpoint);
-        let codex_responses_to_gemini_native =
-            matches!(app_type, AppType::Codex)
-                && super::providers::should_convert_codex_responses_to_gemini_native(
-                    provider, endpoint,
-                );
+        let codex_responses_to_gemini_native = matches!(app_type, AppType::Codex)
+            && super::providers::should_convert_codex_responses_to_gemini_native(
+                provider, endpoint,
+            );
         let codex_responses_to_anthropic = matches!(app_type, AppType::Codex)
             && super::providers::should_convert_codex_responses_to_anthropic(provider, endpoint);
         let codex_official_auth_passthrough = matches!(app_type, AppType::Codex)

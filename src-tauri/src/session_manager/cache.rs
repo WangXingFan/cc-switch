@@ -143,7 +143,6 @@ pub fn source_fingerprint(source: &ValidatedSource) -> io::Result<Fingerprint> {
     Ok(fp)
 }
 
-
 fn sqlite_wal_path(db: &Path) -> Option<std::path::PathBuf> {
     let name = db.file_name()?.to_string_lossy().into_owned();
     Some(db.with_file_name(format!("{name}-wal")))
@@ -588,8 +587,6 @@ mod tests {
         let ranges = chunk_ranges(&[100, big, 100, big / 2, big / 2, 1]);
         assert_eq!(ranges, vec![(0, 1), (1, 2), (2, 4), (4, 6)]);
     }
-
-
 
     #[test]
     fn cache_hits_until_file_mtime_changes() {

@@ -14,13 +14,7 @@ export function resolveProviderIcon(
   const normalizedIcon = icon?.trim();
   if (!normalizedIcon) return undefined;
 
-  if (
-    appId === "grokbuild" &&
-    normalizedIcon === "grok" &&
-    !iconColor?.trim()
-  ) {
-    return undefined;
-  }
+  
 
   return normalizedIcon;
 }

@@ -64,7 +64,6 @@ impl PromptService {
         id: &str,
         prompt: Prompt,
     ) -> Result<(), AppError> {
-
         // 检查是否为已启用的提示词
         let is_enabled = prompt.enabled;
 
@@ -105,7 +104,6 @@ impl PromptService {
     }
 
     pub fn enable_prompt(state: &AppState, app: AppType, id: &str) -> Result<(), AppError> {
-
         // 回填当前 live 文件内容到已启用的提示词，或创建备份
         let target_path = prompt_file_path(&app)?;
         if target_path.exists() {
@@ -313,13 +311,6 @@ impl PromptService {
     }
 }
 
-
-
-
-
-
-
-
 #[cfg(test)]
 mod tests {
     use super::project_prompt_set_to_path;
@@ -410,9 +401,4 @@ mod pi_prompt_tests {
             updated_at: Some(1),
         }
     }
-
-
-
-
-
 }

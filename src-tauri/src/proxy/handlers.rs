@@ -131,10 +131,6 @@ pub async fn handle_messages(
     handle_messages_for_app(state, request, AppType::Claude, "Claude", "claude", None).await
 }
 
-
-
-
-
 async fn handle_messages_for_app(
     state: ProxyState,
     request: axum::extract::Request,
@@ -255,8 +251,6 @@ fn claude_response_needs_transform(
         super::providers::claude_api_format_needs_transform,
     )
 }
-
-
 
 /// Claude 格式转换处理（独有逻辑）
 ///
@@ -918,8 +912,6 @@ pub async fn handle_responses(
     handle_responses_for_app(state, request, AppType::Codex, "Codex", "codex").await
 }
 
-
-
 async fn handle_responses_for_app(
     state: ProxyState,
     request: axum::extract::Request,
@@ -1146,8 +1138,6 @@ async fn handle_codex_standalone_passthrough(
     )
     .await
 }
-
-
 
 async fn handle_responses_compact_for_app(
     state: ProxyState,
@@ -2239,8 +2229,6 @@ fn compact_error_message(message: &str, max_chars: usize) -> String {
 // ============================================================================
 // Gemini API 处理器
 // ============================================================================
-
-
 
 fn should_use_claude_transform_streaming(
     requested_streaming: bool,

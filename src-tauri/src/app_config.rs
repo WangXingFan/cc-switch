@@ -380,20 +380,13 @@ impl AppType {
     /// - Additive mode (true): Providers coexist in native config and can be enabled independently
     ///   (OpenCode, OpenClaw, Hermes, Pi)
     pub fn is_additive_mode(&self) -> bool {
-        matches!(
-            self,
-            AppType::Dsh
-                | AppType::WorkBuddy
-        )
+        matches!(self, AppType::Dsh | AppType::WorkBuddy)
     }
 
     pub fn supports_local_proxy(&self) -> bool {
         matches!(
             self,
-            AppType::Claude
-                | AppType::Codex
-                | AppType::Dsh
-                | AppType::WorkBuddy
+            AppType::Claude | AppType::Codex | AppType::Dsh | AppType::WorkBuddy
         )
     }
 
@@ -702,10 +695,7 @@ impl MultiAppConfig {
         log::info!("检测到已存在配置文件且 Prompt 列表为空，将尝试从现有提示词文件自动导入");
 
         let mut imported = false;
-        for app in [
-            AppType::Claude,
-            AppType::Codex,
-        ] {
+        for app in [AppType::Claude, AppType::Codex] {
             // 复用已有的单应用导入逻辑
             if Self::auto_import_prompt_if_exists(self, app)? {
                 imported = true;
@@ -804,10 +794,7 @@ impl MultiAppConfig {
         let mut conflicts = Vec::new();
 
         // 收集所有应用的 MCP
-        for app in [
-            AppType::Claude,
-            AppType::Codex,
-        ] {
+        for app in [AppType::Claude, AppType::Codex] {
             let old_servers = match app {
                 AppType::Claude => &self.mcp.claude.servers,
                 AppType::Codex => &self.mcp.codex.servers,
@@ -926,7 +913,6 @@ mod tests {
     use std::env;
     use std::fs;
     use tempfile::TempDir;
-
 
     struct TempHome {
         #[allow(dead_code)] // 字段通过 Drop trait 管理临时目录生命周期
@@ -1058,8 +1044,6 @@ mod tests {
             "should not re-import when config already exists"
         );
     }
-
-
 
     #[test]
     #[serial]

@@ -921,7 +921,7 @@ export function PluginsPage({ apps, initialApp }: PluginsPageProps) {
           )
         }
         confirmLabel={t("pluginsPage.install")}
-        danger={false}
+        danger={undefined}
         onCancel={() => setInstallTarget(null)}
         onConfirm={() => {
           const target = installTarget;
@@ -977,7 +977,7 @@ export function PluginsPage({ apps, initialApp }: PluginsPageProps) {
               className={cn(FIELD_CLASS, "font-mono text-caption")}
               value={source}
               placeholder="owner/repo"
-              spellCheck={false}
+              spellCheck={undefined}
               autoCapitalize="off"
               autoCorrect="off"
               disabled={Boolean(busy["market:+"])}

@@ -384,35 +384,7 @@ describe("useProviderActions", () => {
     expect(switchProviderMutateAsync).toHaveBeenCalledWith(provider.id);
   });
 
-  it("uses proxy process readiness for Claude Desktop routing", async () => {
-    switchProviderMutateAsync.mockResolvedValue(undefined);
-    const { wrapper } = createWrapper();
-    const provider = createProvider({
-      category: "custom",
-      meta: { claudeDesktopMode: "proxy" },
-    });
-
-    const { result, rerender } = renderHook(
-      ({ isProxyRunning }) =>
-        useProviderActions("claude-desktop", isProxyRunning, false),
-      { initialProps: { isProxyRunning: true }, wrapper },
-    );
-
-    await act(async () => {
-      await result.current.switchProvider(provider);
-    });
-    expect(toastWarningMock).not.toHaveBeenCalled();
-
-    rerender({ isProxyRunning: false });
-    await act(async () => {
-      await result.current.switchProvider(provider);
-    });
-
-    expect(toastWarningMock).toHaveBeenCalledTimes(1);
-    expect(toastWarningMock).toHaveBeenCalledWith(
-      expect.stringContaining("Claude Desktop 本地路由模式"),
-    );
-  });
+  
 
   it("allows the native Codex official provider during takeover", async () => {
     switchProviderMutateAsync.mockResolvedValueOnce(undefined);
@@ -683,35 +655,7 @@ describe("useProviderActions", () => {
     expect(toastErrorMock.mock.calls[0]?.[0]).toBe("Save failed");
   });
 
-  it("saves Pi usage metadata without updating the native provider config", async () => {
-    piApiUpdateProviderUsageScriptMock.mockResolvedValueOnce(true);
-    const { wrapper } = createWrapper();
-    const provider = createProvider({
-      settingsConfig: {
-        name: "Pi provider",
-        futureField: { preserve: true },
-      },
-    });
-    const script: UsageScript = {
-      enabled: true,
-      language: "javascript",
-      code: "return {}",
-    };
-
-    const { result } = renderHook(() => useProviderActions("pi"), {
-      wrapper,
-    });
-
-    await act(async () => {
-      await result.current.saveUsageScript(provider, script);
-    });
-
-    expect(piApiUpdateProviderUsageScriptMock).toHaveBeenCalledWith(
-      provider.id,
-      script,
-    );
-    expect(providersApiUpdateMock).not.toHaveBeenCalled();
-  });
+  
 
   it("should use default error message when saveUsageScript fails without error message", async () => {
     providersApiUpdateMock.mockRejectedValueOnce(new Error(""));
@@ -794,65 +738,9 @@ describe("useProviderActions", () => {
     expect(result.current.isLoading).toBe(true);
   });
 
-  it("sets the first OpenClaw model without inventing a fallback chain", async () => {
-    openclawApiSetDefaultModelMock.mockResolvedValueOnce({
-      backupPath: "/tmp/openclaw-backup.json5",
-      warnings: [],
-    });
+  
 
-    const { wrapper } = createWrapper();
-    const provider = createProvider({
-      settingsConfig: {
-        models: [{ id: "gpt-4.1" }, { id: "gpt-4.1-mini" }],
-      },
-    });
-
-    const { result } = renderHook(() => useProviderActions("openclaw"), {
-      wrapper,
-    });
-
-    await act(async () => {
-      await result.current.setAsDefaultModel(provider);
-    });
-
-    expect(openclawApiSetDefaultModelMock).toHaveBeenCalledWith({
-      primary: "provider-1/gpt-4.1",
-    });
-    expect(toastSuccessMock).toHaveBeenCalledTimes(1);
-    expect(toastSuccessMock.mock.calls[0]?.[1]).toEqual({ closeButton: true });
-  });
-
-  it("sets the explicitly selected OpenClaw model and preserves existing fallbacks", async () => {
-    openclawApiGetDefaultModelMock.mockResolvedValueOnce({
-      primary: "other/old-primary",
-      fallbacks: ["provider-1/gpt-4.1-mini", "other/fallback"],
-      customPolicy: "preserve-me",
-    });
-    openclawApiSetDefaultModelMock.mockResolvedValueOnce({
-      warnings: [],
-    });
-
-    const { wrapper } = createWrapper();
-    const provider = createProvider({
-      settingsConfig: {
-        models: [{ id: "gpt-4.1" }, { id: "gpt-4.1-mini" }],
-      },
-    });
-
-    const { result } = renderHook(() => useProviderActions("openclaw"), {
-      wrapper,
-    });
-
-    await act(async () => {
-      await result.current.setAsDefaultModel(provider, "gpt-4.1-mini");
-    });
-
-    expect(openclawApiSetDefaultModelMock).toHaveBeenCalledWith({
-      primary: "provider-1/gpt-4.1-mini",
-      fallbacks: ["other/fallback"],
-      customPolicy: "preserve-me",
-    });
-  });
+  
 });
 it("clears loading flag when all mutations idle", () => {
   addProviderMutation.isPending = false;

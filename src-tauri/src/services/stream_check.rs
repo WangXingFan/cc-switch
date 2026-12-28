@@ -172,15 +172,15 @@ impl StreamCheckService {
             ));
         }
 
-get_adapter(app_type)
-                .ok_or_else(|| {
-                    AppError::InvalidInput(format!(
-                        "{} does not support proxy adapters",
-                        app_type.as_str()
-                    ))
-                })?
-                .extract_base_url(provider)
- .map_err(|e| AppError::Message(format!("Failed to extract base_url: {e}")))
+        get_adapter(app_type)
+            .ok_or_else(|| {
+                AppError::InvalidInput(format!(
+                    "{} does not support proxy adapters",
+                    app_type.as_str()
+                ))
+            })?
+            .extract_base_url(provider)
+            .map_err(|e| AppError::Message(format!("Failed to extract base_url: {e}")))
     }
 
     /// 轻量可达性探测：GET `base_url`，收到任意 HTTP 响应即可达。
@@ -445,10 +445,6 @@ mod tests {
         assert!(r.success);
         assert_eq!(r.status, HealthStatus::Degraded);
     }
-
-
-
-
 
     #[test]
     fn test_resolve_base_url_uses_explicit_url_or_errors_when_missing() {

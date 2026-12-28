@@ -30,9 +30,9 @@ use crate::live::project::claude::{
 use crate::live::project::gemini::GeminiProjection;
 use crate::live::project::grok::GrokProjection;
 use crate::provider::Provider;
+use crate::services::provider::claude_direct;
 use crate::services::provider::codex_direct::{self, Owner};
 use crate::services::provider::native_apps;
-use crate::services::provider::{claude_direct};
 use crate::store::AppState;
 
 use super::contract;
@@ -1987,7 +1987,6 @@ mod mode_tests {
         }
     }
 
-
     /// 代理换了端口：一个应用重写失败（配置文件解析不了），其余接上代理的应用照样按新
     /// 地址重写，失败的应用在报错里。
     #[tokio::test]
@@ -3397,34 +3396,9 @@ base_url = "http://localhost:11434/v1"
 }
 "#;
 
-
-
-
-
-
-
-
-
-
-
-
-
     // ===== Grok Build =====
 
     const GROK_USER_LIVE: &str = "# mine\n[ui]\ntheme = \"dark\"\n\n[model.mine]\nmodel = \"m\"\nname = \"Mine\"\n\n[mcp_servers.fs]\ncommand = \"fs\"\n";
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     // ---------- 新增对话框：和编辑器同一套规则 ----------
 
@@ -3637,6 +3611,4 @@ base_url = "http://localhost:11434/v1"
             "{c_config}"
         );
     }
-
-
 }

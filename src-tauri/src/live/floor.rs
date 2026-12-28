@@ -153,7 +153,6 @@ pub const CODEX_EXCLUSIVE_TOP: &[&str] = &[
     "model_verbosity",
 ];
 
-
 /// Gemini CLI `settings.json` 里的关键字段：按键路径只清这两个键。
 pub const GEMINI_FLOOR_SETTINGS: &[&[&str]] =
     &[&["security", "auth", "selectedType"], &["model", "name"]];
@@ -240,7 +239,6 @@ mod tests {
             assert!(!CODEX_FLOOR_TOP.contains(key), "{key} is listed twice");
         }
     }
-
 
     /// 前端预设扫描用的镜像必须和这里的定义一字不差。
     #[test]

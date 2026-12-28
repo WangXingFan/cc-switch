@@ -10,7 +10,7 @@ import {
 } from "@/components/providers/forms/ProviderForm";
 import { AuthSettingsPanel } from "@/components/providers/AuthSettingsPanel";
 import {
-  openclawApi,
+  
   providersApi,
   vscodeApi,
   type AppId,
@@ -68,12 +68,12 @@ export function EditProviderDialog({
   currentFormReadyToken.current = formReadyToken;
   const [formReadyState, setFormReadyState] = useState({
     token: formReadyToken,
-    ready: appId !== "pi",
+    ready: true,
   });
   const isFormReady =
     formReadyState.token === formReadyToken
       ? formReadyState.ready
-      : appId !== "pi";
+      : true;
   const handleSubmitReadyChange = useCallback(
     (ready: boolean) => {
       if (currentFormReadyToken.current === formReadyToken) {
@@ -166,7 +166,7 @@ export function EditProviderDialog({
       // OpenCode uses additive mode, while Pi's shared models.json is owned by
       // the catalog coordinator. Neither has a per-provider generic live
       // snapshot that may replace the DB aggregate in this form.
-      if (appId === "opencode" || ["pi", "dsh", "workbuddy"].includes(appId)) {
+      if (["dsh", "workbuddy"].includes(appId)) {
         if (!cancelled) {
           setLiveSettings(null);
           setHasLoadedLive(true);
@@ -174,25 +174,7 @@ export function EditProviderDialog({
         return;
       }
 
-      if (appId === "openclaw") {
-        try {
-          const live = await openclawApi.getLiveProvider(provider.id);
-          if (!cancelled && live && typeof live === "object") {
-            setLiveSettings(live);
-          } else if (!cancelled) {
-            setLiveSettings(null);
-          }
-        } catch {
-          if (!cancelled) {
-            setLiveSettings(null);
-          }
-        } finally {
-          if (!cancelled) {
-            setHasLoadedLive(true);
-          }
-        }
-        return;
-      }
+      
 
       try {
         const currentId = await providersApi.getCurrent(appId);
@@ -264,9 +246,7 @@ export function EditProviderDialog({
         unknown
       >;
       const nextProviderId =
-        (appId === "opencode" ||
-          appId === "openclaw" ||
-          ["pi", "dsh", "workbuddy"].includes(appId)) &&
+        (["dsh", "workbuddy"].includes(appId)) &&
         values.providerKey?.trim()
           ? values.providerKey.trim()
           : provider.id;
@@ -319,7 +299,7 @@ export function EditProviderDialog({
       title={t("provider.editProvider")}
       onClose={handlePanelClose}
       contentClassName={
-        ["pi", "dsh", "workbuddy"].includes(appId) ? "pb-0" : undefined
+        ["dsh", "workbuddy"].includes(appId) ? "pb-0" : undefined
       }
       footer={
         <Button
@@ -348,7 +328,7 @@ export function EditProviderDialog({
           onSubmittingChange={setIsFormSubmitting}
           onSubmitReadyChange={handleSubmitReadyChange}
           initialData={initialData}
-          showButtons={false}
+          showButtons={undefined}
           isProxyTakeover={isProxyTakeover}
           inactiveFields={editorView?.inactive}
         />

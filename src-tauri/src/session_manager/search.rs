@@ -1286,9 +1286,7 @@ mod tests {
         if crate::config::sqlite_unsupported_in_temp_dir() {
             return;
         }
-        for (provider, table) in [
-            ("mcode", "local_runtime_messages"),
-        ] {
+        for (provider, table) in [("mcode", "local_runtime_messages")] {
             let dir = tempfile::tempdir().unwrap();
             let db = dir.path().join("sessions.db");
             let conn = Connection::open(&db).unwrap();

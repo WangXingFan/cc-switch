@@ -61,6 +61,4 @@ pub(crate) fn is_official_seed_id(id: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-
 }

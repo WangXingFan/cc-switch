@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { providerPresets } from "@/config/claudeProviderPresets";
 import { codexProviderPresets } from "@/config/codexProviderPresets";
-import { geminiProviderPresets } from "@/config/geminiProviderPresets";
+
 
 describe("TheRouter provider presets", () => {
   it("uses the Anthropic-compatible root endpoint for Claude", () => {

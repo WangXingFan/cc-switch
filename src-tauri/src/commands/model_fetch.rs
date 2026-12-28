@@ -15,8 +15,6 @@ pub struct OpenCodeModelRef {
 
 const OPENCODE_MODELS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
 
-
-
 /// 获取供应商的可用模型列表
 ///
 /// 使用 OpenAI 兼容的 GET /v1/models 端点。优先使用 `models_url` 精确覆写；
@@ -49,7 +47,7 @@ pub async fn fetch_models_for_config(
 
 #[cfg(test)]
 mod tests {
-    use super::{OpenCodeModelRef};
+    use super::OpenCodeModelRef;
 
     #[test]
     fn parses_sorts_and_deduplicates_models() {

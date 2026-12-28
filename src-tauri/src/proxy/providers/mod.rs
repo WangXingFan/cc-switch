@@ -471,9 +471,6 @@ mod tests {
         assert_eq!(provider_type, Some(ProviderType::Codex));
     }
 
-
-
-
     #[test]
     fn test_get_adapter_for_provider_type() {
         let adapter = get_adapter_for_provider_type(&ProviderType::Claude);

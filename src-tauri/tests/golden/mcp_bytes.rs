@@ -19,7 +19,7 @@ const CODEX_CONFIG: &str = ".codex/config.toml";
 const GEMINI_SETTINGS: &str = ".gemini/settings.json";
 
 fn seed_mcp_servers(state: &cc_switch_lib::AppState) {
-    let all = [AppType::Claude, AppType::Codex, ];
+    let all = [AppType::Claude, AppType::Codex];
     for server in [
         mcp_server(
             "stdio-server",
@@ -43,7 +43,7 @@ fn seed_mcp_servers(state: &cc_switch_lib::AppState) {
         mcp_server(
             "sse-server",
             json!({ "type": "sse", "url": "https://mcp.example.com/sse" }),
-            &[AppType::Claude, ],
+            &[AppType::Claude],
         ),
         mcp_server(
             "disabled-server",
@@ -120,7 +120,6 @@ command = "external"
     assert_golden("mcp/codex-config.toml", &read_home_file(CODEX_CONFIG));
 }
 
-
 fn codex_third_party(id: &str, base_url: &str, key: &str) -> cc_switch_lib::Provider {
     provider(
         id,
@@ -166,7 +165,6 @@ fn codex_switch_keeps_mcp_section_bytes() {
         "switching back must not change the MCP section"
     );
 }
-
 
 /// Claude Code 切换供应商不改 `~/.claude.json`（`mcpServers` 的顺序除外，见 `sort_objects`）。
 #[test]

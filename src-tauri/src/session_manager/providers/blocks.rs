@@ -850,7 +850,6 @@ mod tests {
         );
     }
 
-
     #[test]
     fn split_mcp_name_requires_server_and_tool() {
         assert_eq!(split_mcp_name("mcp__slack__post"), Some(("slack", "post")));

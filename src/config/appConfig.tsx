@@ -5,7 +5,7 @@ import {
   ClaudeIcon,
   CodexIcon,
   GeminiIcon,
-  OpenClawIcon,
+  
 } from "@/components/BrandIcons";
 import { ProviderIcon } from "@/components/ProviderIcon";
 
@@ -16,108 +16,34 @@ export interface AppConfig {
   badgeClass: string;
 }
 
-export const APP_IDS: AppId[] = [
-  "claude",
-  "claude-desktop",
-  "codex",
-  "gemini",
-  "grokbuild",
-  "opencode",
-  "openclaw",
-  "hermes",
-  "pi",
-  "dsh",
-  "workbuddy",
-];
-
+export const APP_IDS: AppId[] = ["claude", "codex", "dsh", "workbuddy"];
 export const DEFAULT_VISIBLE_APPS: VisibleApps = {
   claude: true,
-  "claude-desktop": true,
   codex: true,
-  gemini: true,
-  grokbuild: true,
-  opencode: true,
-  openclaw: true,
-  hermes: true,
-  pi: true,
   dsh: true,
   workbuddy: true,
 };
-
-/** App IDs shown in Skills panels. */
-export const SKILLS_APP_IDS: AppId[] = [
-  "claude",
-  "codex",
-  "gemini",
-  "grokbuild",
-  "opencode",
-  "hermes",
-  "pi",
-  "dsh",
-  "workbuddy",
-];
-
-export const FAILOVER_APP_IDS = ["claude", "codex", "gemini"] as const;
-export type ProxyAppId =
-  | (typeof FAILOVER_APP_IDS)[number]
-  | "dsh"
-  | "workbuddy";
-
-/** Native clients choose a provider per request and only rotate its keys. */
-export const PROXY_APP_IDS: ProxyAppId[] = [
-  ...FAILOVER_APP_IDS,
-  "dsh",
-  "workbuddy",
-];
-
+export const SKILLS_APP_IDS = APP_IDS;
+export const FAILOVER_APP_IDS = ["claude", "codex"] as const;
+export type ProxyAppId = AppId;
+export const PROXY_APP_IDS = APP_IDS;
 export function supportsFailover(appId: string): boolean {
   return FAILOVER_APP_IDS.some((id) => id === appId);
 }
-
 export function isProxyAppId(appId: string): appId is ProxyAppId {
-  return (PROXY_APP_IDS as string[]).includes(appId);
+  return APP_IDS.some(id=>id===appId);
 }
-
-export type AdditiveAppId = Extract<
-  AppId,
-  "opencode" | "openclaw" | "hermes" | "pi" | "dsh" | "workbuddy"
->;
-
-export const ADDITIVE_APP_IDS: AdditiveAppId[] = [
-  "opencode",
-  "openclaw",
-  "hermes",
-  "pi",
-  "dsh",
-  "workbuddy",
-];
-
+export type AdditiveAppId = "dsh" | "workbuddy";
+export const ADDITIVE_APP_IDS: AdditiveAppId[]=["dsh","workbuddy"];
 export function isAdditiveAppId(appId: string): appId is AdditiveAppId {
-  return (ADDITIVE_APP_IDS as string[]).includes(appId);
+  return appId === "dsh" || appId === "workbuddy";
 }
-
-/** Pi has no native MCP registry; do not manufacture a disabled mirror. */
-export type McpAppId = Exclude<AppId, "claude-desktop" | "openclaw" | "pi">;
-export const MCP_APP_IDS: McpAppId[] = [
-  "claude",
-  "codex",
-  "gemini",
-  "grokbuild",
-  "opencode",
-  "hermes",
-  "dsh",
-  "workbuddy",
-];
-
-export function isMcpAppId(appId: string): appId is McpAppId {
-  return (MCP_APP_IDS as string[]).includes(appId);
-}
-
-/** Apps whose provider editor projects key fields onto the live client file. */
+export type McpAppId = AppId;
+export const MCP_APP_IDS = APP_IDS;
+export const isMcpAppId = isProxyAppId;
 export function usesEditorView(appId: AppId): boolean {
-  return ["claude", "codex", "gemini", "grokbuild"].includes(appId);
+  return appId === "claude" || appId === "codex";
 }
-
 export const APP_ICON_MAP: Record<AppId, AppConfig> = {
   claude: {
     label: "Claude",
@@ -127,14 +53,7 @@ export const APP_ICON_MAP: Record<AppId, AppConfig> = {
     badgeClass:
       "bg-orange-500/10 text-orange-700 dark:text-orange-300 hover:bg-orange-500/20 border-0 gap-1.5",
   },
-  "claude-desktop": {
-    label: "Claude Desktop",
-    icon: <ClaudeIcon size={14} />,
-    activeClass:
-      "bg-amber-500/10 ring-1 ring-amber-500/20 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300",
-    badgeClass:
-      "bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 border-0 gap-1.5",
-  },
+  
   codex: {
     label: "Codex",
     icon: <CodexIcon size={14} />,
@@ -143,67 +62,11 @@ export const APP_ICON_MAP: Record<AppId, AppConfig> = {
     badgeClass:
       "bg-green-500/10 text-green-700 dark:text-green-300 hover:bg-green-500/20 border-0 gap-1.5",
   },
-  gemini: {
-    label: "Gemini",
-    icon: <GeminiIcon size={14} />,
-    activeClass:
-      "bg-blue-500/10 ring-1 ring-blue-500/20 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400",
-    badgeClass:
-      "bg-blue-500/10 text-blue-700 dark:text-blue-300 hover:bg-blue-500/20 border-0 gap-1.5",
-  },
-  grokbuild: {
-    label: "Grok Build",
-    icon: (
-      <ProviderIcon
-        icon="grok"
-        name="Grok Build"
-        size={14}
-        showFallback={false}
-      />
-    ),
-    activeClass:
-      "bg-cyan-500/10 ring-1 ring-cyan-500/20 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300",
-    badgeClass:
-      "bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 border-0 gap-1.5",
-  },
-  opencode: {
-    label: "OpenCode",
-    icon: (
-      <ProviderIcon
-        icon="opencode"
-        name="OpenCode"
-        size={14}
-        showFallback={false}
-      />
-    ),
-    activeClass:
-      "bg-indigo-500/10 ring-1 ring-indigo-500/20 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400",
-    badgeClass:
-      "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 border-0 gap-1.5",
-  },
-  openclaw: {
-    label: "OpenClaw",
-    icon: <OpenClawIcon size={14} />,
-    activeClass:
-      "bg-rose-500/10 ring-1 ring-rose-500/20 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400",
-    badgeClass:
-      "bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 border-0 gap-1.5",
-  },
-  hermes: {
-    label: "Hermes",
-    icon: (
-      <ProviderIcon
-        icon="hermes"
-        name="Hermes"
-        size={14}
-        showFallback={false}
-      />
-    ),
-    activeClass:
-      "bg-violet-500/10 ring-1 ring-violet-500/20 hover:bg-violet-500/20 text-violet-600 dark:text-violet-400",
-    badgeClass:
-      "bg-violet-500/10 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20 border-0 gap-1.5",
-  },
+  
+  
+  
+  
+  
   dsh: {
     label: "DeepSeek Harness",
     icon: <ProviderIcon icon="deepseek" name="DeepSeek Harness" size={14} />,
@@ -216,14 +79,7 @@ export const APP_ICON_MAP: Record<AppId, AppConfig> = {
     activeClass: "bg-cyan-500/10 text-cyan-600",
     badgeClass: "bg-cyan-500/10 text-cyan-600",
   },
-  pi: {
-    label: "Pi",
-    icon: <ProviderIcon icon="pi" name="Pi" size={14} showFallback={false} />,
-    activeClass:
-      "bg-fuchsia-500/10 ring-1 ring-fuchsia-500/20 hover:bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-400",
-    badgeClass:
-      "bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-300 hover:bg-fuchsia-500/20 border-0 gap-1.5",
-  },
+  
 };
 
 export function getAppLabel(appId: string): string {
