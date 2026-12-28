@@ -695,7 +695,7 @@ export function ProviderCard({
             usageEnabled={usageEnabled}
             isCurrent={isCurrent}
             isInConfig={isInConfig}
-            inline={undefined}
+            inline={false}
           />
         </div>
       )}

@@ -57,7 +57,7 @@ export function AppGlyph({
         icon={APP_ICON_NAME[app]}
         name=""
         size={size}
-        showFallback={undefined}
+        showFallback={false}
       />
       {BadgeIcon && (
         <span

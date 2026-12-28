@@ -61,7 +61,11 @@ impl ValidatedSource {
     /// 工具落盘输出所在目录：`<sourcePath 去扩展名>/`（Claude `<sessionId>/tool-results/`）
     fn sidecar_base(&self) -> PathBuf {
         let path = &self.location.path;
-        if path.is_file() {path.with_extension("")} else {path.clone()}
+        if path.is_file() {
+            path.with_extension("")
+        } else {
+            path.clone()
+        }
     }
 }
 
@@ -194,7 +198,6 @@ pub fn resolve_content_ref(
         }
     }
 }
-
 
 /// 读取 JSONL 的一行：区间必须在文件内、前一字节是换行（或文件开头）、
 /// 以换行或文件末尾结束且中间不含换行。`len` 是否包含结尾的 `\n` 都接受。
@@ -435,7 +438,7 @@ fn canonical_local_image(path: &str) -> Result<PathBuf, String> {
 
 /// 本地图片允许的目录（均已规范化）：会话根、会话附属目录、provider 自有目录
 fn local_image_dirs(source: &ValidatedSource) -> Vec<PathBuf> {
-    let mut dirs = vec![source.location.root.clone(),source.sidecar_base()];
+    let mut dirs = vec![source.location.root.clone(), source.sidecar_base()];
     if source.provider_id == "codex" {
         dirs.push(crate::codex_config::get_codex_config_dir().join("visualizations"));
     }

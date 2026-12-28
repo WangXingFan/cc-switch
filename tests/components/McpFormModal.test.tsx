@@ -245,7 +245,8 @@ describe("McpFormModal", () => {
       apps: {
         claude: true,
         codex: true,
-        dsh: false, workbuddy: false,
+        dsh: false,
+        workbuddy: false,
       },
     });
     expect(onSave).toHaveBeenCalledTimes(1);
@@ -418,7 +419,6 @@ type = "stdio"
     ) as HTMLInputElement;
     expect(codexCheckbox.checked).toBe(true);
     fireEvent.click(codexCheckbox);
-
 
     fireEvent.click(screen.getByText("common.add"));
 

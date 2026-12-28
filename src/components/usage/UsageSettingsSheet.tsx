@@ -327,7 +327,7 @@ export function UsageSettingsSheet({
 
           {onUsageDisplayChange && (
             <UsageDisplaySection
-              showSidebarToday={undefined}
+              showSidebarToday={false}
               value={usageDisplay}
               onChange={onUsageDisplayChange}
             />

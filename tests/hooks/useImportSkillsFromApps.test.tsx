@@ -30,7 +30,8 @@ function makeSkill(overrides: Partial<InstalledSkill> = {}): InstalledSkill {
     apps: {
       claude: true,
       codex: false,
-      dsh:false, workbuddy:false,
+      dsh: false,
+      workbuddy: false,
     },
     installedAt: 0,
     updatedAt: 0,

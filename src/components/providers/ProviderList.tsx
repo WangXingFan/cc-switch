@@ -1,4 +1,4 @@
-import {Search,X} from "lucide-react";
+import { Search, X } from "lucide-react";
 import { CSS } from "@dnd-kit/utilities";
 import { DndContext, closestCenter } from "@dnd-kit/core";
 import {

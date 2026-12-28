@@ -86,8 +86,6 @@ fn split_path(endpoint: &str) -> (&str, Option<&str>) {
     }
 }
 
-
-
 /// 只有对话请求才改：模型列表、计 token、Codex 压缩等端点没有流式之分，碰了会坏。
 pub(crate) fn is_conversation_endpoint(app_type: &AppType, endpoint: &str) -> bool {
     let (path, _) = split_path(endpoint);
@@ -134,8 +132,6 @@ pub(crate) fn rewrite_request(
     }
     endpoint.to_string()
 }
-
-
 
 // ============================================================================
 // 响应还原

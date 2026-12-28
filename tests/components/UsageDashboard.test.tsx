@@ -371,7 +371,9 @@ describe("UsageDashboard", () => {
     expect(
       screen.getByRole("button", { name: /DeepSeek Harness/, pressed: true }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", {name: "WorkBuddy"})).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "WorkBuddy" }),
+    ).not.toBeInTheDocument();
   });
 
   const scopeTrigger = () =>

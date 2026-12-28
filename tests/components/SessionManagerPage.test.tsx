@@ -597,7 +597,9 @@ describe("SessionManagerPage", () => {
       expect(within(menu).getAllByRole("menuitemradio")).toHaveLength(3);
     });
     const menu = screen.getByRole("menu");
-    expect(within(menu).queryByText("DeepSeek Harness")).not.toBeInTheDocument();
+    expect(
+      within(menu).queryByText("DeepSeek Harness"),
+    ).not.toBeInTheDocument();
     // 隐藏应用的会话也不计入「全部应用」
     expect(within(menu).getAllByRole("menuitemradio")[0]).toHaveTextContent(
       "全部应用4",

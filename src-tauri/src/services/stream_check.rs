@@ -281,16 +281,6 @@ impl StreamCheckService {
     }
 
     // ===== 各应用 base_url 提取（settings_config 结构互不相同）=====
-
-    
-
-    
-
-    
-
-    
-
-    
 }
 
 #[cfg(test)]

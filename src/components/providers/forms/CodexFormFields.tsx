@@ -907,7 +907,7 @@ export function CodexFormFields({
           <CollapsibleTrigger asChild>
             <Button
               type="button"
-              variant={undefined}
+              variant={null}
               size="sm"
               className="h-8 w-full justify-start gap-1.5 px-0 text-sm font-medium text-foreground hover:opacity-70"
             >

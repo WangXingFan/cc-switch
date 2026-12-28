@@ -112,7 +112,9 @@ export function RequestHeadersEditor({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="max-w-3xl space-y-1">
-          <Label>{t("requestHeaders.headers", { defaultValue: "Headers" })}</Label>
+          <Label>
+            {t("requestHeaders.headers", { defaultValue: "Headers" })}
+          </Label>
           <p className="text-xs text-muted-foreground">
             {t("requestHeaders.headersHint", {
               defaultValue:

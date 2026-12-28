@@ -684,11 +684,11 @@ fn test_parse_mcp_apps() {
     let apps = parse_mcp_apps("claude,codex").unwrap();
     assert!(apps.claude);
     assert!(apps.codex);
-        assert!(!apps.dsh);
-        let apps = parse_mcp_apps("dsh,workbuddy").unwrap();
-        assert!(apps.dsh && apps.workbuddy);
-        assert!(!apps.claude && !apps.codex);
-        assert!(parse_mcp_apps("gemini").is_err());
+    assert!(!apps.dsh);
+    let apps = parse_mcp_apps("dsh,workbuddy").unwrap();
+    assert!(apps.dsh && apps.workbuddy);
+    assert!(!apps.claude && !apps.codex);
+    assert!(parse_mcp_apps("gemini").is_err());
 
     let err = parse_mcp_apps("invalid").unwrap_err();
     assert!(err.to_string().contains("Invalid app"));

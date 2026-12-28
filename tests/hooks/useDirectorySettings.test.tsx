@@ -104,7 +104,9 @@ describe("useDirectorySettings", () => {
     });
 
     expect(selectConfigDirectoryMock).toHaveBeenCalledWith("/remote/claude");
-    expect(onUpdateSettings).toHaveBeenCalledWith({claudeConfigDir:"/picked/claude"});
+    expect(onUpdateSettings).toHaveBeenCalledWith({
+      claudeConfigDir: "/picked/claude",
+    });
     expect(result.current.resolvedDirs.claude).toBe("/picked/claude");
   });
 

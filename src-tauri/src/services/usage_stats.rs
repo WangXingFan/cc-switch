@@ -1122,8 +1122,6 @@ pub(crate) fn has_matching_proxy_usage_log(
         .map_err(|e| AppError::Database(format!("查询重复代理用量日志失败: {e}")))
 }
 
-
-
 static SUSPECTED_CODEX_DUPLICATE_SQL: LazyLock<String> = LazyLock::new(|| {
     let data_source = data_source_expr("l");
     format!(

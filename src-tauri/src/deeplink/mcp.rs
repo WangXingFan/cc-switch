@@ -157,9 +157,9 @@ pub(crate) fn parse_mcp_apps(apps_str: &str) -> Result<McpApps, AppError> {
     for app in apps_str.split(',') {
         match app.trim() {
             "claude" => apps.claude = true,
-            "codex" => apps.codex=true,
-            "dsh"=>apps.dsh=true,
-            "workbuddy"=>apps.workbuddy=true,
+            "codex" => apps.codex = true,
+            "dsh" => apps.dsh = true,
+            "workbuddy" => apps.workbuddy = true,
             other => {
                 return Err(AppError::InvalidInput(format!(
                     "Invalid app in 'apps': {other}"
@@ -197,7 +197,8 @@ mod tests {
         };
         let target = McpApps {
             codex: true,
-            dsh:true, workbuddy:true,
+            dsh: true,
+            workbuddy: true,
             ..McpApps::default()
         };
         let merged = merge_mcp_apps(&existing, &target);

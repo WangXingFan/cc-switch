@@ -143,7 +143,7 @@ export function RepoTokenSection({
           list={suggestions.length > 0 ? "sk-repo-token-hosts" : undefined}
           value={host}
           autoComplete="off"
-          spellCheck={undefined}
+          spellCheck={false}
           autoCorrect="off"
           autoCapitalize="off"
           onChange={(event) => setHost(event.target.value)}
@@ -169,7 +169,7 @@ export function RepoTokenSection({
           aria-invalid={Boolean(error)}
           aria-describedby={error ? "sk-repo-token-error" : undefined}
           autoComplete="off"
-          spellCheck={undefined}
+          spellCheck={false}
           onChange={(event) => setToken(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter") void handleSave();

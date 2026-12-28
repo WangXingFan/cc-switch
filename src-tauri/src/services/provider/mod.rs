@@ -35,7 +35,9 @@ pub use live::{
 pub use claude_editor::{EditorSave, EditorView};
 
 // Internal re-exports (pub(crate))
-pub(crate) use live::{sync_additive_app_to_live, write_live_for_state, LiveSyncOutcome};
+#[cfg(test)]
+use live::write_live_for_state;
+pub(crate) use live::{sync_additive_app_to_live, LiveSyncOutcome};
 
 // Internal re-exports
 use usage::validate_usage_script;

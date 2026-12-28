@@ -34,7 +34,7 @@ export function AppVisibilitySettings({
   const visibleApps: VisibleApps = settings.visibleApps ?? DEFAULT_VISIBLE_APPS;
 
   // Count how many apps are currently visible
-  const visibleCount = APP_CONFIG.filter(({id})=>visibleApps[id]).length;
+  const visibleCount = APP_CONFIG.filter(({ id }) => visibleApps[id]).length;
 
   const handleToggle = (appId: AppId) => {
     const isCurrentlyVisible = visibleApps[appId];

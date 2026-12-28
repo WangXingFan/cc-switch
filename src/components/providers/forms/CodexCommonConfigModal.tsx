@@ -138,7 +138,7 @@ export const CodexCommonConfigModal: React.FC<CodexCommonConfigModalProps> = ({
 # Add your common TOML configuration here`}
           darkMode={isDarkMode}
           rows={16}
-          showValidation={undefined}
+          showValidation={false}
           language="javascript"
         />
 

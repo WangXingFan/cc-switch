@@ -122,7 +122,8 @@ const makeInstalledSkill = (
   const defaultApps: InstalledSkill["apps"] = {
     claude: false,
     codex: false,
-    dsh: false, workbuddy:false,
+    dsh: false,
+    workbuddy: false,
   };
   const { apps, ...skillOverrides } = overrides;
 

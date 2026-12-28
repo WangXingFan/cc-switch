@@ -502,7 +502,6 @@ fn tool_display_name(tool: &str) -> &'static str {
 const CLAUDE_INSTALL_UNIX: &str =
     "bash -c 'tmp=$(mktemp) && curl -fsSL https://claude.ai/install.sh -o $tmp && bash $tmp; status=$?; rm -f $tmp; exit $status'";
 
-
 /// Codex 官方独立安装器（POSIX sh 脚本）。独立安装版的 `codex update` 内部跑的正是
 /// `curl ... | sh` 且没开 pipefail——实测断网时 curl 失败、sh 读到空脚本 exit 0，
 /// `codex update` 仍打印 "Update ran successfully" 并 exit 0。所以不走 `codex update`，
@@ -511,11 +510,6 @@ const CLAUDE_INSTALL_UNIX: &str =
 #[cfg(not(target_os = "windows"))]
 const CODEX_INSTALL_UNIX: &str =
     "bash -c 'tmp=$(mktemp) && curl -fsSL https://chatgpt.com/codex/install.sh -o $tmp && sh $tmp; status=$?; rm -f $tmp; exit $status'";
-
-
-
-
-
 
 #[cfg(target_os = "windows")]
 const CODEX_INSTALL_WINDOWS_SCRIPT: &str = "irm https://chatgpt.com/codex/install.ps1 | iex";
@@ -1070,16 +1064,6 @@ async fn fetch_npm_latest_for_tool(
 /// 与「刷新 / 全部升级」按钮会一直等；探测拿不到就退到下一来源或显示未知即可。
 const LATEST_PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 
-
-
-
-
-
-
-
-
-
-
 /// 预编译的版本号正则表达式
 static VERSION_RE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"\d+\.\d+\.\d+(-[\w.]+)?").expect("Invalid version regex"));
@@ -1460,8 +1444,6 @@ fn push_env_single_dir(paths: &mut Vec<std::path::PathBuf>, value: Option<std::f
         push_unique_path(paths, std::path::PathBuf::from(raw));
     }
 }
-
-
 
 fn extend_from_cli_path_env(
     paths: &mut Vec<std::path::PathBuf>,
@@ -2699,7 +2681,9 @@ fn anchored_official_update_command(tool: &str, bin_path: &str) -> Option<String
 /// 成功 toast 掩盖（用户报告的 “Missing optional dependency” 即源于此）。因此 codex 一律走
 /// npm 锚定升级；真正损坏（`runnable=false`）时由 `installs_anchored_command` 的门控改用
 /// `codex_repair_command` 的 uninstall+install 自愈，而非交给 codex 自身的 self-update。
-fn prefers_official_update(tool: &str) -> bool { tool == "claude" }
+fn prefers_official_update(tool: &str) -> bool {
+    tool == "claude"
+}
 
 /// Codex 平台分发包损坏的自愈命令。Codex 的 npm 包是「主包 `@openai/codex`（纯 JS
 /// launcher）+ 平台二进制 optional 依赖 `@openai/codex-<triple>`」的分发模式（同 esbuild/swc）。
@@ -4678,8 +4662,6 @@ fn run_windows_start_command(args: &[&str], terminal_name: &str) -> Result<(), S
     Ok(())
 }
 
-
-
 /// 设置窗口主题（Windows/macOS 标题栏颜色）
 /// theme: "dark" | "light" | "system"
 #[tauri::command]
@@ -5091,12 +5073,6 @@ mod tests {
         assert_eq!(extract_version("v2.3.4-beta.1"), "2.3.4-beta.1");
         assert_eq!(extract_version("no version here"), "no version here");
     }
-
-    
-
-    
-
-    
 
     #[test]
     fn test_compare_semver() {
@@ -5738,12 +5714,15 @@ mod tests {
             );
             assert!(!claude.contains("| bash"));
 
-
             let codex =
                 wsl_tool_action_shell_command("codex", ToolLifecycleAction::Install).unwrap();
             assert_eq!(codex, "npm i -g @openai/codex@latest");
 
-            assert!(wsl_tool_action_shell_command("dsh", ToolLifecycleAction::Install).unwrap().contains("@deepseek-ai/dsh"));
+            assert!(
+                wsl_tool_action_shell_command("dsh", ToolLifecycleAction::Install)
+                    .unwrap()
+                    .contains("@deepseek-ai/dsh")
+            );
         }
 
         #[test]
@@ -7266,10 +7245,6 @@ fn command_v_abs_path_line(raw: &str) -> Option<&str> {
 
 #[cfg(not(target_os = "windows"))]
 const COMMAND_V_MARKER: &str = "__CC_SWITCH_COMMAND_V__";
-
-
-
-
 
 fn is_dsh_bundled(tool: &str, path: &str) -> bool {
     if tool != "dsh" {

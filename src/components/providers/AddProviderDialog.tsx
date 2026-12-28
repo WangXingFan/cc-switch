@@ -330,7 +330,7 @@ export function AddProviderDialog({
               onManageAuthAccounts={setAuthSettingsTarget}
               onSubmittingChange={setIsFormSubmitting}
               onSubmitReadyChange={handleSubmitReadyChange}
-              showButtons={undefined}
+              showButtons={false}
             />
           </TabsContent>
 
@@ -347,7 +347,7 @@ export function AddProviderDialog({
           onManageAuthAccounts={setAuthSettingsTarget}
           onSubmittingChange={setIsFormSubmitting}
           onSubmitReadyChange={handleSubmitReadyChange}
-          showButtons={undefined}
+          showButtons={false}
         />
       )}
 

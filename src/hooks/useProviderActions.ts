@@ -82,7 +82,6 @@ export function useProviderActions(
     ) => {
       const enhanced = injectCodingPlanUsageScript(activeApp, provider);
       await addProviderMutation.mutateAsync(enhanced);
-
     },
     [addProviderMutation, activeApp],
   );

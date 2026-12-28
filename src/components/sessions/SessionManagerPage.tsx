@@ -235,11 +235,7 @@ export function SessionManagerPage({
 
   const availableApps = useMemo(() => {
     const visible = { ...DEFAULT_VISIBLE_APPS, ...settings?.visibleApps };
-    return SESSION_APP_IDS.filter(
-      (app) =>
-        visible[app] ||
-        app === appFilter,
-    );
+    return SESSION_APP_IDS.filter((app) => visible[app] || app === appFilter);
   }, [settings?.visibleApps, appFilter]);
 
   const scopedSessions = useMemo(

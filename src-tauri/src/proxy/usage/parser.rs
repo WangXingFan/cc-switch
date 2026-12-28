@@ -415,10 +415,6 @@ impl TokenUsage {
         log::debug!("[Codex] 未找到 usage 信息");
         None
     }
-
-    
-
-    
 }
 
 #[cfg(test)]
@@ -486,7 +482,6 @@ mod tests {
                 .as_deref(),
             Some("chatcmpl_123")
         );
-
     }
 
     #[test]
@@ -651,12 +646,6 @@ mod tests {
         assert_eq!(usage.cache_creation_tokens, 10);
         assert_eq!(usage.model, None);
     }
-
-    
-
-    
-
-    
 
     #[test]
     fn test_codex_response_parsing_cached_tokens_in_details() {

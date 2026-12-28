@@ -239,8 +239,6 @@ pub struct SkillUninstallResult {
     pub backup_path: Option<String>,
 }
 
-
-
 /// Skill 更新检测结果
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -263,8 +261,6 @@ pub struct MigrationResult {
     pub skipped_count: usize,
     pub errors: Vec<String>,
 }
-
-
 
 // ========== skills.sh API 类型 ==========
 
@@ -1105,8 +1101,6 @@ impl SkillService {
         }
         Ok(())
     }
-
-    
 
     /// 判定 check_updates 应使用的本地哈希。
     ///
@@ -1997,8 +1991,6 @@ impl SkillService {
             .map(|m| m.file_type().is_symlink())
             .unwrap_or(false)
     }
-
-    
 
     fn preflight_install_destination(
         _source: &Path,
@@ -5871,7 +5863,9 @@ mod tests {
         let _home = TestHomeGuard::set(temp.path());
         let root = SkillService::get_app_skills_dir(&AppType::Claude).unwrap();
         assert!(SkillService::validate_skill_storage_destination(&root).is_err());
-        assert!(SkillService::validate_skill_storage_destination(&temp.path().join("shared")).is_ok());
+        assert!(
+            SkillService::validate_skill_storage_destination(&temp.path().join("shared")).is_ok()
+        );
     }
 
     #[test]

@@ -159,8 +159,6 @@ pub fn validate_plugin_id(id: &str) -> Result<(), String> {
     }
 }
 
-
-
 /// 按应用校验交给 CLI 的插件 id（已安装条目的启停、卸载、更新）。
 fn validate_app_plugin_id(_app: PluginApp, id: &str) -> Result<(), String> {
     validate_plugin_id(id)
@@ -170,8 +168,6 @@ fn validate_app_plugin_id(_app: PluginApp, id: &str) -> Result<(), String> {
 fn validate_install_plugin_id(app: PluginApp, id: &str) -> Result<(), String> {
     validate_app_plugin_id(app, id)
 }
-
-
 
 pub fn validate_marketplace_name(name: &str) -> Result<(), String> {
     if is_name_segment(name) {
@@ -545,8 +541,6 @@ struct ManifestInfo {
     category: Option<String>,
 }
 
-
-
 fn read_manifest(dir: &Path, manifest_dir: &str) -> ManifestInfo {
     read_manifest_file(&dir.join(manifest_dir).join("plugin.json")).unwrap_or_default()
 }
@@ -890,8 +884,6 @@ fn ok_outcome(value: &Value) -> PluginActionOutcome {
         ..Default::default()
     }
 }
-
-
 
 /// 安装。Grok Build 和 OpenClaw 的 CLI 要求显式确认信任（`--trust` / `--accept-capabilities`）
 /// 才肯装：前端对这两个应用先弹确认框，用户确认后才会调到这里。

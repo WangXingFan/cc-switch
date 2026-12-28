@@ -1188,10 +1188,7 @@ fn should_compact(initially_empty: bool, changed: usize) -> bool {
 }
 
 /// 指纹没变就跳过；变了（或从没收录过）就重新解析并替换。返回是否重建过
-fn index_source(
-    provider_id: &str,
-    source_path: &str,
-) -> bool {
+fn index_source(provider_id: &str, source_path: &str) -> bool {
     let Ok(source) = content::validate_source(provider_id, source_path) else {
         return false;
     };
@@ -1273,8 +1270,6 @@ mod tests {
                 .map_err(|e| e.to_string())
         })
     }
-
-    
 
     fn retain_scanned_claude(index: &mut SessionIndex, root: &Path) -> (usize, bool) {
         let mut status = super::super::providers::utils::ScanStatus::default();

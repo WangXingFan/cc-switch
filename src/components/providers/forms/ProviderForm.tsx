@@ -960,14 +960,6 @@ function ProviderFormFull({
       }
     }
 
-    if (false || false) {
-      issues.push(
-        t("providerForm.endpointRequired", {
-          defaultValue: "非官方供应商请填写 API 端点",
-        }),
-      );
-    }
-
     // OAuth 未登录：B 类（token 根本不存在，保存了也没法建立）
     if (isCopilotProvider && isCopilotStatusError) {
       toast.error(
@@ -1644,7 +1636,7 @@ function ProviderFormFull({
             />
           )}
 
-          <BasicFormFields form={form} beforeNameSlot={undefined} />
+          <BasicFormFields form={form} />
 
           {appId === "claude" && (
             <ClaudeFormFields

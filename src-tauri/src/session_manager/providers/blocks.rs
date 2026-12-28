@@ -520,8 +520,6 @@ fn str_field_allow_empty<'a>(input: &'a Value, keys: &[&str]) -> Option<&'a str>
         .find_map(|key| input.get(*key).and_then(Value::as_str))
 }
 
-
-
 /// 由参数构造 `ToolCall`：归一化 kind、提炼标题、参数预览；参数超长时调用 `input_full` 生成引用。
 /// Edit/Write 先按参数估算 diff，解析器拿到更准的数据再覆盖。
 pub fn tool_call_block(

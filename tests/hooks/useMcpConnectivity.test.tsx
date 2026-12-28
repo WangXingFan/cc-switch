@@ -20,7 +20,8 @@ const servers = (enabled = true, command = "example"): McpServersMap => ({
     apps: {
       claude: enabled,
       codex: false,
-      dsh:false, workbuddy:false,
+      dsh: false,
+      workbuddy: false,
     },
   },
 });

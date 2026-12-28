@@ -17,10 +17,6 @@ fn write_skill(dir: &std::path::Path, name: &str) {
     .expect("write SKILL.md");
 }
 
-
-
-
-
 #[test]
 fn import_from_apps_respects_explicit_app_selection() {
     let _guard = test_mutex().lock().expect("acquire test mutex");

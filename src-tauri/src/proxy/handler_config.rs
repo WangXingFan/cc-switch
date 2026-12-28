@@ -53,8 +53,6 @@ pub fn codex_stream_usage_event_filter(data: &str) -> bool {
         || data.contains("\"service_tier\"")
 }
 
-
-
 // ============================================================================
 // 模型提取器实现
 // ============================================================================
@@ -120,8 +118,6 @@ fn codex_auto_model_extractor(events: &[Value], fallback_model: &str) -> String 
         .to_string()
 }
 
-
-
 // ============================================================================
 // 预定义配置
 // ============================================================================
@@ -152,8 +148,6 @@ pub const CODEX_PARSER_CONFIG: UsageParserConfig = UsageParserConfig {
     stream_event_filter: Some(codex_stream_usage_event_filter),
     app_type_str: "codex",
 };
-
-
 
 // ============================================================================
 // Handler 配置（预留，用于进一步简化）

@@ -124,8 +124,6 @@ impl LiveNow {
         matches!(self, Self::Proxy { contract: Some(contract), .. } if contract.key == key)
     }
 
-    
-
     /// Codex 的 live 现在是谁写进去的。
     fn codex_owner(&self) -> Owner<'_> {
         match self {
@@ -282,8 +280,6 @@ fn write_direct(
     }
     Ok(())
 }
-
-
 
 /// 能照写回 live 的直连供应商：行里本身带着占位符（旧版接管期间被导入的残留）的不行，
 /// 否则客户端会一直指着已经不在的本地代理。
@@ -3339,12 +3335,7 @@ base_url = "http://localhost:11434/v1"
 
     // ===== Gemini CLI =====
 
-    
-    
-
     // ===== Grok Build =====
-
-    
 
     // ---------- 新增对话框：和编辑器同一套规则 ----------
 

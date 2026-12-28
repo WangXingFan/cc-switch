@@ -1298,8 +1298,6 @@ pub(crate) fn update_sync_state_on_conn(
     Ok(())
 }
 
-
-
 /// 一条回复写库的结果。
 #[derive(Debug, PartialEq, Eq)]
 enum SessionRowOutcome {

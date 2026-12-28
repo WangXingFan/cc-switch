@@ -1190,8 +1190,6 @@ mod tests {
         }
     }
 
-    
-
     #[test]
     fn explicit_codex_official_cards_use_chatgpt_backend() {
         let mut provider = create_provider(json!({

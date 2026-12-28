@@ -14,7 +14,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="none"
-        spellCheck={undefined}
+        spellCheck={false}
         ref={ref}
         {...props}
       />

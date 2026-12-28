@@ -1024,7 +1024,6 @@ requires_openai_auth = true"#
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::{

@@ -211,8 +211,6 @@ impl RequestContext {
         })
     }
 
-    
-
     /// 创建 RequestForwarder
     ///
     /// 使用共享的 ProviderRouter，确保熔断器状态跨请求保持
@@ -303,7 +301,3 @@ impl RequestContext {
         }
     }
 }
-
-
-
-

@@ -98,18 +98,18 @@ impl Fingerprint {
 /// - SQLite：数据库文件 + `-wal` 文件（WAL 模式下新写入先落在 wal 里，主库 mtime 不变）
 pub fn fingerprint(location: &SourceLocation) -> io::Result<Fingerprint> {
     let path = &location.path;
-            let meta = fs::metadata(path)?;
-            let mut fp = Fingerprint::of_metadata(&meta);
-            if meta.is_dir() {
-                for entry in fs::read_dir(path)?.flatten() {
-                    if let Ok(child) = entry.metadata() {
-                        fp.merge(Fingerprint::of_metadata(&child));
-                        // 子项个数也计入，避免「删一个、加一个同样大小」时指纹不变
-                        fp.len = fp.len.wrapping_add(1);
-                    }
-                }
+    let meta = fs::metadata(path)?;
+    let mut fp = Fingerprint::of_metadata(&meta);
+    if meta.is_dir() {
+        for entry in fs::read_dir(path)?.flatten() {
+            if let Ok(child) = entry.metadata() {
+                fp.merge(Fingerprint::of_metadata(&child));
+                // 子项个数也计入，避免「删一个、加一个同样大小」时指纹不变
+                fp.len = fp.len.wrapping_add(1);
             }
-            Ok(fp)
+        }
+    }
+    Ok(fp)
 }
 
 /// 会话源的指纹：在 [`fingerprint`] 的基础上补上「正文不在 sourcePath 里」的情况。
@@ -121,8 +121,6 @@ pub fn fingerprint(location: &SourceLocation) -> io::Result<Fingerprint> {
 pub fn source_fingerprint(source: &ValidatedSource) -> io::Result<Fingerprint> {
     fingerprint(&source.location)
 }
-
-
 
 /// 缓存键：(provider_id, sourcePath)。sourcePath 用前端传来的原值，与删除时一致。
 pub type CacheKey = (String, String);
@@ -650,8 +648,6 @@ mod tests {
         cache.remove("claude", "a");
         assert!(cache.get(&key("a"), fp(1)).is_none());
     }
-
-    
 
     fn text(role: &str, text: &str) -> SessionMessage {
         SessionMessage::from_blocks(role, None, vec![SessionBlock::text(text.to_string())])

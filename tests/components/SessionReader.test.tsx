@@ -203,7 +203,6 @@ describe("SessionReader", () => {
       expect(stepButton(/Read a\.ts/)).toBeInTheDocument();
     });
 
-
     it("其余来源用通用动词（i18n）", () => {
       renderReader("workbuddy", fixtures.generic);
       fireEvent.click(

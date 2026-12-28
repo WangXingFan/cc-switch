@@ -49,7 +49,7 @@ const CodexOauthAccountQuota: React.FC<CodexOauthAccountQuotaProps> = ({
       loading={loading}
       refetch={refetch}
       appIdForExpiredHint="codex_oauth"
-      inline={undefined}
+      inline={false}
     />
   );
 };

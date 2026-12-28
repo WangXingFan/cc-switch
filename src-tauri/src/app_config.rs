@@ -563,7 +563,9 @@ impl MultiAppConfig {
         }
 
         for app in AppType::all() {
-            if let std::collections::hash_map::Entry::Vacant(entry) = config.apps.entry(app.as_str().to_string()) {
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                config.apps.entry(app.as_str().to_string())
+            {
                 entry.insert(ProviderManager::default());
                 updated = true;
             }
@@ -658,9 +660,7 @@ impl MultiAppConfig {
     /// - Ok(false) 表示无需导入或未导入任何内容
     fn maybe_auto_import_prompts_for_existing_config(&mut self) -> Result<bool, AppError> {
         // 如果任一应用已经有提示词配置，说明用户已经在使用 Prompt 功能，避免再次自动导入
-        if !self.prompts.claude.prompts.is_empty()
-            || !self.prompts.codex.prompts.is_empty()
-        {
+        if !self.prompts.claude.prompts.is_empty() || !self.prompts.codex.prompts.is_empty() {
             return Ok(false);
         }
 
