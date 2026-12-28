@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::SystemTime;
 
-use super::content::{SourceLocation, ValidatedSource, GROK_CHAT_HISTORY};
+use super::content::{SourceLocation, ValidatedSource};
 use super::model::{EventKind, SessionBlock, SessionMessage, ToolStatus, TurnIndex};
 
 /// 最多缓存的会话数
@@ -132,15 +132,7 @@ pub fn fingerprint(location: &SourceLocation) -> io::Result<Fingerprint> {
 /// - OpenCode 旧版 storage 的 sourcePath 是 `storage/message/{sessionID}/`，正文在
 ///   `storage/part/{messageID}/` 下，流式输出时只改写 part 文件，消息文件不动。
 pub fn source_fingerprint(source: &ValidatedSource) -> io::Result<Fingerprint> {
-    let mut fp = fingerprint(&source.location)?;
-    let SourceLocation::Path { path, .. } = &source.location else {
-        return Ok(fp);
-    };
-    match source.provider_id.as_str() {
-        "opencode" if path.is_dir() => merge_opencode_parts(path, &mut fp),
-        _ => {}
-    }
-    Ok(fp)
+    fingerprint(&source.location)
 }
 
 fn sqlite_wal_path(db: &Path) -> Option<std::path::PathBuf> {

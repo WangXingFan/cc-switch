@@ -741,8 +741,7 @@ impl SkillService {
 
     /// 获取所有已安装的 Skills
     pub fn get_all_installed(db: &Arc<Database>) -> Result<Vec<InstalledSkill>> {
-        let mut skills = db.get_all_installed_skills()?;
-        for skill in skills.values_mut() {}
+        let skills = db.get_all_installed_skills()?;
         Ok(skills.into_values().collect())
     }
 
@@ -1306,7 +1305,7 @@ impl SkillService {
 
     /// 更新单个 Skill（重新下载并替换本地文件）
     pub async fn update_skill(&self, db: &Arc<Database>, skill_id: &str) -> Result<InstalledSkill> {
-        let mut skill = db
+        let skill = db
             .get_installed_skill(skill_id)?
             .ok_or_else(|| anyhow!("Skill not found: {skill_id}"))?;
 
@@ -1388,7 +1387,7 @@ impl SkillService {
         // 下载和扫描期间用户可能已经卸载了该 Skill。必须在任何备份、删除或
         // 复制之前重新确认记录仍存在；否则即使最终的 metadata UPDATE 能发现
         // 缺行，这里也会先把已卸载的 SSOT 目录重新创建出来。
-        let mut current_skill = db
+        let current_skill = db
             .get_installed_skill(&skill.id)?
             .ok_or_else(|| anyhow!("Skill no longer installed: {}", skill.id))?;
         if current_skill.directory != skill.directory
@@ -1450,7 +1449,7 @@ impl SkillService {
             updated_at: chrono::Utc::now().timestamp(),
         };
 
-        let mut updated_skill = Self::persist_updated_skill_metadata(db, &updated_metadata)?;
+        let updated_skill = Self::persist_updated_skill_metadata(db, &updated_metadata)?;
 
         // 同步到所有已启用的应用目录
         for app in updated_skill.apps.enabled_apps() {
@@ -1747,9 +1746,7 @@ impl SkillService {
 
         // Pi follows its native exists=active rule; other apps keep their
         // established persisted desired-state flags.
-        if !false {
             db.update_skill_apps(id, &skill.apps)?;
-        }
 
         log::info!("Skill {} 的 {:?} 状态已更新为 {}", skill.name, app, enabled);
 
@@ -1899,7 +1896,7 @@ impl SkillService {
             let (name, description) = Self::read_skill_name_desc(&skill_md, &dir_name);
 
             // 其他应用保存用户选择；Pi 的 exists=active 必须直接来自原生目录。
-            let mut apps = selection.apps;
+            let apps = selection.apps;
 
             // 从 lock 文件提取仓库信息
             let (id, repo_owner, repo_name, repo_branch, readme_url) =
@@ -5948,10 +5945,7 @@ mod tests {
         assert!(victim.exists(), "victim directory must not be deleted");
         // ……但记录本身必须能删掉。db.delete_skill 全项目只有 uninstall 一处调用
         // 且未暴露为命令，若这里返回 Err，脏行就永远无法从界面清除。
-        assert!(
-            result.pi_cleanup_incomplete,
-            "skipped filesystem cleanup must be reported"
-        );
+        assert!(result.backup_path.is_none());
         assert!(
             db.get_installed_skill(&skill.id)
                 .expect("query skill")

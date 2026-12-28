@@ -810,8 +810,7 @@ impl Database {
 mod ensure_official_seed_tests {
     use crate::app_config::AppType;
     use crate::database::{
-        Database, CLAUDE_DESKTOP_OFFICIAL_PROVIDER_ID, CODEX_OFFICIAL_PROVIDER_ID,
-        GROKBUILD_OFFICIAL_PROVIDER_ID,
+        Database, CODEX_OFFICIAL_PROVIDER_ID,
     };
 
     #[test]
@@ -837,7 +836,7 @@ mod ensure_official_seed_tests {
     fn ensure_rejects_seed_app_type_mismatch() {
         let db = Database::memory().expect("memory db");
         let result =
-            db.ensure_official_seed_by_id(CLAUDE_DESKTOP_OFFICIAL_PROVIDER_ID, AppType::Claude);
+            db.ensure_official_seed_by_id(CODEX_OFFICIAL_PROVIDER_ID, AppType::Claude);
         assert!(result.is_err(), "(id, app_type) mismatch should be Err");
     }
 }

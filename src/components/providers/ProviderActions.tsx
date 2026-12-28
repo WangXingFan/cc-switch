@@ -26,8 +26,6 @@ import { cn } from "@/lib/utils";
 import type { AppId } from "@/lib/api";
 import { isAdditiveAppId } from "@/config/appConfig";
 
-
-
 interface ProviderActionsProps {
   appId?: AppId;
   isCurrent: boolean;
@@ -83,7 +81,7 @@ export function ProviderActions({
   onConfigureUsage,
   onDelete,
   onRemoveFromConfig,
-  
+
   onOpenTerminal,
   isAutoFailoverEnabled = false,
   isInFailoverQueue = false,
@@ -101,15 +99,12 @@ export function ProviderActions({
   const iconButtonClass = "h-8 w-8 p-1";
 
   // Additive provider membership: providers can coexist in the native config.
-  const isAdditiveMode =
-    Boolean(appId && isAdditiveAppId(appId)) &&
-    !(false);
+  const isAdditiveMode = Boolean(appId && isAdditiveAppId(appId)) && !false;
 
   // 故障转移模式下的按钮逻辑（累加模式和 OMO 应用不支持故障转移）
   const isFailoverMode =
     !isAdditiveMode && isAutoFailoverEnabled && onToggleFailover;
   const isMembershipMode = isAdditiveMode;
-  
 
   const handleMainButtonClick = () => {
     if (isMembershipMode) {
@@ -131,8 +126,6 @@ export function ProviderActions({
   };
 
   const getMainButtonState = (): MainButtonState => {
-    
-
     // 累加模式（OpenCode 非 OMO / OpenClaw）
     if (isMembershipMode) {
       if (isStateChangeProtected) {
@@ -169,8 +162,7 @@ export function ProviderActions({
         className:
           "bg-emerald-500 hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-700",
         icon: <Plus className="h-4 w-4" />,
-        text:
-          t("provider.addToConfig", { defaultValue: "添加" }),
+        text: t("provider.addToConfig", { defaultValue: "添加" }),
       };
     }
 
@@ -229,37 +221,30 @@ export function ProviderActions({
   };
 
   const buttonState = getMainButtonState();
-  const canDelete =
-    !isReadOnly &&
-    (isAdditiveMode
-        ? true
-        : !isCurrent);
+  const canDelete = !isReadOnly && (isAdditiveMode ? true : !isCurrent);
   const readOnlyHint = t("provider.managedByHermesHint", {
     defaultValue: "由 Hermes 管理，请在 Hermes Web UI 中编辑",
   });
-  const deleteHint =
-    isReadOnly
-        ? readOnlyHint
-        : t("common.delete");
+  const deleteHint = isReadOnly ? readOnlyHint : t("common.delete");
 
   return (
     <div className="flex items-center gap-1.5">
-      {(false) &&
+      {false &&
         isInConfig &&
         onSetAsDefault &&
         (() => {
-          const activeLabel =
-            t("provider.isDefault", { defaultValue: "当前默认" });
-          const inactiveLabel =
-            t("provider.setAsDefault", { defaultValue: "设为默认" });
+          const activeLabel = t("provider.isDefault", {
+            defaultValue: "当前默认",
+          });
+          const inactiveLabel = t("provider.setAsDefault", {
+            defaultValue: "设为默认",
+          });
           const defaultButtonClassName = cn(
             "w-fit px-2.5",
             isDefaultModel
               ? "bg-gray-200 text-muted-foreground dark:bg-gray-700 opacity-60 cursor-not-allowed"
               : "bg-blue-500 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700",
           );
-
-          
 
           return (
             <Button

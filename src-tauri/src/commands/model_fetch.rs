@@ -3,17 +3,7 @@
 //! 提供 Tauri 命令，供前端在供应商表单中获取可用模型列表。
 
 use crate::services::model_fetch::{self, FetchedModel};
-use serde::Serialize;
-use std::collections::{BTreeMap, BTreeSet};
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OpenCodeModelRef {
-    pub provider_id: String,
-    pub model_id: String,
-}
-
-const OPENCODE_MODELS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
+use std::collections::BTreeMap;
 
 /// 获取供应商的可用模型列表
 ///
@@ -45,34 +35,3 @@ pub async fn fetch_models_for_config(
     .await
 }
 
-#[cfg(test)]
-mod tests {
-    use super::OpenCodeModelRef;
-
-    #[test]
-    fn parses_sorts_and_deduplicates_models() {
-        assert_eq!(
-            parse_opencode_models(
-                "openrouter/vendor/model\nopencode/free-model\ninvalid\nopencode/free-model\n"
-            ),
-            vec![
-                OpenCodeModelRef {
-                    provider_id: "opencode".to_string(),
-                    model_id: "free-model".to_string(),
-                },
-                OpenCodeModelRef {
-                    provider_id: "openrouter".to_string(),
-                    model_id: "vendor/model".to_string(),
-                },
-            ]
-        );
-    }
-
-    #[test]
-    fn skips_malformed_output_lines() {
-        assert!(parse_opencode_models(
-            "notice: loading models\n/model\nprovider/\nbad provider/model\nprovider/bad model\nprovider/bad\u{1b}[0m\n"
-        )
-        .is_empty());
-    }
-}

@@ -14,7 +14,6 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 
 use base64::Engine;
-use rusqlite::{Connection, OpenFlags};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -181,22 +180,7 @@ pub fn resolve_content_ref(
             let value: Value = serde_json::from_slice(&line).map_err(|_| STALE.to_string())?;
             extract_text(&value, pointer)
         }
-        ContentRef::Sqlite {
-            table,
-            id,
-            column,
-            pointer,
-        } => {
-            let SourceLocation::Sqlite { db, session_id } = &source.location else {
-                return Err(STALE.to_string());
-            };
-            let raw = read_sqlite_cell(&source.provider_id, db, session_id, table, id, column)?;
-            if pointer.is_empty() {
-                return Ok(raw);
-            }
-            let value: Value = serde_json::from_str(&raw).map_err(|_| STALE.to_string())?;
-            extract_text(&value, pointer)
-        }
+        ContentRef::Sqlite { .. } => Err(STALE.to_string()),
         ContentRef::File { rel_path, pointer } => {
             let SourceLocation::Path { root, .. } = &source.location else {
                 return Err(OUTSIDE.to_string());
@@ -371,50 +355,9 @@ fn pretty_json(value: &Value) -> Result<String, String> {
     serde_json::to_string_pretty(value).map_err(|_| NOT_TEXT.to_string())
 }
 
-/// 各 provider 允许回取的 (表, 列)；id 与 session_id 用参数绑定，确保只能读本会话的行
-fn sqlite_allowed(provider_id: &str, table: &str, column: &str) -> bool {
-    let (tables, columns): (&[&str], &[&str]) = match provider_id {
-        // Hermes：正文、推理全文、tool_calls JSON（参数按 pointer 取）
-        _ => (&[], &[]),
-    };
-    tables.contains(&table) && columns.contains(&column)
-}
 
-fn read_sqlite_cell(
-    provider_id: &str,
-    db: &Path,
-    session_id: &str,
-    table: &str,
-    id: &str,
-    column: &str,
-) -> Result<String, String> {
-    if !sqlite_allowed(provider_id, table, column) {
-        return Err("不支持的内容引用".to_string());
-    }
-    #[cfg(windows)]
-    let conn = Connection::open_with_flags(
-        db,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
-    .map_err(|_| "无法打开会话数据库".to_string())?;
-    // 表名、列名来自上面的白名单，可以安全拼接
-    let sql = format!(
-        "SELECT length(CAST({column} AS BLOB)), {column} FROM {table} WHERE id = ?1 AND session_id = ?2"
-    );
-    let (size, cell): (Option<i64>, rusqlite::types::Value) = conn
-        .query_row(&sql, rusqlite::params![id, session_id], |row| {
-            Ok((row.get(0)?, row.get(1)?))
-        })
-        .map_err(|_| STALE.to_string())?;
-    if size.unwrap_or(0) as u64 > MAX_TEXT_BYTES {
-        return Err(TOO_LARGE_TEXT.to_string());
-    }
-    match cell {
-        rusqlite::types::Value::Text(text) => Ok(text),
-        rusqlite::types::Value::Blob(bytes) => Ok(String::from_utf8_lossy(&bytes).into_owned()),
-        _ => Err(NOT_TEXT.to_string()),
-    }
-}
+
+
 
 /// 把相对路径拼到 `base` 下：只允许普通路径段，拼好后规范化（解析符号链接）再确认仍在 `base` 内。
 fn safe_join(base: &Path, rel_path: &str) -> Result<PathBuf, String> {
@@ -703,24 +646,7 @@ mod tests {
         }
     }
 
-    #[test]
-    fn sqlite_source_must_be_provider_database() {
-        let dir = tempdir().unwrap();
-        let own = dir.path().join("opencode.db");
-        let other = dir.path().join("other.db");
-        std::fs::write(&own, "").unwrap();
-        std::fs::write(&other, "").unwrap();
-
-        let raw = format!("sqlite:{}:ses_1", own.display());
-        let ok = validate_sqlite_source(&raw, opencode::parse_sqlite_source(&raw), &own).unwrap();
-        assert!(
-            matches!(ok, SourceLocation::Sqlite { ref session_id, .. } if session_id == "ses_1")
-        );
-
-        let raw = format!("sqlite:{}:ses_1", other.display());
-        assert!(validate_sqlite_source(&raw, opencode::parse_sqlite_source(&raw), &own).is_err());
-        assert!(hermes::parse_sqlite_source("sqlite:/x/state.db#").is_none());
-    }
+    
 
     /// 超长注入文本与压缩摘要只下发预览：`full` 必须能取回原文（Claude 与 Codex 解析器）
     #[test]
@@ -930,50 +856,7 @@ mod tests {
         }
     }
 
-    #[test]
-    fn sqlite_ref_is_scoped_to_whitelist_and_session() {
-        if crate::config::sqlite_unsupported_in_temp_dir() {
-            return;
-        }
-        let dir = tempdir().unwrap();
-        let db = dir.path().join("opencode.db");
-        let conn = Connection::open(&db).unwrap();
-        conn.execute_batch(
-            "CREATE TABLE part (id TEXT, session_id TEXT, data TEXT);
-             INSERT INTO part VALUES ('p1', 'ses_1', '{\"state\":{\"output\":\"hello\"}}');
-             INSERT INTO part VALUES ('p2', 'ses_2', '{\"state\":{\"output\":\"other\"}}');",
-        )
-        .unwrap();
-        drop(conn);
-        let source = ValidatedSource {
-            provider_id: "opencode".into(),
-            raw: String::new(),
-            location: SourceLocation::Sqlite {
-                db,
-                session_id: "ses_1".into(),
-            },
-        };
-        let sqlite = |table: &str, id: &str, column: &str| ContentRef::Sqlite {
-            table: table.into(),
-            id: id.into(),
-            column: column.into(),
-            pointer: "/state/output".into(),
-        };
-        assert_eq!(
-            resolve_content_ref(&source, &sqlite("part", "p1", "data")).unwrap(),
-            "hello"
-        );
-        // 其他会话的行读不到
-        assert_eq!(
-            resolve_content_ref(&source, &sqlite("part", "p2", "data")).unwrap_err(),
-            STALE
-        );
-        // 表 / 列不在白名单
-        assert!(resolve_content_ref(&source, &sqlite("sqlite_master", "p1", "sql")).is_err());
-        assert!(
-            resolve_content_ref(&source, &sqlite("part; DROP TABLE part", "p1", "data")).is_err()
-        );
-    }
+    
 
     #[test]
     fn reveal_path_requires_existing_absolute_path() {

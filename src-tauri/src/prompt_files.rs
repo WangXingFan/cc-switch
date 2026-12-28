@@ -41,7 +41,4 @@ fn get_base_dir_with_fallback(
         })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-}
+

@@ -171,18 +171,7 @@ fn is_package_name(id: &str) -> bool {
 }
 
 /// 按应用校验交给 CLI 的插件 id（已安装条目的启停、卸载、更新）。
-fn validate_app_plugin_id(app: PluginApp, id: &str) -> Result<(), String> {
-    let ok = match app {
-        PluginApp::Claude | PluginApp::Codex => {
-            return validate_plugin_id(id);
-        }
-    };
-    if ok {
-        Ok(())
-    } else {
-        Err(format!("Invalid plugin id: {id}"))
-    }
-}
+fn validate_app_plugin_id(_app: PluginApp,id:&str)->Result<(),String>{validate_plugin_id(id)}
 
 /// 按应用校验安装参数。
 fn validate_install_plugin_id(app: PluginApp, id: &str) -> Result<(), String> {
@@ -518,7 +507,6 @@ pub(super) fn wsl_root_for_app(app: PluginApp) -> Option<PathBuf> {
         let override_dir = (match app.app_type() {
             AppType::Claude => crate::settings::get_claude_override_dir(),
             AppType::Codex => crate::settings::get_codex_override_dir(),
-            AppType::Dsh | AppType::WorkBuddy => crate::settings::get_pi_override_dir(),
             _ => None,
         })?;
         wsl_unc_root(&override_dir)
@@ -962,7 +950,7 @@ pub fn install_plugin(app: PluginApp, id: &str) -> Result<PluginActionOutcome, S
 }
 
 pub fn uninstall_plugin(
-    db: &Database,
+    _db: &Database,
     app: PluginApp,
     id: &str,
 ) -> Result<PluginActionOutcome, String> {

@@ -11,7 +11,7 @@ import type {
   DraggableAttributes,
   DraggableSyntheticListeners,
 } from "@dnd-kit/core";
-import type {  Provider } from "@/types";
+import type { Provider } from "@/types";
 import type { AppId } from "@/lib/api";
 import { authApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -107,7 +107,7 @@ function isOfficialProvider(provider: Provider, appId: AppId): boolean {
       (!apiKey || (typeof apiKey === "string" && apiKey.trim() === ""))
     );
   }
-  
+
   return false;
 }
 
@@ -169,8 +169,7 @@ export function ProviderCard({
   onEdit,
   onDelete,
   onRemoveFromConfig,
-  
-  
+
   onConfigureUsage,
   onOpenWebsite,
   onDuplicate,
@@ -225,11 +224,8 @@ export function ProviderCard({
   );
 
   // OMO and OMO Slim share the same card behavior
-  
-  
-  const isAdditiveMode =
-    (false) ||
-    ["dsh", "workbuddy"].includes(appId);
+
+  const isAdditiveMode = false || ["dsh", "workbuddy"].includes(appId);
 
   const { data: health } = useProviderHealth(
     provider.id,
@@ -244,8 +240,6 @@ export function ProviderCard({
   const displayUrl = useMemo(() => {
     return extractApiUrl(provider, fallbackUrlText);
   }, [provider, fallbackUrlText]);
-
-  
 
   const isClickableUrl = useMemo(() => {
     if (provider.notes?.trim()) {
@@ -295,7 +289,7 @@ export function ProviderCard({
     provider.meta?.usage_script?.templateType === "github_copilot";
   // Hermes v12+ overlay entries live under the `providers:` dict and are
   // read-only here — writes have to go through Hermes Web UI.
-  
+
   const isCodexOauth =
     appId === "codex"
       ? isBoundCodexOfficial
@@ -353,8 +347,8 @@ export function ProviderCard({
   const isActiveProvider = isAnyOmo
     ? isCurrent
     : isAutoFailoverEnabled
-          ? activeProviderId === provider.id
-          : isCurrent;
+      ? activeProviderId === provider.id
+      : isCurrent;
 
   const shouldUseGreen = !isAnyOmo && isProxyTakeover && isActiveProvider;
   const hasPersistentConfigHighlight = isAdditiveMode && isInConfig;
@@ -445,15 +439,11 @@ export function ProviderCard({
 
               {groupMenu}
 
-              
-
               {isOmoSlim && (
                 <span className="inline-flex items-center rounded-md bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
                   Slim
                 </span>
               )}
-
-              
 
               {appId === "claude" && providerNeedsRouting(appId, provider) && (
                 <ProviderStatusBadge
@@ -728,7 +718,6 @@ export function ProviderCard({
                   ? () => onRemoveFromConfig(provider)
                   : undefined
               }
-              
               onOpenTerminal={
                 onOpenTerminal ? () => onOpenTerminal(provider) : undefined
               }
@@ -742,7 +731,6 @@ export function ProviderCard({
               isRemovalProtected={isRemovalProtected}
               isStateChangeProtected={isStateChangeProtected}
               defaultModelOptions={openclawDefaultModelOptions}
-              
             />
           </div>
         </div>

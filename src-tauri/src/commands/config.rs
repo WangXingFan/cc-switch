@@ -64,7 +64,6 @@ fn validate_common_config_snippet(app_type: &str, snippet: &str) -> Result<(), S
 
 #[tauri::command]
 pub async fn get_config_status(
-    state: State<'_, AppState>,
     app: String,
 ) -> Result<ConfigStatus, String> {
     match AppType::from_str(&app).map_err(|e| e.to_string())? {

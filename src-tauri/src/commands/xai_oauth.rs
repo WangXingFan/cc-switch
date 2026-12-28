@@ -17,7 +17,7 @@ pub struct XaiOAuthState(pub Arc<RwLock<XaiOAuthManager>>);
 /// 与 `get_codex_oauth_quota` 平行：数据走 cc-switch 自管的 xAI OAuth token，
 /// 而非 Grok CLI 的 ~/.grok/auth.json。两者是同一个 OAuth client
 /// （client_id 与 Grok CLI 一致），token 对 grok.com 账单端点等效，因此
-/// 复用 `subscription_grok::query_grok_quota`，协议与 Grok CLI 路径完全一致。
+/// 复用 `subscription_xai::query_grok_quota`，协议与 Grok CLI 路径完全一致。
 ///
 /// 供两处调用：`get_xai_oauth_quota` 命令（前端 footer）与
 /// `commands::provider` 的 official_subscription 分支（用量脚本/托盘路径，
@@ -57,7 +57,7 @@ pub(crate) async fn query_xai_oauth_quota_for(
         }
     };
 
-    crate::services::subscription_grok::query_grok_quota(
+    crate::services::subscription_xai::query_grok_quota(
         &token,
         "xai_oauth",
         "Please re-login via cc-switch.",

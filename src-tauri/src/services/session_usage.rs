@@ -162,22 +162,6 @@ pub fn sync_all_unlocked(db: &Database) -> SessionSyncResult {
                 "Codex",
                 crate::services::session_usage_codex::sync_codex_usage_with_cursors,
             ),
-            (
-                "Gemini",
-                crate::services::session_usage_gemini::sync_gemini_usage,
-            ),
-            (
-                "OpenCode",
-                crate::services::session_usage_opencode::sync_opencode_usage,
-            ),
-            (
-                "Grok Build",
-                crate::services::session_usage_grokbuild::sync_grokbuild_usage,
-            ),
-            (
-                "Pi",
-                crate::services::session_usage_pi::sync_pi_usage_with_cursors,
-            ),
         ],
     );
     notify_sync_result(&result);

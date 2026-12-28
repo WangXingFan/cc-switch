@@ -122,7 +122,7 @@ pub(crate) fn client_wants_streaming(endpoint: &str, body: &Value) -> bool {
 /// 所以改这一处就够了。
 pub(crate) fn rewrite_request(
     mode: UpstreamStreamMode,
-    app_type: &AppType,
+    _app_type: &AppType,
     endpoint: &str,
     body: &mut Value,
 ) -> String {

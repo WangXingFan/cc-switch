@@ -8,8 +8,6 @@ use crate::live::engine::sha256_hex;
 use serde_json::{json, Map, Value};
 
 use crate::live::project::claude::ClaudeProjection;
-use crate::live::project::gemini::GeminiProjection;
-use crate::live::project::grok::GrokProjection;
 
 use super::state::Contract;
 

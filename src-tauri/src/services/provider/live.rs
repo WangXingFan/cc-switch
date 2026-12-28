@@ -5,7 +5,9 @@
 
 use std::sync::Arc;
 
-use serde_json::{json, Value};
+use serde_json::Value;
+#[cfg(test)]
+use serde_json::json;
 use toml_edit::{DocumentMut, Item, TableLike};
 
 use crate::app_config::AppType;
@@ -18,17 +20,7 @@ use crate::store::AppState;
 
 use super::normalize_claude_models_in_value;
 
-pub(crate) fn provider_exists_in_live_config(
-    app_type: &AppType,
-    provider_id: &str,
-) -> Result<bool, AppError> {
-    match app_type {
-        AppType::Dsh | AppType::WorkBuddy => {
-            super::native_apps::read(app_type).map(|p| p.contains_key(provider_id))
-        }
-        _ => Ok(false),
-    }
-}
+
 
 fn json_is_subset(target: &Value, source: &Value) -> bool {
     match source {

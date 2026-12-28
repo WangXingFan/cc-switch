@@ -466,7 +466,7 @@ mod tests {
         let mut reinstalled = skill(
             &stale_update.id,
             "reinstalled",
-            SkillApps::only(&AppType::Gemini),
+            SkillApps::only(&AppType::Dsh),
         );
         reinstalled.installed_at = stale_update.installed_at + 1;
         db.save_skill(&reinstalled).expect("seed reinstalled skill");

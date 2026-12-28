@@ -2816,7 +2816,7 @@ fn recover_from_crash_without_backup_cleans_placeholder_instead_of_writing_it_ba
 }
 
 /// 切换写出的 live 文件里有 Key（Codex 的 auth.json 与 config.toml、Claude Code 的
-/// settings.json、Grok Build 的 config.toml），新建或替换时都只给本人读写：普通写入
+/// settings.json），新建或替换时都只给本人读写：普通写入
 /// 新建文件按 umask 落成 0644，同机其他用户就能读到 Key。
 #[cfg(unix)]
 #[test]
@@ -2882,18 +2882,6 @@ fn switch_writes_credential_files_owner_only() {
         );
     }
     let state = create_test_state_with_config(&config).expect("create test state");
-    state
-        .db
-        .save_provider(
-            AppType::GrokBuild.as_str(),
-            &Provider::with_id(
-                "grok-relay".to_string(),
-                "Relay".to_string(),
-                json!({ "config": "[models]\ndefault = \"grok-4.5\"\n\n[model.\"grok-4.5\"]\nmodel = \"grok-4.5\"\nbase_url = \"https://relay.example/v1\"\nname = \"Relay\"\napi_key = \"xai-relay\"\napi_backend = \"responses\"\ncontext_window = 500000\n" }),
-                None,
-            ),
-        )
-        .expect("save grok provider");
 
     let mode = |path: &std::path::Path| {
         std::fs::metadata(path)
@@ -2909,8 +2897,6 @@ fn switch_writes_credential_files_owner_only() {
     assert_eq!(mode(&cc_switch_lib::get_codex_config_path()), 0o600);
     ProviderService::switch(&state, AppType::Claude, "claude-b").expect("claude b");
     assert_eq!(mode(&claude_settings), 0o600);
-    ProviderService::switch(&state, AppType::GrokBuild, "grok-relay").expect("grok relay");
-    assert_eq!(mode(&cc_switch_lib::get_grok_config_path()), 0o600);
 }
 
 fn editor_save(base: &serde_json::Value, on_conflict: &str) -> cc_switch_lib::EditorSave {

@@ -494,15 +494,9 @@ fn default_version() -> u32 {
 
 impl Default for MultiAppConfig {
     fn default() -> Self {
-        let mut apps = HashMap::new();
-        apps.insert("claude".to_string(), ProviderManager::default());
-        apps.insert("claude-desktop".to_string(), ProviderManager::default());
-        apps.insert("codex".to_string(), ProviderManager::default());
-        apps.insert("gemini".to_string(), ProviderManager::default());
-        apps.insert("grokbuild".to_string(), ProviderManager::default());
-        apps.insert("opencode".to_string(), ProviderManager::default());
-        apps.insert("openclaw".to_string(), ProviderManager::default());
-        apps.insert("hermes".to_string(), ProviderManager::default());
+        let apps = AppType::all()
+            .map(|app| (app.as_str().to_string(), ProviderManager::default()))
+            .collect();
 
         Self {
             version: 2,
@@ -1047,18 +1041,16 @@ mod tests {
 
     #[test]
     #[serial]
-    fn auto_imports_all_three_apps_prompts() {
+    fn auto_imports_claude_and_codex_prompts() {
         let _home = TempHome::new();
         write_prompt_file(AppType::Claude, "# Claude prompt");
         write_prompt_file(AppType::Codex, "# Codex prompt");
-        write_prompt_file(AppType::Gemini, "# Gemini prompt");
 
         let config = MultiAppConfig::load().expect("load config");
 
         // 验证所有三个应用的提示词都被导入
         assert_eq!(config.prompts.claude.prompts.len(), 1);
         assert_eq!(config.prompts.codex.prompts.len(), 1);
-        assert_eq!(config.prompts.gemini.prompts.len(), 1);
 
         // 验证所有提示词都被启用
         assert!(
@@ -1075,16 +1067,6 @@ mod tests {
             config
                 .prompts
                 .codex
-                .prompts
-                .values()
-                .next()
-                .unwrap()
-                .enabled
-        );
-        assert!(
-            config
-                .prompts
-                .gemini
                 .prompts
                 .values()
                 .next()

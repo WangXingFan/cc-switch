@@ -112,7 +112,7 @@ pub struct ToolVersion {
     wsl_distro: Option<String>,
 }
 
-const VALID_TOOLS: [&str; 9] = ["claude", "codex", "dsh"];
+const VALID_TOOLS: [&str; 3] = ["claude", "codex", "dsh"];
 
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -675,7 +675,6 @@ fn tool_action_shell_command_for_shell(
 ) -> Option<String> {
     // xAI's primary Windows distribution is the native PowerShell installer.
     // Keep npm as the network/policy fallback, matching the POSIX installer chain.
-    #[cfg(target_os = "windows")]
     let install = npm_install_command_for(tool)?;
     match action {
         ToolLifecycleAction::Install => Some(install.to_string()),
@@ -1837,7 +1836,7 @@ fn merge_path_segments_win(parts: &[&str]) -> String {
 /// 构建某工具的候选搜索目录（原生安装优先，PATH 兜底）。
 /// 单探兜底 (`scan_cli_version`) 与全量枚举 (`enumerate_tool_installations`) 共用，
 /// 确保两条路径看到的是同一组安装位置。
-fn build_tool_search_paths(tool: &str) -> Vec<std::path::PathBuf> {
+fn build_tool_search_paths(#[cfg_attr(not(windows), allow(unused_variables))] tool: &str) -> Vec<std::path::PathBuf> {
     let home = dirs::home_dir().unwrap_or_default();
 
     // 常见的安装路径（原生安装优先）
@@ -7688,7 +7687,7 @@ fn command_v_abs_path_line(raw: &str) -> Option<&str> {
 #[cfg(not(target_os = "windows"))]
 const COMMAND_V_MARKER: &str = "__CC_SWITCH_COMMAND_V__";
 
-fn installed_npm_package(tool: &str, bin_path: &str, real: &str) -> Option<&'static str> {
+fn installed_npm_package(tool: &str, _bin_path: &str, _real: &str) -> Option<&'static str> {
     npm_package_for(tool)
 }
 
@@ -7703,10 +7702,6 @@ fn quote_tool_update_path(path: &str) -> String {
     }
 }
 
-#[cfg(test)]
-mod maintenance_tests {
-    use super::*;
-}
 
 fn is_dsh_bundled(tool: &str, path: &str) -> bool {
     if tool != "dsh" {

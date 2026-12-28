@@ -22,7 +22,7 @@ pub struct McpDiscoveryResult {
     pub failed_apps: Vec<String>,
 }
 
-const MCP_IMPORT_APPS: [AppType; 8] = [
+const MCP_IMPORT_APPS: [AppType; 4] = [
     AppType::Dsh,
     AppType::WorkBuddy,
     AppType::Claude,

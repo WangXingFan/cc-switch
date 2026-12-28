@@ -25,10 +25,10 @@ use crate::app_config::AppType;
 use crate::error::AppError;
 use crate::live::engine::DeviceStore;
 use crate::live::project::claude::{
-    direct_patch, proxy_projection, ClaudeProjection, ProxyAuth, PROXY_TOKEN_PLACEHOLDER,
+    direct_patch, proxy_projection, ClaudeProjection, ProxyAuth,
 };
-use crate::live::project::gemini::GeminiProjection;
-use crate::live::project::grok::GrokProjection;
+#[cfg(test)]
+use crate::live::project::claude::PROXY_TOKEN_PLACEHOLDER;
 use crate::provider::Provider;
 use crate::services::provider::claude_direct;
 use crate::services::provider::codex_direct::{self, Owner};
@@ -41,7 +41,7 @@ use super::operation;
 use super::state::{op, Contract, Mode, ModeState, PendingTarget};
 
 /// 支持代理模式的应用。
-pub const PROXY_APPS: [AppType; 6] = [
+pub const PROXY_APPS: [AppType; 4] = [
     AppType::Claude,
     AppType::Codex,
     AppType::Dsh,
@@ -1994,26 +1994,19 @@ mod mode_tests {
     async fn a_new_proxy_address_reaches_every_app_even_if_one_fails() {
         let _home = Home::new();
         seed_settings(USER_SETTINGS);
-        seed_gemini(
-            "GEMINI_API_KEY=real-key\nGOOGLE_GEMINI_BASE_URL=https://g.example\n",
-            "{}",
-        );
+        seed_codex(CODEX_USER_LIVE, None);
         let state = state_with(
             AppType::Claude,
             &[claude("a", "https://a.example", json!({}))],
             "a",
         )
         .await;
-        let row = gemini(
-            "g",
-            json!({ "GEMINI_API_KEY": "real-key", "GOOGLE_GEMINI_BASE_URL": "https://g.example" }),
-            json!({}),
-        );
-        state.db.save_provider("gemini", &row).unwrap();
-        state.db.set_current_provider("gemini", "g").unwrap();
-        crate::settings::set_current_provider(&AppType::Gemini, Some("g")).unwrap();
+        let row = codex_row("b", "https://b.example", "");
+        state.db.save_provider("codex", &row).unwrap();
+        state.db.set_current_provider("codex", "b").unwrap();
+        crate::settings::set_current_provider(&AppType::Codex, Some("b")).unwrap();
         enter(&state, &AppType::Claude).await.expect("enter claude");
-        enter(&state, &AppType::Gemini).await.expect("enter gemini");
+        enter(&state, &AppType::Codex).await.expect("enter codex");
         let old_url = state.proxy_service.build_proxy_urls().await.unwrap().0;
 
         fs::write(settings_path(), "not json").unwrap();
@@ -2025,11 +2018,7 @@ mod mode_tests {
 
         let error = resync_routes(&state).await.expect_err("claude fails");
         assert!(error.starts_with("claude:"), "{error}");
-        assert!(
-            gemini_env().contains(&format!("GOOGLE_GEMINI_BASE_URL={new_url}\n")),
-            "{}",
-            gemini_env()
-        );
+        assert!(codex_text().contains(&new_url), "{}", codex_text());
         state.proxy_service.stop().await.unwrap();
     }
 

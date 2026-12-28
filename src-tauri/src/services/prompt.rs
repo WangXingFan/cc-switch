@@ -61,7 +61,7 @@ impl PromptService {
     pub fn upsert_prompt(
         state: &AppState,
         app: AppType,
-        id: &str,
+        _id: &str,
         prompt: Prompt,
     ) -> Result<(), AppError> {
         // 检查是否为已启用的提示词
@@ -298,7 +298,7 @@ impl PromptService {
             description: Some("Automatically imported on first launch".to_string()),
             // Pi derives active state from AGENTS.md. Other apps retain their
             // established persisted prompt selection.
-            enabled: !false,
+            enabled: true,
             created_at: Some(timestamp),
             updated_at: Some(timestamp),
         };
@@ -386,9 +386,6 @@ mod tests {
 #[cfg(test)]
 mod pi_prompt_tests {
     use super::*;
-    use crate::database::Database;
-    use serial_test::serial;
-    use std::sync::Arc;
 
     fn prompt(enabled: bool) -> Prompt {
         Prompt {

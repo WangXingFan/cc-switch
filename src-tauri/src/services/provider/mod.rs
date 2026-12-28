@@ -36,7 +36,7 @@ pub use claude_editor::{EditorSave, EditorView};
 
 // Internal re-exports (pub(crate))
 pub(crate) use live::{
-    provider_exists_in_live_config, sync_additive_app_to_live, write_live_for_state,
+    sync_additive_app_to_live, write_live_for_state,
     LiveSyncOutcome,
 };
 
@@ -131,15 +131,13 @@ mod tests {
         AuthBinding, AuthBindingSource, ClaudeModelConfig, ProviderMeta, UniversalProvider,
         UsageScript,
     };
-    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
-    use crate::provider::{ClaudeDesktopMode, ClaudeDesktopModelRoute};
     use crate::proxy::types::ProxyConfig;
     use crate::store::AppState;
     use serde_json::json;
     use serial_test::serial;
     use std::env;
     use std::fs;
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
     use std::sync::{Arc, Mutex, OnceLock};
     use tempfile::TempDir;
 
@@ -1572,82 +1570,9 @@ requires_openai_auth = true
             .expect("stop proxy service");
     }
 
-    #[test]
-    #[serial]
-    fn rename_rejects_missing_original_provider() {
-        with_test_home(|state, _| {
-            let original = openclaw_provider("deepseek");
-            ProviderService::add(state, AppType::OpenClaw, original.clone(), false)
-                .expect("seed db-only provider");
+    
 
-            let mut renamed = original.clone();
-            renamed.id = "deepseek-copy".to_string();
-
-            let err = ProviderService::update(
-                state,
-                AppType::OpenClaw,
-                Some("missing-provider"),
-                renamed,
-            )
-            .expect_err("stale originalId should be rejected");
-
-            assert!(
-                err.to_string().contains("Original provider"),
-                "expected missing original provider error, got {err:?}"
-            );
-            assert!(
-                state
-                    .db
-                    .get_provider_by_id("deepseek-copy", AppType::OpenClaw.as_str())
-                    .expect("query renamed provider")
-                    .is_none(),
-                "rename must not create a new row when originalId is stale"
-            );
-        });
-    }
-
-    #[test]
-    #[serial]
-    fn db_only_additive_update_survives_live_config_parse_errors() {
-        with_test_home(|state, home| {
-            let provider = openclaw_provider("deepseek");
-            ProviderService::add(state, AppType::OpenClaw, provider.clone(), false)
-                .expect("seed db-only provider");
-
-            let stored = state
-                .db
-                .get_provider_by_id("deepseek", AppType::OpenClaw.as_str())
-                .expect("query stored provider")
-                .expect("provider should exist");
-            assert_eq!(
-                stored
-                    .meta
-                    .as_ref()
-                    .and_then(|meta| meta.live_config_managed),
-                Some(false),
-                "db-only provider should be marked as not live-managed"
-            );
-
-            let openclaw_dir = home.join(".openclaw");
-            fs::create_dir_all(&openclaw_dir).expect("create openclaw dir");
-            fs::write(openclaw_dir.join("openclaw.json"), "{ invalid json5")
-                .expect("write malformed config");
-
-            let mut updated = stored.clone();
-            updated.name = "DeepSeek Edited".to_string();
-            updated.meta.get_or_insert_with(ProviderMeta::default);
-
-            ProviderService::update(state, AppType::OpenClaw, None, updated)
-                .expect("db-only update should ignore live parse errors");
-
-            let saved = state
-                .db
-                .get_provider_by_id("deepseek", AppType::OpenClaw.as_str())
-                .expect("query updated provider")
-                .expect("updated provider should exist");
-            assert_eq!(saved.name, "DeepSeek Edited");
-        });
-    }
+    
 
     #[test]
     #[serial]
@@ -2540,9 +2465,6 @@ wire_api = "responses"
                 let persisted_accounts = fs::read(&store_path).unwrap();
                 // Match setup's ordering: extract common config from the direct live
                 // file before re-attaching routing mode.
-                ProviderService::scrub_leaked_gemini_common_config(&restarted)
-                    .await
-                    .unwrap();
                 crate::initialize_common_config_snippets(&restarted);
                 crate::mode::controller::startup(&restarted).await;
                 // 路由的账号失效，接不上就退回直连。
@@ -2794,32 +2716,7 @@ wire_api = "responses"
         });
     }
 
-    #[test]
-    #[serial]
-    fn legacy_additive_provider_still_errors_on_live_config_parse_failure() {
-        with_test_home(|state, home| {
-            let provider = openclaw_provider("legacy-provider");
-            state
-                .db
-                .save_provider(AppType::OpenClaw.as_str(), &provider)
-                .expect("seed legacy provider without live_config_managed marker");
-
-            let openclaw_dir = home.join(".openclaw");
-            fs::create_dir_all(&openclaw_dir).expect("create openclaw dir");
-            fs::write(openclaw_dir.join("openclaw.json"), "{ invalid json5")
-                .expect("write malformed config");
-
-            let mut updated = provider.clone();
-            updated.name = "Legacy Edited".to_string();
-
-            let err = ProviderService::update(state, AppType::OpenClaw, None, updated)
-                .expect_err("legacy providers should still surface live parse errors");
-            assert!(
-                err.to_string().contains("Failed to parse OpenClaw config"),
-                "expected parse error, got {err:?}"
-            );
-        });
-    }
+    
 
     #[test]
     #[serial]
@@ -3509,34 +3406,11 @@ impl ProviderService {
             }
         }
     }
+    
 
-    /// Check whether a provider exists in live config, tolerating parse errors
-    /// only for providers that are explicitly marked as DB-only.
-    fn check_live_config_exists(
-        app_type: &AppType,
-        provider_id: &str,
-        live_config_managed: Option<bool>,
-    ) -> Result<bool, AppError> {
-        if live_config_managed == Some(false) {
-            Ok(provider_exists_in_live_config(app_type, provider_id).unwrap_or(false))
-        } else {
-            provider_exists_in_live_config(app_type, provider_id)
-        }
-    }
+    
 
-    fn provider_live_config_managed(provider: &Provider) -> Option<bool> {
-        provider
-            .meta
-            .as_ref()
-            .and_then(|meta| meta.live_config_managed)
-    }
-
-    fn set_provider_live_config_managed(provider: &mut Provider, managed: bool) {
-        provider
-            .meta
-            .get_or_insert_with(Default::default)
-            .live_config_managed = Some(managed);
-    }
+    
 
     fn normalize_usage_script_credential_overrides(app_type: &AppType, provider: &mut Provider) {
         let current_credentials = provider.resolve_usage_credentials(app_type);
@@ -3652,12 +3526,7 @@ impl ProviderService {
         Self::normalize_provider_if_claude(&app_type, &mut provider);
         Self::validate_provider_settings(&app_type, &provider)?;
         Self::normalize_usage_script_credential_overrides(&app_type, &mut provider);
-        if app_type.is_additive_mode() {
-            Self::set_provider_live_config_managed(&mut provider, add_to_live);
-        }
-        if matches!(app_type, AppType::Claude | AppType::Codex) {
-            keep_common_config_for_old_versions(&mut provider);
-        }
+        keep_common_config_for_old_versions(&mut provider);
 
         if matches!(app_type, AppType::Codex) {
             return Self::add_codex(state, provider);
@@ -3668,17 +3537,6 @@ impl ProviderService {
 
         // Save to database
         state.db.save_provider(app_type.as_str(), &provider)?;
-
-        // Additive mode apps (OpenCode, OpenClaw): optionally write to live config.
-        if app_type.is_additive_mode() {
-            // OMO / OMO Slim providers use exclusive mode and write to dedicated config file.
-            if !add_to_live {
-                return Ok(true);
-            }
-            write_live_for_state(state, &app_type, &provider)?;
-            return Ok(true);
-        }
-
         // For other apps: Check if sync is needed (if this is current provider, or no current provider)
         let current = crate::mode::current::provider_for(
             &state.db,
@@ -4065,118 +3923,11 @@ impl ProviderService {
         Self::normalize_usage_script_credential_overrides(&app_type, &mut provider);
 
         if provider_id_changed {
-            if !app_type.is_additive_mode() {
-                return Err(AppError::Message(
-                    "Only additive-mode providers support changing provider key".to_string(),
-                ));
-            }
-
-            let Some(existing_provider) = existing_provider else {
-                return Err(AppError::Message(format!(
-                    "Original provider '{}' does not exist in app '{}'",
-                    original_id,
-                    app_type.as_str()
-                )));
-            };
-
-            // OMO / OMO Slim providers are activated via a dedicated current-state mechanism
-            // (set_omo_provider_current) that is NOT captured by provider_exists_in_live_config,
-            // which only checks opencode.json. A rename would orphan that current-state marker
-            // and silently break subsequent OMO file syncs. Block it unconditionally.
-
-            let original_in_live = Self::check_live_config_exists(
-                &app_type,
-                &original_id,
-                Self::provider_live_config_managed(&existing_provider),
-            )?;
-            if original_in_live {
-                return Err(AppError::Message(
-                    "Provider key cannot be changed after the provider has been added to the app config"
-                        .to_string(),
-                ));
-            }
-
-            let next_id_in_live = Self::check_live_config_exists(
-                &app_type,
-                &provider.id,
-                Self::provider_live_config_managed(&existing_provider),
-            )?;
-            if state
-                .db
-                .get_provider_by_id(&provider.id, app_type.as_str())?
-                .is_some()
-                || next_id_in_live
-            {
-                return Err(AppError::Message(format!(
-                    "Provider '{}' already exists in app '{}'",
-                    provider.id,
-                    app_type.as_str()
-                )));
-            }
-
-            Self::set_provider_live_config_managed(&mut provider, false);
-            let was_current = crate::mode::current::local_direct_pointer(&app_type).as_deref()
-                == Some(original_id.as_str());
-            state.db.save_provider(app_type.as_str(), &provider)?;
-            state.db.delete_provider(app_type.as_str(), &original_id)?;
-
-            if was_current {
-                crate::settings::set_current_provider(&app_type, Some(provider.id.as_str()))?;
-            }
-
-            return Ok(true);
+            return Err(AppError::Message(
+                "Only additive-mode providers support changing provider key".to_string(),
+            ));
         }
 
-        // Additive mode apps (OpenCode, OpenClaw): only sync to live when the provider
-        // already exists in live config. Editing a DB-only provider must not auto-add it.
-        if app_type.is_additive_mode() {
-            let omo_variant = { None };
-            if let Some(variant) = omo_variant {
-                let is_current = state.db.is_omo_provider_current(
-                    app_type.as_str(),
-                    &provider.id,
-                    variant.category,
-                )?;
-                if is_current {
-                    crate::services::OmoService::write_provider_config_to_file(&provider, variant)?;
-                }
-                if let Err(err) = state.db.save_provider(app_type.as_str(), &provider) {
-                    if is_current {
-                        if let Err(rollback_err) =
-                            crate::services::OmoService::write_config_to_file(state, variant)
-                        {
-                            log::warn!(
-                                "Failed to roll back {} config after DB save error: {}",
-                                variant.label,
-                                rollback_err
-                            );
-                        }
-                    }
-                    return Err(err);
-                }
-                return Ok(true);
-            }
-            let live_config_managed = Self::check_live_config_exists(
-                &app_type,
-                &provider.id,
-                Self::provider_live_config_managed(&provider).or_else(|| {
-                    existing_provider
-                        .as_ref()
-                        .and_then(Self::provider_live_config_managed)
-                }),
-            )?;
-            Self::set_provider_live_config_managed(&mut provider, live_config_managed);
-
-            // Save to database after live-config presence is resolved so parse errors
-            // do not report failure after already mutating DB state.
-            state.db.save_provider(app_type.as_str(), &provider)?;
-
-            if !live_config_managed {
-                return Ok(true);
-            }
-            write_live_for_state(state, &app_type, &provider)?;
-            return Ok(true);
-        }
 
         // For other apps: 是否是直连指针那家，或代理模式下的代理路由那家。
         let mode = crate::mode::current::mode_state(&app_type);
@@ -4293,28 +4044,6 @@ impl ProviderService {
         }
 
         // Additive mode apps - no current provider concept
-        if app_type.is_additive_mode() {
-            // Single DB read shared across all additive-mode sub-paths below.
-            let existing = state.db.get_provider_by_id(id, app_type.as_str())?;
-
-            // Non-OMO path for both OpenCode and OpenClaw:
-            // remove from live first (atomicity), then DB.
-            //
-            // Use check_live_config_exists rather than trusting the flag alone: the flag
-            // can be stale (Some(false) for a provider that was written to live before the
-            // live_config_managed flip was introduced). check_live_config_exists reads the
-            // actual file when the flag is Some(false), so it handles historical data correctly.
-            let live_managed = existing
-                .as_ref()
-                .and_then(Self::provider_live_config_managed);
-            if Self::check_live_config_exists(&app_type, id, live_managed)? {
-                match app_type {
-                    _ => {}
-                }
-            }
-            state.db.delete_provider(app_type.as_str(), id)?;
-            return Ok(());
-        }
 
         // For other apps: 本地记录、DB、代理路由任何一处指着它都不能删
         if crate::mode::current::is_referenced(&state.db, &app_type, id)? {
@@ -4340,21 +4069,10 @@ impl ProviderService {
             return native_apps::remove(state, &app_type, id);
         }
 
-        match app_type {
-            _ => {
-                return Err(AppError::Message(format!(
-                    "App {} does not support remove from live config",
-                    app_type.as_str()
-                )));
-            }
-        }
-
-        if let Some(mut provider) = state.db.get_provider_by_id(id, app_type.as_str())? {
-            Self::set_provider_live_config_managed(&mut provider, false);
-            state.db.save_provider(app_type.as_str(), &provider)?;
-        }
-
-        Ok(())
+        Err(AppError::Message(format!(
+            "App {} does not support remove from live config",
+            app_type.as_str()
+        )))
     }
 
     /// 切换供应商。
@@ -4419,76 +4137,11 @@ impl ProviderService {
             .get(id)
             .ok_or_else(|| AppError::Message(format!("供应商 {id} 不存在")))?;
 
-        if matches!(app_type, AppType::Claude) {
-            return Self::switch_claude_direct(state, provider, providers);
+        match app_type {
+            AppType::Claude => Self::switch_claude_direct(state, provider, providers),
+            AppType::Codex => Self::switch_codex_direct(state, provider, providers),
+            AppType::Dsh | AppType::WorkBuddy => native_apps::enable(state, &app_type, id),
         }
-        if matches!(app_type, AppType::Codex) {
-            return Self::switch_codex_direct(state, provider, providers);
-        }
-
-        // OMO ↔ OMO Slim are mutually exclusive; activating one removes the other's config file.
-
-        let mut result = SwitchResult::default();
-
-        // Additive mode apps skip setting is_current (no such concept).
-        if !app_type.is_additive_mode() {
-            crate::settings::set_current_provider(&app_type, Some(id))?;
-            state.db.set_current_provider(app_type.as_str(), id)?;
-        }
-
-        // 写 live（Claude Desktop、累加式应用；切换式应用在上面各自的分支里写完了）。
-        write_live_for_state(state, &app_type, provider)?;
-
-        // Hermes is additive, so "switching" doesn't overwrite a live config file
-        // — we instead update the top-level `model:` section to point at this
-        // provider's first declared model. Without this, clicking "switch" would
-        // only shuffle entries in custom_providers[] while Hermes keeps using
-        // whatever `model.provider` was set before.
-
-        // For additive-mode providers that were DB-only (live_config_managed == Some(false)),
-        // flip the flag to true now that the provider has been successfully written to the live
-        // file. This ensures sync_all_providers_to_live() will include it on future syncs.
-        //
-        // If persisting the marker fails, roll back the just-written live config so we don't leave
-        // the provider in a silent inconsistent state (present in live, but still marked DB-only).
-        if app_type.is_additive_mode() && Self::provider_live_config_managed(provider) != Some(true)
-        {
-            let mut updated = provider.clone();
-            Self::set_provider_live_config_managed(&mut updated, true);
-            if let Err(e) = state.db.save_provider(app_type.as_str(), &updated) {
-                let rollback_result = match app_type {
-                    _ => Ok(()),
-                };
-
-                match rollback_result {
-                    Ok(()) => {
-                        return Err(AppError::Message(format!(
-                            "Failed to persist live_config_managed for '{}' after writing live config; live changes were rolled back: {e}",
-                            provider.id
-                        )));
-                    }
-                    Err(rollback_err) => {
-                        return Err(AppError::Message(format!(
-                            "Failed to persist live_config_managed for '{}' after writing live config: {e}; additionally failed to roll back live config: {rollback_err}",
-                            provider.id
-                        )));
-                    }
-                }
-            }
-        }
-
-        // 切换重写了目标应用的 live，只重投影该应用的 MCP（Grok Build 的
-        // [mcp_servers] 与 live 同文件，整体替换后必须补回；其余应用的
-        // MCP 文件独立于 live，投影是幂等维护）。不用全量 sync_all_enabled：
-        // 无关应用的 live 损坏（如 ~/.claude.json 坏 JSON）不该阻断切换。
-        // 走到这里 DB is_current 与 live 都已落盘，切换事实上已成功；
-        // 投影失败上抛会让前端报"切换失败"制造分裂假象，故降级为警告
-        // （MCP 投影可自愈：下次切换 / 任一 MCP 启停都会重新投影）。
-        if let Err(err) = McpService::sync_enabled_for_app(state, &app_type) {
-            log::warn!("切换供应商后重投影 {app_type:?} MCP 失败（将在下次同步时自愈）: {err}");
-        }
-
-        Ok(result)
     }
 
     /// Claude Code 直连切换：只替换关键字段和独有字段，文件和指针在同一个操作里提交。
@@ -5077,9 +4730,8 @@ impl ProviderService {
                     }
                 }
             }
-            AppType::Dsh | AppType::WorkBuddy => {
-                crate::pi_config::validate_provider_node(&provider.id, &provider.settings_config)?;
-            }
+            AppType::Dsh => crate::dsh_config::validate_provider(&provider.id, &provider.settings_config)?,
+            AppType::WorkBuddy => crate::workbuddy_config::validate_provider(&provider.settings_config)?,
         }
 
         // Validate and clean UsageScript configuration (common for all app types)
@@ -5343,10 +4995,6 @@ impl ProviderService {
             if p.apps.codex {
                 let codex_id = format!("universal-codex-{id}");
                 let _ = state.db.delete_provider("codex", &codex_id);
-            }
-            if p.apps.gemini {
-                let gemini_id = format!("universal-gemini-{id}");
-                let _ = state.db.delete_provider("gemini", &gemini_id);
             }
         }
 

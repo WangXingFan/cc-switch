@@ -39,8 +39,7 @@ fn import_from_apps_respects_explicit_app_selection() {
     );
     write_skill(
         &home
-            .join(".config")
-            .join("opencode")
+            .join(".codex")
             .join("skills")
             .join("shared-skill"),
         "Shared",
@@ -53,7 +52,7 @@ fn import_from_apps_respects_explicit_app_selection() {
         vec![ImportSkillSelection {
             directory: "shared-skill".to_string(),
             apps: SkillApps {
-                opencode: true,
+                codex: true,
                 ..Default::default()
             },
         }],
@@ -63,11 +62,11 @@ fn import_from_apps_respects_explicit_app_selection() {
     assert_eq!(imported.len(), 1, "expected exactly one imported skill");
     let skill = imported.first().expect("imported skill");
     assert!(
-        skill.apps.opencode,
-        "explicitly selected OpenCode app should remain enabled"
+        skill.apps.codex,
+        "explicitly selected Codex app should remain enabled"
     );
     assert!(
-        !skill.apps.claude && !skill.apps.codex && !skill.apps.gemini,
+        !skill.apps.claude && !skill.apps.dsh && !skill.apps.workbuddy,
         "import should no longer infer apps from every matching source path"
     );
 }
@@ -239,7 +238,7 @@ fn restore_skill_backup_restores_files_to_ssot_and_current_app() {
     assert_eq!(restored.directory, "restore-skill");
     assert!(restored.apps.claude, "restored skill should enable Claude");
     assert!(
-        !restored.apps.codex && !restored.apps.gemini && !restored.apps.opencode,
+        !restored.apps.codex && !restored.apps.dsh && !restored.apps.workbuddy,
         "restore should only enable the selected app"
     );
     assert!(
@@ -346,8 +345,7 @@ fn migration_snapshot_overrides_multi_source_directory_inference() {
     );
     write_skill(
         &home
-            .join(".config")
-            .join("opencode")
+            .join(".codex")
             .join("skills")
             .join("demo-skill"),
         "Demo",
@@ -376,7 +374,7 @@ fn migration_snapshot_overrides_multi_source_directory_inference() {
         "legacy snapshot should preserve Claude enablement"
     );
     assert!(
-        !migrated.apps.opencode,
-        "migration should no longer infer OpenCode enablement from a duplicate directory alone"
+        !migrated.apps.codex,
+        "migration should no longer infer Codex enablement from a duplicate directory alone"
     );
 }

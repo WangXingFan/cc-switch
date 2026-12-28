@@ -49,10 +49,6 @@ fn only_conversation_endpoints_are_rewritten() {
         &AppType::Claude,
         "/v1/messages/count_tokens"
     ));
-    assert!(is_conversation_endpoint(
-        &AppType::ClaudeDesktop,
-        "/v1/messages"
-    ));
     assert!(is_conversation_endpoint(&AppType::Codex, "/v1/responses"));
     assert!(is_conversation_endpoint(
         &AppType::Codex,
@@ -61,22 +57,6 @@ fn only_conversation_endpoints_are_rewritten() {
     assert!(!is_conversation_endpoint(
         &AppType::Codex,
         "/v1/responses/compact"
-    ));
-    assert!(is_conversation_endpoint(
-        &AppType::GrokBuild,
-        "/v1/responses"
-    ));
-    assert!(is_conversation_endpoint(
-        &AppType::Gemini,
-        "/v1beta/models/gemini-2.5-pro:streamGenerateContent?alt=sse"
-    ));
-    assert!(!is_conversation_endpoint(
-        &AppType::Gemini,
-        "/v1beta/models/gemini-2.5-pro:countTokens"
-    ));
-    assert!(!is_conversation_endpoint(
-        &AppType::OpenCode,
-        "/v1/messages"
     ));
 }
 

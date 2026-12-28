@@ -1,6 +1,6 @@
 //! ① MCP 投影的字节。
 //!
-//! MCP 和供应商配置住在同一个文件里（Codex 的 config.toml、Gemini 的 settings.json），
+//! MCP 和供应商配置住在同一个文件里（Codex 的 config.toml），
 //! Claude Code 的在 `~/.claude.json`。重构只改供应商那部分的写法，MCP 这一段的字节
 //! 必须不变：投影本身的输出、以及切换供应商前后这一段都锁住。
 
@@ -16,7 +16,6 @@ use crate::util::{
 
 const CLAUDE_JSON: &str = ".claude.json";
 const CODEX_CONFIG: &str = ".codex/config.toml";
-const GEMINI_SETTINGS: &str = ".gemini/settings.json";
 
 fn seed_mcp_servers(state: &cc_switch_lib::AppState) {
     let all = [AppType::Claude, AppType::Codex];
