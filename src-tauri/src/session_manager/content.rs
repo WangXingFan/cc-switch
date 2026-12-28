@@ -47,29 +47,21 @@ pub struct ValidatedSource {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SourceLocation {
-    /// 文件或目录（OpenCode 旧版存储是消息目录）；`path` 与 `root` 均已规范化
-    Path { path: PathBuf, root: PathBuf },
-    /// SQLite 中的一个会话；`db` 已规范化且等于 provider 自己的数据库
-    Sqlite { db: PathBuf, session_id: String },
+pub struct SourceLocation {
+    pub path: PathBuf,
+    pub root: PathBuf,
 }
 
 impl ValidatedSource {
     /// 交给解析器的路径：文件源用规范化后的路径，确保读到的就是校验过的那个文件
     pub fn load_path(&self) -> String {
-        match &self.location {
-            SourceLocation::Path { path, .. } => path.to_string_lossy().into_owned(),
-            SourceLocation::Sqlite { .. } => self.raw.clone(),
-        }
+        self.location.path.to_string_lossy().into_owned()
     }
 
     /// 工具落盘输出所在目录：`<sourcePath 去扩展名>/`（Claude `<sessionId>/tool-results/`）
-    fn sidecar_base(&self) -> Option<PathBuf> {
-        match &self.location {
-            SourceLocation::Path { path, .. } if path.is_file() => Some(path.with_extension("")),
-            SourceLocation::Path { path, .. } => Some(path.clone()),
-            SourceLocation::Sqlite { .. } => None,
-        }
+    fn sidecar_base(&self) -> PathBuf {
+        let path = &self.location.path;
+        if path.is_file() {path.with_extension("")} else {path.clone()}
     }
 }
 
@@ -78,7 +70,7 @@ pub fn validate_source(provider_id: &str, source_path: &str) -> Result<Validated
     let roots = provider_roots(provider_id)?;
     let source = codex_source_or_sibling(provider_id, Path::new(source_path));
     let (root, path) = resolve_under_roots(provider_id, &source, &roots)?;
-    let location = SourceLocation::Path { path, root };
+    let location = SourceLocation { path, root };
     Ok(ValidatedSource {
         provider_id: provider_id.to_string(),
         raw: source_path.to_string(),
@@ -175,16 +167,13 @@ pub fn resolve_content_ref(
             len,
             pointer,
         } => {
-            let path = jsonl_path(source)?;
-            let line = read_jsonl_line(&path, *offset, *len)?;
+            let line = read_jsonl_line(&source.location.path, *offset, *len)?;
             let value: Value = serde_json::from_slice(&line).map_err(|_| STALE.to_string())?;
             extract_text(&value, pointer)
         }
         ContentRef::Sqlite { .. } => Err(STALE.to_string()),
         ContentRef::File { rel_path, pointer } => {
-            let SourceLocation::Path { root, .. } = &source.location else {
-                return Err(OUTSIDE.to_string());
-            };
+            let root = &source.location.root;
             let file = safe_join(root, rel_path)?;
             let bytes = read_limited(&file, MAX_TEXT_BYTES, TOO_LARGE_TEXT)?;
             let value: Value = { serde_json::from_slice(&bytes).map_err(|_| STALE.to_string())? };
@@ -192,10 +181,8 @@ pub fn resolve_content_ref(
             extract_text(&value, pointer)
         }
         ContentRef::Sidecar { rel_path } => {
-            let base = source.sidecar_base().ok_or_else(|| OUTSIDE.to_string())?;
-            let SourceLocation::Path { root, .. } = &source.location else {
-                return Err(OUTSIDE.to_string());
-            };
+            let base = source.sidecar_base();
+            let root = &source.location.root;
             let base = canonicalize_existing_path(&base, "sidecar directory")
                 .map_err(|_| "附属输出目录不存在".to_string())?;
             if !base.starts_with(root) {
@@ -208,32 +195,6 @@ pub fn resolve_content_ref(
     }
 }
 
-/// Grok Build 的会话正文文件名：sourcePath 是同目录的 `summary.json`
-pub(crate) const GROK_CHAT_HISTORY: &str = "chat_history.jsonl";
-
-/// `ContentRef::Jsonl` 指向的文件。一般就是会话源本身；Grok Build 的源是 `summary.json`，
-/// 正文在同目录固定名的 `chat_history.jsonl`——只认这一个文件名，规范化后仍须在会话根内。
-fn jsonl_path(source: &ValidatedSource) -> Result<PathBuf, String> {
-    let SourceLocation::Path { path, root } = &source.location else {
-        return Err(STALE.to_string());
-    };
-    if source.provider_id != "grokbuild" {
-        return Ok(path.clone());
-    }
-    if path.file_name().and_then(|name| name.to_str()) != Some("summary.json") {
-        return Err(OUTSIDE.to_string());
-    }
-    let chat = path
-        .with_file_name(GROK_CHAT_HISTORY)
-        .canonicalize()
-        .map_err(|_| "会话正文文件不存在".to_string())?;
-    if !chat.starts_with(root)
-        || chat.file_name().and_then(|n| n.to_str()) != Some(GROK_CHAT_HISTORY)
-    {
-        return Err(OUTSIDE.to_string());
-    }
-    Ok(chat)
-}
 
 /// 读取 JSONL 的一行：区间必须在文件内、前一字节是换行（或文件开头）、
 /// 以换行或文件末尾结束且中间不含换行。`len` 是否包含结尾的 `\n` 都接受。
@@ -474,13 +435,7 @@ fn canonical_local_image(path: &str) -> Result<PathBuf, String> {
 
 /// 本地图片允许的目录（均已规范化）：会话根、会话附属目录、provider 自有目录
 fn local_image_dirs(source: &ValidatedSource) -> Vec<PathBuf> {
-    let mut dirs = Vec::new();
-    if let SourceLocation::Path { root, .. } = &source.location {
-        dirs.push(root.clone());
-    }
-    if let Some(base) = source.sidecar_base() {
-        dirs.push(base);
-    }
+    let mut dirs = vec![source.location.root.clone(),source.sidecar_base()];
     if source.provider_id == "codex" {
         dirs.push(crate::codex_config::get_codex_config_dir().join("visualizations"));
     }
@@ -589,7 +544,7 @@ mod tests {
         ValidatedSource {
             provider_id: "claude".into(),
             raw: path.to_string_lossy().into_owned(),
-            location: SourceLocation::Path { path, root },
+            location: SourceLocation { path, root },
         }
     }
 

@@ -3,8 +3,6 @@ import { invoke } from "@tauri-apps/api/core";
 /**
  * Profile 操作的应用分组（与后端 services/profile.rs 的 ProfileScope 严格对应）
  *
- * 项目实体全应用共享，但快照/应用/当前指针按组进行；Claude Code 与
- * Claude Desktop 的供应商独立切换，因此各自有独立分组。
  */
 export type ProfileScope = "claude" | "codex";
 
@@ -38,13 +36,9 @@ export interface Profile {
 }
 
 /** 每个分组当前激活的项目 id（未使用项目时为 null）
- *
- * 注意：JSON key 是 camelCase（claudeDesktop），与 ProfileScope 的 kebab-case
- * 字符串不同——后者用于命令参数，前者用于响应字段。
  */
 export interface CurrentProfileIds {
   claude: string | null;
-  claudeDesktop: string | null;
   codex: string | null;
 }
 

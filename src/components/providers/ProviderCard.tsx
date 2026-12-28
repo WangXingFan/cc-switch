@@ -326,12 +326,13 @@ export function ProviderCard({
   // - 故障转移模式：代理实际使用的供应商（activeProviderId）
   // - 普通模式：isCurrent
   const isActiveProvider = isAutoFailoverEnabled
-      ? activeProviderId === provider.id
-      : isCurrent;
+    ? activeProviderId === provider.id
+    : isCurrent;
 
   const shouldUseGreen = isProxyTakeover && isActiveProvider;
   const hasPersistentConfigHighlight = isAdditiveMode && isInConfig;
-  const shouldUseBlue = !isProxyTakeover && (isActiveProvider || hasPersistentConfigHighlight);
+  const shouldUseBlue =
+    !isProxyTakeover && (isActiveProvider || hasPersistentConfigHighlight);
   const hasStateHighlight = shouldUseGreen || shouldUseBlue;
 
   return (
@@ -414,7 +415,6 @@ export function ProviderCard({
 
               {groupMenu}
 
-
               {appId === "claude" && providerNeedsRouting(appId, provider) && (
                 <ProviderStatusBadge
                   tone="info"
@@ -469,7 +469,6 @@ export function ProviderCard({
                 failoverPriority && (
                   <FailoverPriorityBadge priority={failoverPriority} />
                 )}
-
             </div>
 
             {codexOfficialIdentity && codexOfficialIdentity !== "api_key" ? (

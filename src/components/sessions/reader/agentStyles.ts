@@ -106,7 +106,6 @@ const codex: AgentReaderStyle = {
   monoTitles: false,
 };
 
-
 const generic: AgentReaderStyle = {
   id: "generic",
   accentVar: "--agent-generic",

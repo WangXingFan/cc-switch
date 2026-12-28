@@ -64,16 +64,21 @@ const McpFormModal: React.FC<McpFormModalProps> = ({
   const [enabledApps, setEnabledApps] = useState<{
     claude: boolean;
     codex: boolean;
-    dsh: boolean; workbuddy: boolean;
+    dsh: boolean;
+    workbuddy: boolean;
   }>(() => {
     if (initialData?.apps) {
       return {
-        ...initialData.apps, dsh: !!initialData.apps.dsh, workbuddy: !!initialData.apps.workbuddy,
+        ...initialData.apps,
+        dsh: !!initialData.apps.dsh,
+        workbuddy: !!initialData.apps.workbuddy,
       };
     }
     return {
       claude: defaultEnabledApps.includes("claude"),
-      codex: defaultEnabledApps.includes("codex"), dsh: defaultEnabledApps.includes("dsh"), workbuddy: defaultEnabledApps.includes("workbuddy"),
+      codex: defaultEnabledApps.includes("codex"),
+      dsh: defaultEnabledApps.includes("dsh"),
+      workbuddy: defaultEnabledApps.includes("workbuddy"),
     };
   });
 
@@ -552,10 +557,21 @@ const McpFormModal: React.FC<McpFormModalProps> = ({
                   </label>
                 </div>
 
-                {(["dsh", "workbuddy"] as const).map(app => (
+                {(["dsh", "workbuddy"] as const).map((app) => (
                   <div key={app} className="flex items-center gap-2">
-                    <Checkbox id={`enable-${app}`} checked={enabledApps[app]} onCheckedChange={(checked:boolean)=>setEnabledApps({...enabledApps,[app]:checked})} />
-                    <label htmlFor={`enable-${app}`} className="text-sm text-foreground cursor-pointer select-none">{app==="dsh"?"DeepSeek Harness":"WorkBuddy"}</label>
+                    <Checkbox
+                      id={`enable-${app}`}
+                      checked={enabledApps[app]}
+                      onCheckedChange={(checked: boolean) =>
+                        setEnabledApps({ ...enabledApps, [app]: checked })
+                      }
+                    />
+                    <label
+                      htmlFor={`enable-${app}`}
+                      className="text-sm text-foreground cursor-pointer select-none"
+                    >
+                      {app === "dsh" ? "DeepSeek Harness" : "WorkBuddy"}
+                    </label>
                   </div>
                 ))}
               </div>

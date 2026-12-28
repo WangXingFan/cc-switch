@@ -212,8 +212,6 @@ describe("Tencent Token Plan provider presets", () => {
       });
     });
 
-    
-
     it(`uses Chat Completions through local routing for ${product.name} in Codex`, () => {
       const preset = codexProviderPresets.find(
         (item) => item.name === product.name,
@@ -250,12 +248,6 @@ describe("Tencent Token Plan provider presets", () => {
         outputFormat: "reasoning_content",
       });
     });
-
-    
-
-    
-
-    
   }
 
   it("keeps post-paid Hunyuan (TokenHub marketplace line) separate from Token Plan products", () => {

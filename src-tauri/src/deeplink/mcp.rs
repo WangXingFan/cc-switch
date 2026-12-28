@@ -152,21 +152,14 @@ pub fn import_mcp_from_deeplink(
 
 /// Parse apps string into McpApps struct
 pub(crate) fn parse_mcp_apps(apps_str: &str) -> Result<McpApps, AppError> {
-    let mut apps = McpApps {
-        dsh: false,
-        workbuddy: false,
-        claude: false,
-        codex: false,
-        gemini: false,
-        grokbuild: false,
-        opencode: false,
-        hermes: false,
-    };
+    let mut apps = McpApps::default();
 
     for app in apps_str.split(',') {
         match app.trim() {
             "claude" => apps.claude = true,
-            "codex" => apps.codex = true,
+            "codex" => apps.codex=true,
+            "dsh"=>apps.dsh=true,
+            "workbuddy"=>apps.workbuddy=true,
             other => {
                 return Err(AppError::InvalidInput(format!(
                     "Invalid app in 'apps': {other}"
@@ -204,19 +197,13 @@ mod tests {
         };
         let target = McpApps {
             codex: true,
-            gemini: true,
-            grokbuild: true,
-            opencode: true,
-            hermes: true,
+            dsh:true, workbuddy:true,
             ..McpApps::default()
         };
         let merged = merge_mcp_apps(&existing, &target);
 
         assert!(merged.claude);
         assert!(merged.codex);
-        assert!(merged.gemini);
-        assert!(merged.grokbuild);
-        assert!(merged.opencode);
-        assert!(merged.hermes);
+        assert!(merged.dsh && merged.workbuddy);
     }
 }

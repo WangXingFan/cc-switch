@@ -20,10 +20,7 @@ vi.mock("@/lib/api/model-fetch", async (importOriginal) => ({
 
 const baseUrl = "https://api.example.com/v1";
 
-function renderForm(
-  app: "claude" | "codex",
-  initialConfig?: MultiKeyConfig,
-) {
+function renderForm(app: "claude" | "codex", initialConfig?: MultiKeyConfig) {
   function Harness() {
     const form = useForm();
     const [multiKeyConfig, setMultiKeyConfig] = useState(initialConfig);

@@ -29,8 +29,6 @@ fn claude_provider(id: &str, token: &str) -> Provider {
     )
 }
 
-
-
 fn mcp_server(id: &str, claude_enabled: bool) -> McpServer {
     serde_json::from_value(json!({
         "id": id,
@@ -108,7 +106,6 @@ fn profile_snapshot_apply_roundtrip_restores_configuration() {
         .set_current_provider(AppType::Claude.as_str(), "p1")
         .expect("set current provider p1");
 
-
     // 让 live settings.json 与 p1 一致（switch_normal 回填需要）
     let claude_dir = home.join(".claude");
     fs::create_dir_all(&claude_dir).expect("create .claude dir");
@@ -179,7 +176,6 @@ fn profile_snapshot_apply_roundtrip_restores_configuration() {
         .get_current_provider(AppType::Claude.as_str())
         .expect("get current provider");
     assert_eq!(current.as_deref(), Some("p1"), "provider restored to p1");
-
 
     let servers = state.db.get_all_mcp_servers().expect("get mcp servers");
     assert!(servers.get("m1").expect("m1").apps.claude, "m1 re-enabled");

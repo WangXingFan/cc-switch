@@ -25,12 +25,7 @@ const StandardPromptPanel = React.forwardRef<
   PromptPanelProps
 >(
   (
-    {
-      open,
-      appId,
-      onInteractionBlockedChange,
-      onNavigationBlockedChange,
-    },
+    { open, appId, onInteractionBlockedChange, onNavigationBlockedChange },
     ref,
   ) => {
     const { t } = useTranslation();
@@ -75,7 +70,6 @@ const StandardPromptPanel = React.forwardRef<
     useEffect(() => {
       onNavigationBlockedChange?.(navigationBlocked);
     }, [navigationBlocked, onNavigationBlockedChange]);
-
 
     useEffect(
       () => () => {

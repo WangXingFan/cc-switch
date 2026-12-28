@@ -86,9 +86,7 @@ fn split_path(endpoint: &str) -> (&str, Option<&str>) {
     }
 }
 
-fn is_gemini_generate_path(path: &str) -> bool {
-    path.ends_with(":generateContent") || path.ends_with(":streamGenerateContent")
-}
+
 
 /// 只有对话请求才改：模型列表、计 token、Codex 压缩等端点没有流式之分，碰了会坏。
 pub(crate) fn is_conversation_endpoint(app_type: &AppType, endpoint: &str) -> bool {
@@ -137,33 +135,7 @@ pub(crate) fn rewrite_request(
     endpoint.to_string()
 }
 
-fn rewrite_gemini_endpoint(endpoint: &str, streaming: bool) -> String {
-    let (path, query) = split_path(endpoint);
-    let path = if streaming {
-        match path.strip_suffix(":generateContent") {
-            Some(prefix) => format!("{prefix}:streamGenerateContent"),
-            None => path.to_string(),
-        }
-    } else {
-        match path.strip_suffix(":streamGenerateContent") {
-            Some(prefix) => format!("{prefix}:generateContent"),
-            None => path.to_string(),
-        }
-    };
-    let mut pairs: Vec<&str> = query
-        .unwrap_or("")
-        .split('&')
-        .filter(|pair| !pair.is_empty() && *pair != "alt=sse")
-        .collect();
-    if streaming {
-        pairs.push("alt=sse");
-    }
-    if pairs.is_empty() {
-        path
-    } else {
-        format!("{path}?{}", pairs.join("&"))
-    }
-}
+
 
 // ============================================================================
 // 响应还原

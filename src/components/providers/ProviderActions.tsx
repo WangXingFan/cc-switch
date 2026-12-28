@@ -10,7 +10,6 @@ import {
   Plus,
   Terminal,
   Trash2,
-  Zap,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -177,7 +176,6 @@ export function ProviderActions({
 
   return (
     <div className="flex items-center gap-1.5">
-
       {/* disabled:pointer-events-none prevents the native title from firing,
           so the wrapper owns the explanatory tooltip and cursor. */}
       <span

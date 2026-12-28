@@ -89,7 +89,7 @@ describe("useDirectorySettings", () => {
   });
 
   it("updates claude directory when browsing succeeds", async () => {
-
+    selectConfigDirectoryMock.mockResolvedValue("/picked/claude");
     const { result } = renderHook(() =>
       useDirectorySettings({
         settings: createSettings({ claudeConfigDir: undefined }),
@@ -104,8 +104,8 @@ describe("useDirectorySettings", () => {
     });
 
     expect(selectConfigDirectoryMock).toHaveBeenCalledWith("/remote/claude");
-    expect(onUpdateSettings).toHaveBeenCalledWith({
-    });
+    expect(onUpdateSettings).toHaveBeenCalledWith({claudeConfigDir:"/picked/claude"});
+    expect(result.current.resolvedDirs.claude).toBe("/picked/claude");
   });
 
   it("reports error when directory selection fails", async () => {

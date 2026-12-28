@@ -314,26 +314,26 @@ describe("UsageDashboard", () => {
     const user = userEvent.setup();
     renderDashboard();
 
-    await user.click(screen.getByRole("button", { name: "Pi" }));
+    await user.click(screen.getByRole("button", { name: "WorkBuddy" }));
 
     await waitFor(() =>
       expect(useProviderStatsMock).toHaveBeenLastCalledWith(
         expect.anything(),
-        { appType: "pi" },
+        { appType: "workbuddy" },
         expect.anything(),
       ),
     );
     expect(useModelStatsMock).toHaveBeenLastCalledWith(
       expect.anything(),
-      { appType: "pi", providerName: undefined },
+      { appType: "workbuddy", providerName: undefined },
       expect.anything(),
     );
     expect(usageHeroMock).toHaveBeenLastCalledWith(
-      expect.objectContaining({ appType: "pi" }),
+      expect.objectContaining({ appType: "workbuddy" }),
     );
     // 芯片只有图标，名字由 aria-label 提供
     expect(
-      screen.getByRole("button", { name: "Pi", pressed: true }),
+      screen.getByRole("button", { name: "WorkBuddy", pressed: true }),
     ).toBeInTheDocument();
   });
 
@@ -351,37 +351,27 @@ describe("UsageDashboard", () => {
   it("lists only the apps shown on the Apps page, keeping the selected one", async () => {
     setSettings({
       visibleApps: {
-        claude: false,
-        "claude-desktop": true,
+        claude: true,
         codex: true,
-        gemini: false,
-        grokbuild: false,
-        opencode: false,
-        openclaw: true,
-        hermes: true,
-        pi: false,
         dsh: false,
         workbuddy: false,
       },
     });
-    renderDashboard({ initialAppType: "gemini" });
+    renderDashboard({ initialAppType: "dsh" });
 
     await waitFor(() =>
       expect(
-        screen.queryByRole("button", { name: "Pi" }),
+        screen.queryByRole("button", { name: "WorkBuddy" }),
       ).not.toBeInTheDocument(),
     );
-    // Claude Desktop 显示时 Claude Code 的用量也列；选中的 Gemini 虽被隐藏也留着
     expect(
       screen.getByRole("button", { name: "Claude Code" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Codex/ })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Gemini/, pressed: true }),
+      screen.getByRole("button", { name: /DeepSeek Harness/, pressed: true }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Grok/ }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", {name: "WorkBuddy"})).not.toBeInTheDocument();
   });
 
   const scopeTrigger = () =>

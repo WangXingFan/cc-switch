@@ -3530,20 +3530,7 @@ impl ProviderService {
             crate::mode::current::Purpose::Direct,
         )?;
         if current.is_none() {
-            // 第一个供应商同样只写关键字段，不覆盖用户已有的配置文件。
-            match app_type {
-                AppType::Claude => {
-                    claude_direct::switch_to(state.db.as_ref(), None, &provider)?;
-                    return Ok(true);
-                }
-                _ => {}
-            }
-            // No current provider, set as current and sync. Managed Codex adds
-            // use the transactional path above because token resolution can fail.
-            state
-                .db
-                .set_current_provider(app_type.as_str(), &provider.id)?;
-            write_live_for_state(state, &app_type, &provider)?;
+            claude_direct::switch_to(state.db.as_ref(), None, &provider)?;
         }
 
         Ok(true)

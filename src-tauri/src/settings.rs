@@ -34,27 +34,8 @@ pub struct VisibleApps {
     pub workbuddy: bool,
     #[serde(default = "default_true")]
     pub claude: bool,
-    #[serde(
-        rename = "claude-desktop",
-        alias = "claudeDesktop",
-        alias = "claude_desktop",
-        default = "default_true"
-    )]
-    pub claude_desktop: bool,
     #[serde(default = "default_true")]
     pub codex: bool,
-    #[serde(default = "default_true")]
-    pub gemini: bool,
-    #[serde(default = "default_true")]
-    pub grokbuild: bool,
-    #[serde(default = "default_true")]
-    pub opencode: bool,
-    #[serde(default = "default_true")]
-    pub openclaw: bool,
-    #[serde(default)]
-    pub hermes: bool,
-    #[serde(default = "default_true")]
-    pub pi: bool,
 }
 
 impl Default for VisibleApps {
@@ -63,14 +44,7 @@ impl Default for VisibleApps {
             dsh: true,
             workbuddy: true,
             claude: true,
-            claude_desktop: true,
             codex: true,
-            gemini: true,
-            grokbuild: true,
-            opencode: true,
-            openclaw: true,
-            hermes: false, // 默认不显示，需用户手动启用
-            pi: true,
         }
     }
 }
@@ -721,6 +695,12 @@ impl AppSettings {
     }
 
     fn normalize_paths(&mut self) {
+        // Older installations may have hidden all four remaining clients.
+        if let Some(visible) = &mut self.visible_apps {
+            if !AppType::all().any(|app| visible.is_visible(&app)) {
+                *visible = VisibleApps::default();
+            }
+        }
         self.claude_config_dir = self
             .claude_config_dir
             .as_ref()
@@ -1435,7 +1415,7 @@ mod tests {
     fn lenient_parse_keeps_valid_fields_when_one_is_invalid() {
         let content = serde_json::json!({
             "claudeConfigDir": r"\\wsl$\Ubuntu\home\me\.claude",
-            "visibleApps": { "hermes": true, "pi": false },
+            "visibleApps": { "workbuddy": true, "dsh": false },
             "backupIntervalHours": -1,
             "language": "zh"
         })
@@ -1448,8 +1428,8 @@ mod tests {
             Some(r"\\wsl$\Ubuntu\home\me\.claude")
         );
         let visible = settings.visible_apps.expect("visible apps kept");
-        assert!(visible.hermes);
-        assert!(!visible.pi);
+        assert!(visible.workbuddy);
+        assert!(!visible.dsh);
         assert_eq!(settings.language.as_deref(), Some("zh"));
         assert!(settings.backup_interval_hours.is_none());
     }
@@ -1461,7 +1441,7 @@ mod tests {
             "{}\n}}\n  \"tail\": true\n}}",
             serde_json::json!({
                 "claudeConfigDir": "/tmp/claude",
-                "visibleApps": { "claude-desktop": false, "gemini": false }
+                "visibleApps": { "claude": false, "dsh": false, "gemini": true }
             })
         );
         assert!(serde_json::from_str::<AppSettings>(&content).is_err());
@@ -1473,8 +1453,8 @@ mod tests {
         );
         assert_eq!(settings.claude_config_dir.as_deref(), Some("/tmp/claude"));
         let visible = settings.visible_apps.expect("visible apps kept");
-        assert!(!visible.claude_desktop);
-        assert!(!visible.gemini);
+        assert!(!visible.claude);
+        assert!(!visible.dsh);
         assert!(visible.codex);
     }
 

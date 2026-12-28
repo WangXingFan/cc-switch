@@ -733,8 +733,4 @@ describe("PluginsPage", () => {
     );
     expect(await enableSwitch()).toBeEnabled();
   });
-
-  
-
-  
 });

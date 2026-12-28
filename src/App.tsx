@@ -1191,7 +1191,7 @@ function App() {
                     className="hover:bg-black/5 disabled:opacity-100 dark:hover:bg-white/5"
                   >
                     <Plus className="w-4 h-4 mr-2" />
-                      {t("prompts.add")}
+                    {t("prompts.add")}
                   </Button>
                 )}
                 {currentView === "mcp" && (

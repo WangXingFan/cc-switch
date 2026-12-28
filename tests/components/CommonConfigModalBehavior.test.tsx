@@ -82,6 +82,4 @@ describe("Common config modals", () => {
       ).not.toBeInTheDocument(),
     );
   });
-
-  
 });

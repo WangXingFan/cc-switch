@@ -83,9 +83,8 @@ export function useProviderActions(
       const enhanced = injectCodingPlanUsageScript(activeApp, provider);
       await addProviderMutation.mutateAsync(enhanced);
 
-      // OpenClaw: register models to allowlist after adding provider
     },
-    [addProviderMutation, activeApp, queryClient, t],
+    [addProviderMutation, activeApp],
   );
 
   // 更新供应商
@@ -343,7 +342,6 @@ export function useProviderActions(
     },
     [activeApp, queryClient, t],
   );
-
 
   return {
     addProvider,

@@ -159,16 +159,7 @@ pub fn validate_plugin_id(id: &str) -> Result<(), String> {
     }
 }
 
-/// npm 风格的包名：`name` 或 `@scope/name`（OpenClaw 的插件 id 和 ClawHub 包名都是这样）。
-fn is_package_name(id: &str) -> bool {
-    match id.strip_prefix('@') {
-        Some(rest) => matches!(
-            rest.split_once('/'),
-            Some((scope, name)) if is_name_segment(scope) && is_name_segment(name)
-        ),
-        None => is_name_segment(id),
-    }
-}
+
 
 /// 按应用校验交给 CLI 的插件 id（已安装条目的启停、卸载、更新）。
 fn validate_app_plugin_id(_app: PluginApp, id: &str) -> Result<(), String> {
@@ -180,10 +171,7 @@ fn validate_install_plugin_id(app: PluginApp, id: &str) -> Result<(), String> {
     validate_app_plugin_id(app, id)
 }
 
-/// 这个应用的 CLI 没有对应命令（前端本该隐藏入口）。
-fn unsupported(app: PluginApp, what: &str) -> String {
-    format!("{} does not support {what}", app.tool())
-}
+
 
 pub fn validate_marketplace_name(name: &str) -> Result<(), String> {
     if is_name_segment(name) {
@@ -557,13 +545,7 @@ struct ManifestInfo {
     category: Option<String>,
 }
 
-/// 依次找 `<dir>/<manifest_dir>/plugin.json`（空串表示插件根目录），用第一个读得到的。
-fn read_manifest_any(dir: &Path, manifest_dirs: &[&str]) -> ManifestInfo {
-    manifest_dirs
-        .iter()
-        .find_map(|manifest_dir| read_manifest_file(&dir.join(manifest_dir).join("plugin.json")))
-        .unwrap_or_default()
-}
+
 
 fn read_manifest(dir: &Path, manifest_dir: &str) -> ManifestInfo {
     read_manifest_file(&dir.join(manifest_dir).join("plugin.json")).unwrap_or_default()
@@ -850,17 +832,13 @@ fn run_list(app: PluginApp, with_catalog: bool) -> Result<PluginListing, String>
 /// 已安装的插件。不带 `--available`，CLI 不用展开整份市场目录（Claude Code 的官方目录有
 /// 几千项），每次启停、安装后的刷新都走这条便宜的路。
 pub fn list_installed(app: PluginApp) -> Result<Vec<PluginEntry>, String> {
-    match app {
-        _ => run_list(app, false).map(|listing| listing.installed),
-    }
+    run_list(app, false).map(|listing| listing.installed)
 }
 
 /// 所有市场里的插件（含已安装的，那几项按目录条目给出：未安装、未启用）。
 /// 目录只在市场增删、刷新时变，前端用「目录 − 已安装」得到「发现」，装、卸都不用重读它。
 pub fn list_catalog(app: PluginApp) -> Result<Vec<PluginEntry>, String> {
-    match app {
-        _ => run_list(app, true).map(catalog_from_listing),
-    }
+    run_list(app, true).map(catalog_from_listing)
 }
 
 fn catalog_from_listing(listing: PluginListing) -> Vec<PluginEntry> {
@@ -913,21 +891,7 @@ fn ok_outcome(value: &Value) -> PluginActionOutcome {
     }
 }
 
-/// 只看退出码的写操作（Grok Build、OpenClaw 成功时只打印一句话）。
-fn run_action(
-    app: PluginApp,
-    args: &[&str],
-    timeout: Duration,
-) -> Result<PluginActionOutcome, String> {
-    let out = run_cli(app, args, timeout)?;
-    if !out.success {
-        return Err(failure_detail(&out));
-    }
-    Ok(PluginActionOutcome {
-        changed: true,
-        ..Default::default()
-    })
-}
+
 
 /// 安装。Grok Build 和 OpenClaw 的 CLI 要求显式确认信任（`--trust` / `--accept-capabilities`）
 /// 才肯装：前端对这两个应用先弹确认框，用户确认后才会调到这里。

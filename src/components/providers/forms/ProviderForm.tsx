@@ -201,7 +201,10 @@ const normalizeCodexChatReasoningForSave = (
 
 const CLAUDE_DEFAULT_CONFIG = JSON.stringify({ env: {} }, null, 2);
 const CODEX_DEFAULT_CONFIG = JSON.stringify({ auth: {}, config: "" }, null, 2);
-const normalizePricingSource = (value?:string): "request" | "response" | "inherit" => value === "request" || value === "response" ? value : "inherit";
+const normalizePricingSource = (
+  value?: string,
+): "request" | "response" | "inherit" =>
+  value === "request" || value === "response" ? value : "inherit";
 
 type LocalProxyRequestOverridesBuildResult = ReturnType<
   typeof buildLocalProxyRequestOverrides
@@ -1247,10 +1250,6 @@ function ProviderFormFull({
       if (activePreset.isPartner) {
         payload.isPartner = activePreset.isPartner;
       }
-      // OpenClaw: align preset model refs with the actual submitted provider key.
-      if (activePreset.suggestedDefaults) {
-        payload.suggestedDefaults = activePreset.suggestedDefaults;
-      }
     }
 
     if (!isEditMode && isCodexOfficialManagedOauthBound) {
@@ -1338,7 +1337,6 @@ function ProviderFormFull({
             ? useCodexCommonConfigFlag
             : undefined,
       endpointAutoSelect,
-      claudeDesktopMode: undefined,
       // 保存 providerType（用于识别 Copilot / Codex OAuth 等特殊供应商）
       providerType,
       authBinding: isCopilotProvider

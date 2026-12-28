@@ -282,86 +282,15 @@ impl StreamCheckService {
 
     // ===== 各应用 base_url 提取（settings_config 结构互不相同）=====
 
-    /// OpenClaw: `{ baseUrl, apiKey, api, ... }`（camelCase）
-    fn extract_openclaw_base_url(provider: &Provider) -> Result<String, AppError> {
-        provider
-            .settings_config
-            .get("baseUrl")
-            .and_then(|v| v.as_str())
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .ok_or_else(|| {
-                AppError::localized(
-                    "openclaw_base_url_missing",
-                    "OpenClaw 供应商缺少 baseUrl",
-                    "OpenClaw provider is missing `baseUrl`",
-                )
-            })
-    }
+    
 
-    /// Hermes: `{ base_url, api_key, api_mode }`（snake_case）
-    fn extract_hermes_base_url(provider: &Provider) -> Result<String, AppError> {
-        provider
-            .settings_config
-            .get("base_url")
-            .and_then(|v| v.as_str())
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .ok_or_else(|| {
-                AppError::localized(
-                    "hermes_base_url_missing",
-                    "Hermes 供应商缺少 base_url",
-                    "Hermes provider is missing `base_url`",
-                )
-            })
-    }
+    
 
-    /// OpenCode: `{ npm, options: { baseURL, apiKey }, ... }`
-    ///
-    /// 用户未显式填 `options.baseURL` 时，按 `npm`（AI SDK 包）回退到包自带默认端点。
-    /// `@ai-sdk/openai-compatible` 无默认端点，必须显式填。
-    fn resolve_opencode_base_url(
-        provider: &Provider,
-        npm: Option<&str>,
-    ) -> Result<String, AppError> {
-        if let Some(explicit) = Self::extract_opencode_base_url(provider) {
-            return Ok(explicit);
-        }
+    
 
-        let fallback = match npm {
-            Some("@ai-sdk/openai") => Some("https://api.openai.com/v1"),
-            Some("@ai-sdk/anthropic") => Some("https://api.anthropic.com"),
-            Some("@ai-sdk/google") => Some("https://generativelanguage.googleapis.com"),
-            _ => None,
-        };
+    
 
-        fallback.map(|s| s.to_string()).ok_or_else(|| {
-            AppError::localized(
-                "opencode_base_url_missing",
-                "OpenCode 供应商缺少 options.baseURL，且当前 SDK 包没有默认端点",
-                "OpenCode provider is missing `options.baseURL` and the SDK package has no default endpoint",
-            )
-        })
-    }
-
-    fn extract_opencode_base_url(provider: &Provider) -> Option<String> {
-        provider
-            .settings_config
-            .get("options")
-            .and_then(|v| v.get("baseURL"))
-            .and_then(|v| v.as_str())
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-    }
-
-    fn extract_opencode_npm(provider: &Provider) -> Option<String> {
-        provider
-            .settings_config
-            .get("npm")
-            .and_then(|v| v.as_str())
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-    }
+    
 }
 
 #[cfg(test)]

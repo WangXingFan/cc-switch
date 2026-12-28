@@ -140,7 +140,6 @@ const TOOL_DISPLAY_NAMES: Record<ToolName, string> = {
   claude: "Claude Code",
   codex: "Codex",
 
-
   dsh: "DeepSeek Harness",
 };
 
@@ -153,7 +152,6 @@ function toolDisplayName(tool: string): string {
 const TOOL_APP_IDS: Record<ToolName, AppId> = {
   claude: "claude",
   codex: "codex",
-
 
   dsh: "dsh",
 };

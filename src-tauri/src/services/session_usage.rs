@@ -73,10 +73,7 @@ pub fn last_sync_completed_at() -> Option<i64> {
 
 /// session_log_sync 表一行的内存快照。
 ///
-/// 完整扫描在顶层用 [`load_sync_cursors`] 预取一次，各解析器借用同一快照，替代
-/// 逐文件的单行查询（文件数随历史只增不减，逐文件查询意味着每轮上千次
-/// 取锁）。`last_synced_at` 对 Pi 路径是编码后的 revision，其余路径是
-/// 真实同步时间戳。
+/// 在顶层用 [`load_sync_cursors`] 预取一次，避免每轮同步时为每个文件重复查询。
 #[derive(Debug, Clone, Default)]
 pub(crate) struct SyncCursor {
     pub last_modified: i64,
@@ -88,7 +85,6 @@ pub(crate) struct SyncCursor {
     /// Parser context or generation at the byte offset (DSH's unfinished steps,
     /// Kimi's usage-parser generation, Pi's reasoning checkpoint). Committed with the cursor.
     pub parser_state: Option<String>,
-    pub last_synced_at: i64,
     pub reasoning_effort_synced: bool,
 }
 
@@ -104,7 +100,7 @@ pub(crate) fn load_sync_cursors(db: &Database) -> Result<SyncCursors, AppError> 
     let conn = lock_conn!(db.conn);
     let mut stmt = conn
         .prepare(
-            "SELECT file_path, last_modified, last_line_offset, last_synced_at, last_byte_offset,
+            "SELECT file_path, last_modified, last_line_offset, last_byte_offset,
                     last_tail_fingerprint, parser_state, reasoning_effort_synced
              FROM session_log_sync",
         )
@@ -115,11 +111,10 @@ pub(crate) fn load_sync_cursors(db: &Database) -> Result<SyncCursors, AppError> 
             SyncCursor {
                 last_modified: row.get(1)?,
                 last_line_offset: row.get(2)?,
-                last_synced_at: row.get(3)?,
-                last_byte_offset: row.get(4)?,
-                last_tail_fingerprint: row.get(5)?,
-                parser_state: row.get(6)?,
-                reasoning_effort_synced: row.get(7)?,
+                last_byte_offset: row.get(3)?,
+                last_tail_fingerprint: row.get(4)?,
+                parser_state: row.get(5)?,
+                reasoning_effort_synced: row.get(6)?,
             },
         ))
     });
@@ -1303,37 +1298,7 @@ pub(crate) fn update_sync_state_on_conn(
     Ok(())
 }
 
-/// 写入字节游标（Grok 等按行流式扫描）。`last_line_offset` 置 0，表示
-/// 行号/事件计数游标已退役；存量 Grok 行的事件计数只在 `last_byte_offset`
-/// 仍为 NULL 时用一次，转换成字节位置后不再读取。
-pub(crate) fn update_byte_sync_state(
-    db: &Database,
-    file_path: &str,
-    last_modified: i64,
-    byte_offset: i64,
-) -> Result<(), AppError> {
-    let conn = lock_conn!(db.conn);
-    let now = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
 
-    conn.prepare_cached(
-        "INSERT OR REPLACE INTO session_log_sync
-         (file_path, last_modified, last_line_offset, last_synced_at, last_byte_offset)
-         VALUES (?1, ?2, 0, ?3, ?4)",
-    )
-    .and_then(|mut stmt| {
-        stmt.execute(rusqlite::params![
-            file_path,
-            last_modified,
-            now,
-            byte_offset
-        ])
-    })
-    .map_err(|e| AppError::Database(format!("更新同步状态失败: {e}")))?;
-    Ok(())
-}
 
 /// 一条回复写库的结果。
 #[derive(Debug, PartialEq, Eq)]

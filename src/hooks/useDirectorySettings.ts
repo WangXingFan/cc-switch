@@ -174,7 +174,14 @@ export function useDirectorySettings({
 
     const load = async () => {
       try {
-        const [overrideRaw,claudeDir,codexDir,defaultAppConfig,defaultClaudeDir,defaultCodexDir] = await getDirectorySnapshot();
+        const [
+          overrideRaw,
+          claudeDir,
+          codexDir,
+          defaultAppConfig,
+          defaultClaudeDir,
+          defaultCodexDir,
+        ] = await getDirectorySnapshot();
         if (!active) return;
         hasLoadedRef.current = true;
 

@@ -66,14 +66,7 @@ impl McpApps {
 
     /// 检查是否所有应用都未启用
     pub fn is_empty(&self) -> bool {
-        !self.claude
-            && !self.codex
-            && !self.gemini
-            && !self.grokbuild
-            && !self.opencode
-            && !self.dsh
-            && !self.workbuddy
-            && !self.hermes
+        !AppType::all().any(|app| self.is_enabled_for(&app))
     }
 }
 
@@ -141,15 +134,7 @@ impl SkillApps {
 
     /// 检查是否所有应用都未启用
     pub fn is_empty(&self) -> bool {
-        !self.claude
-            && !self.codex
-            && !self.gemini
-            && !self.grokbuild
-            && !self.opencode
-            && !self.dsh
-            && !self.workbuddy
-            && !self.hermes
-            && !self.pi
+        !AppType::all().any(|app| self.is_enabled_for(&app))
     }
 
     /// 仅启用指定应用（其他应用设为禁用）
@@ -376,9 +361,9 @@ impl AppType {
 
     /// Check if this app uses additive mode
     ///
-    /// - Switch mode (false): Only the current provider is written to live config (Claude, Codex, Gemini)
+    /// - Switch mode (false): Only the current provider is written to live config (Claude Code, Codex)
     /// - Additive mode (true): Providers coexist in native config and can be enabled independently
-    ///   (OpenCode, OpenClaw, Hermes, Pi)
+    ///   (DSH, WorkBuddy)
     pub fn is_additive_mode(&self) -> bool {
         matches!(self, AppType::Dsh | AppType::WorkBuddy)
     }
@@ -577,12 +562,11 @@ impl MultiAppConfig {
             }
         }
 
-        // 确保 gemini 应用存在（兼容旧配置文件）
-        if !config.apps.contains_key("gemini") {
-            config
-                .apps
-                .insert("gemini".to_string(), ProviderManager::default());
-            updated = true;
+        for app in AppType::all() {
+            if let std::collections::hash_map::Entry::Vacant(entry) = config.apps.entry(app.as_str().to_string()) {
+                entry.insert(ProviderManager::default());
+                updated = true;
+            }
         }
 
         // 执行 MCP 迁移（v3.6.x → v3.7.0）
@@ -675,13 +659,7 @@ impl MultiAppConfig {
     fn maybe_auto_import_prompts_for_existing_config(&mut self) -> Result<bool, AppError> {
         // 如果任一应用已经有提示词配置，说明用户已经在使用 Prompt 功能，避免再次自动导入
         if !self.prompts.claude.prompts.is_empty()
-            || !self.prompts.claude_desktop.prompts.is_empty()
             || !self.prompts.codex.prompts.is_empty()
-            || !self.prompts.gemini.prompts.is_empty()
-            || !self.prompts.grokbuild.prompts.is_empty()
-            || !self.prompts.opencode.prompts.is_empty()
-            || !self.prompts.openclaw.prompts.is_empty()
-            || !self.prompts.hermes.prompts.is_empty()
         {
             return Ok(false);
         }

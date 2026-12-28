@@ -415,8 +415,7 @@ export function ProxyPanel({
               </div>
 
               {/* [6] Provider queues */}
-              {(claudeQueue.length > 0 ||
-          codexQueue.length > 0) && (
+              {(claudeQueue.length > 0 || codexQueue.length > 0) && (
                 <div className="pt-3 border-t border-border space-y-3">
                   <div className="flex items-center gap-2">
                     <ListOrdered className="h-3.5 w-3.5 text-muted-foreground" />
@@ -448,7 +447,6 @@ export function ProxyPanel({
                       status={status}
                     />
                   )}
-
                 </div>
               )}
             </div>

@@ -47,6 +47,4 @@ describe("TheRouter provider presets", () => {
     );
     expect(preset?.config).toContain('wire_api = "responses"');
   });
-
-  
 });

@@ -217,13 +217,13 @@ describe("SessionManagerPage", () => {
         resumeCommand: "codex resume codex-session-3",
       },
       {
-        providerId: "hermes",
-        sessionId: "hermes-1",
-        title: "Hermes Session",
+        providerId: "dsh",
+        sessionId: "dsh-1",
+        title: "DeepSeek Harness Session",
         projectDir: null,
         createdAt: now - 4 * HOUR,
         lastActiveAt: now - 4 * HOUR,
-        sourcePath: "/mock/hermes/state.db",
+        sourcePath: "/mock/dsh/state.db",
       },
     ];
     const messages: Record<string, SessionMessage[]> = {
@@ -246,7 +246,7 @@ describe("SessionManagerPage", () => {
       "claude:/mock/claude/session-1.jsonl": [
         { role: "user", content: "claude", ts: now },
       ],
-      "hermes:/mock/hermes/state.db": [],
+      "dsh:/mock/dsh/state.db": [],
     };
 
     setSessionFixtures(sessions, messages);
@@ -562,8 +562,7 @@ describe("SessionManagerPage", () => {
     await openAppMenu();
     const menu = await screen.findByRole("menu");
     const items = within(menu).getAllByRole("menuitemradio");
-    // 全部应用 + 8 个来源，按会话数从多到少
-    expect(items).toHaveLength(11);
+    expect(items).toHaveLength(5);
     expect(items[0]).toHaveTextContent("全部应用5");
     expect(items[1]).toHaveTextContent("Codex3");
     expect(items[items.length - 1]).toHaveTextContent("无会话");
@@ -585,14 +584,7 @@ describe("SessionManagerPage", () => {
     setSettings({
       visibleApps: {
         claude: true,
-        "claude-desktop": true,
         codex: true,
-        gemini: false,
-        grokbuild: false,
-        opencode: false,
-        openclaw: false,
-        hermes: false,
-        pi: false,
         dsh: false,
         workbuddy: false,
       },
@@ -605,7 +597,7 @@ describe("SessionManagerPage", () => {
       expect(within(menu).getAllByRole("menuitemradio")).toHaveLength(3);
     });
     const menu = screen.getByRole("menu");
-    expect(within(menu).queryByText("Hermes")).not.toBeInTheDocument();
+    expect(within(menu).queryByText("DeepSeek Harness")).not.toBeInTheDocument();
     // 隐藏应用的会话也不计入「全部应用」
     expect(within(menu).getAllByRole("menuitemradio")[0]).toHaveTextContent(
       "全部应用4",

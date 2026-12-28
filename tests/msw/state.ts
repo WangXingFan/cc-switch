@@ -16,10 +16,7 @@ import { deepClone } from "@/utils/deepClone";
 type ProvidersByApp = Record<AppId, Record<string, Provider>>;
 type CurrentProviderState = Record<AppId, string>;
 type McpConfigState = Record<AppId, Record<string, McpServer>>;
-type LiveProviderIdsByApp = Record<
-  "dsh" | "workbuddy",
-  string[]
->;
+type LiveProviderIdsByApp = Record<"dsh" | "workbuddy", string[]>;
 
 const createDefaultProviders = (): ProvidersByApp => ({
   claude: {
@@ -74,7 +71,6 @@ let current = createDefaultCurrent();
 let liveProviderIds: LiveProviderIdsByApp = {
   dsh: [],
   workbuddy: [],
-  
 };
 let settingsState: Settings = {
   showInTray: true,
@@ -146,8 +142,6 @@ let mcpConfigs: McpConfigState = {
         codex: false,
         dsh: false,
         workbuddy: false,
-        
-        
       },
       server: {
         type: "stdio",
@@ -165,8 +159,6 @@ let mcpConfigs: McpConfigState = {
         codex: true,
         dsh: false,
         workbuddy: false,
-        
-        
       },
       server: {
         type: "http",
@@ -187,7 +179,6 @@ export const resetProviderState = () => {
   liveProviderIds = {
     dsh: [],
     workbuddy: [],
-    
   };
   sessionsState = createDefaultSessions();
   sessionMessagesState = createDefaultSessionMessages();
@@ -211,8 +202,6 @@ export const resetProviderState = () => {
           codex: false,
           dsh: false,
           workbuddy: false,
-          
-          
         },
         server: {
           type: "stdio",
@@ -230,8 +219,6 @@ export const resetProviderState = () => {
           codex: true,
           dsh: false,
           workbuddy: false,
-          
-          
         },
         server: {
           type: "http",
@@ -249,9 +236,9 @@ export const getProviders = (appType: AppId) =>
 
 export const getCurrentProviderId = (appType: AppId) => current[appType] ?? "";
 
-export const getLiveProviderIds = (
-  appType: "dsh" | "workbuddy",
-) => [...liveProviderIds[appType]];
+export const getLiveProviderIds = (appType: "dsh" | "workbuddy") => [
+  ...liveProviderIds[appType],
+];
 
 export const setLiveProviderIds = (
   appType: "dsh" | "workbuddy",

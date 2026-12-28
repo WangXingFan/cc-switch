@@ -27,7 +27,7 @@ describe("session reader step cost", () => {
   });
 
   it("writes step costs into the exported markdown with the given formatter", () => {
-    const style = {...getAgentReaderStyle("generic"), showStepCost: true};
+    const style = { ...getAgentReaderStyle("generic"), showStepCost: true };
     const markdown = transcriptToMarkdown(
       "OpenCode",
       buildTurns(fixtures.opencode, { style }),

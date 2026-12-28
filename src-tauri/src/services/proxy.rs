@@ -255,10 +255,7 @@ impl ProxyService {
     /// 是否有应用处于代理模式
     pub async fn is_takeover_active(&self) -> Result<bool, String> {
         let status = self.get_takeover_status().await?;
-        Ok(status.claude
-            || status.codex
-            || status.dsh
-            || status.workbuddy)
+        Ok(status.claude || status.codex || status.dsh || status.workbuddy)
     }
 
     fn is_claude_live_taken_over(config: &Value) -> bool {

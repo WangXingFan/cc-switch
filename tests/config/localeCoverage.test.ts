@@ -4,7 +4,6 @@ import ja from "@/i18n/locales/ja.json";
 import zhTW from "@/i18n/locales/zh-TW.json";
 import zh from "@/i18n/locales/zh.json";
 
-
 function flattenStrings(
   value: unknown,
   path: string[] = [],
@@ -35,12 +34,17 @@ const locales = [
 ] as const;
 
 describe("locale coverage", () => {
-  it.each(locales)("keeps native application strings and placeholders in %s", (_, tree) => {
-    const translated=flattenStrings(tree);
-    for(const [key,value] of reference){
-      if (!key.startsWith("nativeApps.")) continue;
-      expect(translated.has(key), key).toBe(true);
-      expect(interpolationVariables(translated.get(key)!),key).toEqual(interpolationVariables(value));
-    }
-  });
+  it.each(locales)(
+    "keeps native application strings and placeholders in %s",
+    (_, tree) => {
+      const translated = flattenStrings(tree);
+      for (const [key, value] of reference) {
+        if (!key.startsWith("nativeApps.")) continue;
+        expect(translated.has(key), key).toBe(true);
+        expect(interpolationVariables(translated.get(key)!), key).toEqual(
+          interpolationVariables(value),
+        );
+      }
+    },
+  );
 });

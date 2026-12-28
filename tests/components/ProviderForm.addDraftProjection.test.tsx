@@ -83,7 +83,7 @@ function projectAsLive() {
           settingsConfig?: Record<string, unknown>;
         };
         const settings = { ...settingsConfig };
-          settings.config = `${String(settingsConfig.config ?? "")}${LIVE_TOML}`;
+        settings.config = `${String(settingsConfig.config ?? "")}${LIVE_TOML}`;
         return HttpResponse.json({ settings, inactive: [] });
       },
     ),
@@ -132,6 +132,4 @@ describe("新增对话框的草稿投影", () => {
     expect(String(base!.config)).toContain(LIVE_TOML.trim());
     await waitFor(() => expect(editorTexts()).toContain(String(base!.config)));
   });
-
-  
 });

@@ -7,8 +7,19 @@ fn parse_known_apps_case_insensitive_and_trim() {
     assert!(matches!(AppType::from_str("claude"), Ok(AppType::Claude)));
     assert!(matches!(AppType::from_str("codex"), Ok(AppType::Codex)));
     assert!(matches!(AppType::from_str("dsh"), Ok(AppType::Dsh)));
-    assert!(matches!(AppType::from_str("WorkBuddy"), Ok(AppType::WorkBuddy)));
-    for retired in ["claude-desktop", "gemini", "grokbuild", "opencode", "openclaw", "hermes", "pi"] {
+    assert!(matches!(
+        AppType::from_str("WorkBuddy"),
+        Ok(AppType::WorkBuddy)
+    ));
+    for retired in [
+        "claude-desktop",
+        "gemini",
+        "grokbuild",
+        "opencode",
+        "openclaw",
+        "hermes",
+        "pi",
+    ] {
         assert!(AppType::from_str(retired).is_err());
     }
     assert!(matches!(

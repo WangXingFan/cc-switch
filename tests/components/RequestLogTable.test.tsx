@@ -406,7 +406,7 @@ describe("RequestLogTable", () => {
     // 应用列：短名 + 全名在悬停提示和读屏文字里
     const appCell = screen.getByTitle("Claude Code");
     expect(appCell).toHaveTextContent("Claude");
-    expect(appShortName("claude-desktop")).toBe("Desktop");
+    expect(appShortName("workbuddy")).toBe("WorkBuddy");
     expect(appShortName("unknown-app")).toBe("unknown-app");
   });
 
@@ -593,7 +593,7 @@ describe("RequestLogTable optional columns", () => {
           // Gemini：不上报缓存写入。命中率用后端给的新增输入：1 + 0 + 999
           {
             ...base,
-            requestId: "gemini",
+            requestId: "gemini-history",
             appType: "gemini",
             inputTokens: 1_000,
             freshInputTokens: 1,
@@ -641,7 +641,7 @@ describe("RequestLogTable optional columns", () => {
       />,
     );
     // 给每行打个标记，按列头找单元格
-    for (const id of ["claude", "gemini", "codex", "failed"]) {
+    for (const id of ["claude", "gemini-history", "codex", "failed"]) {
       screen.getByTitle(id).setAttribute("data-request", id);
     }
 
@@ -651,7 +651,7 @@ describe("RequestLogTable optional columns", () => {
     expect(claude("usage.logColumns.duration")).toHaveTextContent("12.3s");
     expect(claude("usage.statusCode")).toHaveTextContent("200");
 
-    const gemini = cellsOf("gemini");
+    const gemini = cellsOf("gemini-history");
     expect(gemini("usage.logColumns.cacheWrite")).toHaveTextContent("—");
     expect(gemini("usage.logColumns.cacheWrite")).toHaveAttribute(
       "title",

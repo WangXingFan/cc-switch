@@ -7,7 +7,6 @@
 use std::collections::VecDeque;
 use std::fs;
 use std::io;
-use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::SystemTime;
@@ -98,8 +97,7 @@ impl Fingerprint {
 /// - 目录（OpenCode 旧版消息目录）：目录本身 + 一级子项；子项增删或改写都会改变指纹
 /// - SQLite：数据库文件 + `-wal` 文件（WAL 模式下新写入先落在 wal 里，主库 mtime 不变）
 pub fn fingerprint(location: &SourceLocation) -> io::Result<Fingerprint> {
-    match location {
-        SourceLocation::Path { path, .. } => {
+    let path = &location.path;
             let meta = fs::metadata(path)?;
             let mut fp = Fingerprint::of_metadata(&meta);
             if meta.is_dir() {
@@ -112,17 +110,6 @@ pub fn fingerprint(location: &SourceLocation) -> io::Result<Fingerprint> {
                 }
             }
             Ok(fp)
-        }
-        SourceLocation::Sqlite { db, .. } => {
-            let mut fp = Fingerprint::of_metadata(&fs::metadata(db)?);
-            if let Some(wal) = sqlite_wal_path(db) {
-                if let Ok(meta) = fs::metadata(wal) {
-                    fp.merge(Fingerprint::of_metadata(&meta));
-                }
-            }
-            Ok(fp)
-        }
-    }
 }
 
 /// 会话源的指纹：在 [`fingerprint`] 的基础上补上「正文不在 sourcePath 里」的情况。
@@ -135,10 +122,7 @@ pub fn source_fingerprint(source: &ValidatedSource) -> io::Result<Fingerprint> {
     fingerprint(&source.location)
 }
 
-fn sqlite_wal_path(db: &Path) -> Option<std::path::PathBuf> {
-    let name = db.file_name()?.to_string_lossy().into_owned();
-    Some(db.with_file_name(format!("{name}-wal")))
-}
+
 
 /// 缓存键：(provider_id, sourcePath)。sourcePath 用前端传来的原值，与删除时一致。
 pub type CacheKey = (String, String);
@@ -585,7 +569,7 @@ mod tests {
         let dir = tempdir().unwrap();
         let path = dir.path().join("s.jsonl");
         std::fs::write(&path, "{}\n").unwrap();
-        let location = SourceLocation::Path {
+        let location = SourceLocation {
             path: path.clone(),
             root: dir.path().to_path_buf(),
         };
@@ -667,19 +651,7 @@ mod tests {
         assert!(cache.get(&key("a"), fp(1)).is_none());
     }
 
-    #[test]
-    fn sqlite_fingerprint_includes_wal() {
-        let dir = tempdir().unwrap();
-        let db = dir.path().join("state.db");
-        std::fs::write(&db, "x").unwrap();
-        let location = SourceLocation::Sqlite {
-            db: db.clone(),
-            session_id: "s".into(),
-        };
-        let before = fingerprint(&location).unwrap();
-        std::fs::write(dir.path().join("state.db-wal"), "wal").unwrap();
-        assert_ne!(fingerprint(&location).unwrap(), before);
-    }
+    
 
     fn text(role: &str, text: &str) -> SessionMessage {
         SessionMessage::from_blocks(role, None, vec![SessionBlock::text(text.to_string())])

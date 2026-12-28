@@ -244,8 +244,6 @@ describe("formatStepTitle · 五家 fixture", () => {
     ]);
   });
 
-  
-
   it("generic：通用动词走 t()，没传 t 时返回 key；无配对输出用通用动词", () => {
     const t = (key: string) => `T(${key.split(".").pop()})`;
     expect(

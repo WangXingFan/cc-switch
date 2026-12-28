@@ -86,7 +86,7 @@ describe("AboutSection concurrent CLI upgrades", () => {
     upgraded.clear();
     outdated.clear();
     missing.clear();
-    outdated.add("claude").add("codex").add("gemini");
+    outdated.add("claude").add("codex").add("dsh");
     mocks.getToolVersions
       .mockReset()
       .mockImplementation(async (tools: string[]) =>
@@ -150,7 +150,7 @@ describe("AboutSection concurrent CLI upgrades", () => {
     expect(mocks.runToolLifecycleAction).toHaveBeenCalledTimes(2);
     expect(updateButton("Claude Code")).toBeDisabled();
     expect(updateButton("Codex")).toBeDisabled();
-    expect(updateButton("Gemini CLI")).toBeEnabled();
+    expect(updateButton("DeepSeek Harness")).toBeEnabled();
 
     await act(async () => codexRun.resolve());
     expect(card("Codex").getByText("settings.toolReady")).toBeInTheDocument();
@@ -164,7 +164,7 @@ describe("AboutSection concurrent CLI upgrades", () => {
 
   it("submits the remaining tools while a single upgrade is already running", async () => {
     const runs = new Map(
-      ["claude", "codex", "gemini"].map((name) => [name, deferred<void>()]),
+      ["claude", "codex", "dsh"].map((name) => [name, deferred<void>()]),
     );
     mocks.runToolLifecycleAction.mockImplementation(
       async ([tool]: string[]) => {
@@ -187,18 +187,18 @@ describe("AboutSection concurrent CLI upgrades", () => {
     );
     expect(mocks.probeToolInstallations).toHaveBeenNthCalledWith(2, [
       "codex",
-      "gemini",
+      "dsh",
     ]);
     expect(
       mocks.runToolLifecycleAction.mock.calls.map(([tools]) => tools),
-    ).toEqual([["claude"], ["codex"], ["gemini"]]);
+    ).toEqual([["claude"], ["codex"], ["dsh"]]);
 
     await act(async () => {
-      runs.get("gemini")!.resolve();
+      runs.get("dsh")!.resolve();
       runs.get("codex")!.resolve();
     });
     expect(
-      card("Gemini CLI").getByText("settings.toolReady"),
+      card("DeepSeek Harness").getByText("settings.toolReady"),
     ).toBeInTheDocument();
     expect(card("Codex").getByText("settings.toolReady")).toBeInTheDocument();
     expect(updateButton("Claude Code")).toBeDisabled();
@@ -364,7 +364,7 @@ describe("AboutSection concurrent CLI upgrades", () => {
         preflight.resolve([
           report("claude"),
           report("codex", { needs_confirmation: true }),
-          report("gemini"),
+          report("dsh"),
         ]),
       );
       await renderAbout();
@@ -400,7 +400,7 @@ describe("AboutSection concurrent CLI upgrades", () => {
 
   it("preserves batch progress across remounts and updates each completed tool", async () => {
     const runs = new Map(
-      ["claude", "codex", "gemini"].map((name) => [name, deferred<void>()]),
+      ["claude", "codex", "dsh"].map((name) => [name, deferred<void>()]),
     );
     mocks.runToolLifecycleAction.mockImplementation(
       async ([tool]: string[]) => {
@@ -425,11 +425,11 @@ describe("AboutSection concurrent CLI upgrades", () => {
     expect(updateAll).toHaveAttribute("aria-busy", "true");
     expect(card("Codex").getByText("settings.toolReady")).toBeInTheDocument();
     expect(updateButton("Claude Code")).toHaveAttribute("aria-busy", "true");
-    expect(updateButton("Gemini CLI")).toBeDisabled();
+    expect(updateButton("DeepSeek Harness")).toBeDisabled();
 
-    await act(async () => runs.get("gemini")!.resolve());
+    await act(async () => runs.get("dsh")!.resolve());
     expect(
-      card("Gemini CLI").getByText("settings.toolReady"),
+      card("DeepSeek Harness").getByText("settings.toolReady"),
     ).toBeInTheDocument();
     expect(updateButton("Claude Code")).toBeDisabled();
     expect(updateAll).toHaveAttribute("aria-busy", "true");
@@ -536,7 +536,7 @@ describe("AboutSection concurrent CLI upgrades", () => {
     expect(mocks.info).toHaveBeenCalledTimes(1);
     expect(card("Codex").getByText("settings.toolReady")).toBeInTheDocument();
     expect(
-      card("Gemini CLI").getByText("settings.toolReady"),
+      card("DeepSeek Harness").getByText("settings.toolReady"),
     ).toBeInTheDocument();
     expect(mocks.warning).not.toHaveBeenCalled();
     expect(mocks.error).not.toHaveBeenCalled();
@@ -575,7 +575,7 @@ describe("AboutSection concurrent CLI upgrades", () => {
     const firstRun = deferred<void>();
     const retryRun = deferred<void>();
     const codexRun = deferred<void>();
-    const geminiRun = deferred<void>();
+    const dshRun = deferred<void>();
     let claudeAttempts = 0;
     mocks.runToolLifecycleAction.mockImplementation(
       async ([tool]: string[]) => {
@@ -586,7 +586,7 @@ describe("AboutSection concurrent CLI upgrades", () => {
               : retryRun
             : tool === "codex"
               ? codexRun
-              : geminiRun;
+              : dshRun;
         await run.promise;
         upgraded.add(tool);
       },
@@ -608,7 +608,7 @@ describe("AboutSection concurrent CLI upgrades", () => {
     );
     await act(async () => {
       codexRun.resolve();
-      geminiRun.resolve();
+      dshRun.resolve();
     });
     expect(updateButton("Claude Code")).toBeDisabled();
     expect(mocks.warning).toHaveBeenCalledWith(
@@ -848,12 +848,12 @@ describe("AboutSection concurrent CLI upgrades", () => {
       expect(card("Codex").getByText("settings.toolReady")).toBeInTheDocument(),
     );
     expect(
-      card("Gemini CLI").getByText("settings.toolReady"),
+      card("DeepSeek Harness").getByText("settings.toolReady"),
     ).toBeInTheDocument();
     expect(updateButton("Claude Code")).toBeEnabled();
     expect(
       mocks.runToolLifecycleAction.mock.calls.map(([tools]) => tools),
-    ).toEqual([["codex"], ["gemini"]]);
+    ).toEqual([["codex"], ["dsh"]]);
     expect(
       screen.getByRole("button", { name: "common.refresh" }),
     ).toBeEnabled();

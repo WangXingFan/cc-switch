@@ -1190,36 +1190,7 @@ mod tests {
         }
     }
 
-    #[test]
-    fn grok_build_toml_exposes_upstream_credentials_and_model() {
-        let adapter = CodexAdapter::new();
-        let provider = create_provider(json!({
-            "config": r#"
-[models]
-default = "grok-4.5"
-
-[model."grok-4.5"]
-model = "upstream-grok-model"
-base_url = "https://relay.example.com/v1/"
-name = "Example Relay"
-api_key = "grok-secret"
-api_backend = "responses"
-context_window = 500000
-"#
-        }));
-
-        assert_eq!(
-            adapter.extract_base_url(&provider).unwrap(),
-            "https://relay.example.com/v1"
-        );
-        let auth = adapter.extract_auth(&provider).unwrap();
-        assert_eq!(auth.api_key, "grok-secret");
-        assert_eq!(auth.strategy, AuthStrategy::Bearer);
-        assert_eq!(
-            codex_provider_upstream_model(&provider).as_deref(),
-            Some("upstream-grok-model")
-        );
-    }
+    
 
     #[test]
     fn explicit_codex_official_cards_use_chatgpt_backend() {

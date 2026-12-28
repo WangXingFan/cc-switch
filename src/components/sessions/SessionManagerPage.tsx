@@ -233,14 +233,11 @@ export function SessionManagerPage({
     }
   }, [expanded]);
 
-  // 下拉里只列「应用」页设为显示的应用；Claude Code 的会话在 Claude Desktop 显示时也算，
-  // DeepSeek Harness（Web 与 Desktop 共用会话目录，合并成一项）在 Desktop 显示时也算
   const availableApps = useMemo(() => {
     const visible = { ...DEFAULT_VISIBLE_APPS, ...settings?.visibleApps };
     return SESSION_APP_IDS.filter(
       (app) =>
         visible[app] ||
-        (app === "claude" && visible["claude-desktop"]) ||
         app === appFilter,
     );
   }, [settings?.visibleApps, appFilter]);
@@ -1489,7 +1486,6 @@ export function SessionManagerPage({
               })}
             </p>
           )}
-
 
           {selectionMode && (
             <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-6 pt-2 text-caption text-fg-2">

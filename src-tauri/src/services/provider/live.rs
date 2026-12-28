@@ -1,7 +1,6 @@
 //! Live 配置的读取、首次导入和按模式分发的写入。
 //!
-//! 切换式应用（Claude Code、Codex、Gemini CLI、Grok Build）的客户端文件只经写入引擎写
-//! （`*_direct.rs`），这里只负责分发；Claude Desktop 和累加式应用仍在这里写。
+//! Claude Code 和 Codex 通过写入引擎更新配置，DSH 和 WorkBuddy 保留多供应商配置。
 
 use std::sync::Arc;
 

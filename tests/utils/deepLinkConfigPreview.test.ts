@@ -4,7 +4,6 @@ import { parseDeepLinkConfigPreview } from "@/utils/deepLinkConfigPreview";
 const encodeBase64 = (value: string) =>
   btoa(String.fromCharCode(...new TextEncoder().encode(value)));
 
-
 const grokConfig = `[models]
 default = "grok-4.5"
 

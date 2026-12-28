@@ -124,13 +124,7 @@ impl LiveNow {
         matches!(self, Self::Proxy { contract: Some(contract), .. } if contract.key == key)
     }
 
-    /// live 现在是哪个直连供应商写进去的（Grok 在没有写入记录时据此推断要删的表）。
-    fn direct_owner(&self) -> Option<&Provider> {
-        match self {
-            Self::Direct(provider) => provider.as_ref(),
-            Self::Proxy { .. } => None,
-        }
-    }
+    
 
     /// Codex 的 live 现在是谁写进去的。
     fn codex_owner(&self) -> Owner<'_> {
@@ -289,26 +283,7 @@ fn write_direct(
     Ok(())
 }
 
-/// 直连供应商的投影。写不出来（没有、行里带着占位符、缺 Key）也不能让客户端一直指着
-/// 代理：退一步只清空关键字段（`empty`）。
-fn direct_or_empty<P>(
-    app: &AppType,
-    direct: Option<&Provider>,
-    project: impl FnOnce(&Provider) -> Result<P, AppError>,
-    empty: impl FnOnce() -> P,
-) -> P {
-    usable_direct(app, direct)
-        .map(project)
-        .transpose()
-        .unwrap_or_else(|error| {
-            log::warn!(
-                "写回直连的 {} 配置失败，只清空关键字段: {error}",
-                app.as_str()
-            );
-            None
-        })
-        .unwrap_or_else(empty)
-}
+
 
 /// 能照写回 live 的直连供应商：行里本身带着占位符（旧版接管期间被导入的残留）的不行，
 /// 否则客户端会一直指着已经不在的本地代理。
@@ -3364,28 +3339,12 @@ base_url = "http://localhost:11434/v1"
 
     // ===== Gemini CLI =====
 
-    const GEMINI_USER_ENV: &str = "# my notes\nGEMINI_SANDBOX=docker\nGEMINI_API_KEY=key-a\nDEBUG=1\nGOOGLE_GEMINI_BASE_URL=https://a.example\nGEMINI_MODEL=m-a\n";
-    const GEMINI_USER_SETTINGS: &str = r#"{
-  "model": {
-    "name": "m-a",
-    "compressionThreshold": 0.5
-  },
-  "security": {
-    "auth": {
-      "selectedType": "gemini-api-key"
-    }
-  },
-  "mcpServers": {
-    "fs": {
-      "command": "fs"
-    }
-  }
-}
-"#;
+    
+    
 
     // ===== Grok Build =====
 
-    const GROK_USER_LIVE: &str = "# mine\n[ui]\ntheme = \"dark\"\n\n[model.mine]\nmodel = \"m\"\nname = \"Mine\"\n\n[mcp_servers.fs]\ncommand = \"fs\"\n";
+    
 
     // ---------- 新增对话框：和编辑器同一套规则 ----------
 

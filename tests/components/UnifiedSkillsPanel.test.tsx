@@ -88,8 +88,8 @@ vi.mock("@/hooks/useSkills", () => ({
       {
         directory: "shared-skill",
         name: "Shared Skill",
-        description: "Imported from Grok Build",
-        foundIn: ["grokbuild"],
+        description: "Imported from DeepSeek Harness",
+        foundIn: ["dsh"],
         path: "/tmp/shared-skill",
       },
     ],
@@ -122,12 +122,7 @@ const makeInstalledSkill = (
   const defaultApps: InstalledSkill["apps"] = {
     claude: false,
     codex: false,
-    gemini: false,
-    grokbuild: false,
-    opencode: false,
-    openclaw: false,
-    hermes: false,
-    pi: false,
+    dsh: false, workbuddy:false,
   };
   const { apps, ...skillOverrides } = overrides;
 
@@ -165,8 +160,8 @@ describe("UnifiedSkillsPanel", () => {
         {
           directory: "shared-skill",
           name: "Shared Skill",
-          description: "Imported from Grok Build",
-          foundIn: ["grokbuild"],
+          description: "Imported from DeepSeek Harness",
+          foundIn: ["dsh"],
           path: "/tmp/shared-skill",
         },
       ],
@@ -222,7 +217,7 @@ describe("UnifiedSkillsPanel", () => {
       expect(importSkillsMock).toHaveBeenCalledWith([
         {
           directory: "shared-skill",
-          apps: expect.objectContaining({ grokbuild: true }),
+          apps: expect.objectContaining({ dsh: true }),
         },
       ]);
     });
@@ -453,7 +448,7 @@ describe("UnifiedSkillsPanel", () => {
         row!.querySelectorAll<HTMLButtonElement>("button"),
       ).slice(0, 7);
 
-      expect(appToggleButtons).toHaveLength(7);
+      expect(appToggleButtons).toHaveLength(5);
       appToggleButtons.forEach((button) => expect(button).toBeDisabled());
       expect(screen.getByTitle("skills.uninstall")).toBeDisabled();
       await userEvent.setup().click(appToggleButtons[0]);

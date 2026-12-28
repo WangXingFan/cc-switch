@@ -14,6 +14,5 @@ describe("Volcengine Doubao preset Codex", () => {
     );
     expect(codexModel, "Codex Volcengine Doubao catalog model").toBeDefined();
     expect(codexModel?.contextWindow).toBe(EXPECTED_CONTEXT_WINDOW);
-
   });
 });

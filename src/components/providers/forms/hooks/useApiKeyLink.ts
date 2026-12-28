@@ -6,9 +6,7 @@ import type { CodexProviderPreset } from "@/config/codexProviderPresets";
 
 type PresetEntry = {
   id: string;
-  preset:
-    | ProviderPreset
-    | CodexProviderPreset;
+  preset: ProviderPreset | CodexProviderPreset;
 };
 
 interface UseApiKeyLinkProps {

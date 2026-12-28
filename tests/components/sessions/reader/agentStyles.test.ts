@@ -8,11 +8,7 @@ import {
 } from "@/components/sessions/reader/agentStyles";
 import { SESSION_APP_IDS } from "@/components/sessions/utils";
 
-const STYLE_IDS: ReaderStyleId[] = [
-  "claude",
-  "codex",
-  "generic",
-];
+const STYLE_IDS: ReaderStyleId[] = ["claude", "codex", "generic"];
 
 const TOOL_KINDS: ToolKind[] = [
   "shell",
@@ -60,8 +56,7 @@ describe("agentStyles", () => {
   });
 
   it("关键取值（§6.6 表）", () => {
-    const { claude, codex, generic } =
-      AGENT_READER_STYLES;
+    const { claude, codex, generic } = AGENT_READER_STYLES;
     expect(claude).toMatchObject({
       assistantGlyph: "⏺",
       resultConnector: "⎿",

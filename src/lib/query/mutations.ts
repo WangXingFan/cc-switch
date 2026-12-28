@@ -11,7 +11,6 @@ import { generateUUID } from "@/utils/uuid";
 
 import { usageKeys } from "@/lib/query/usage";
 
-
 export const useAddProviderMutation = (appId: AppId) => {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
@@ -24,12 +23,11 @@ export const useAddProviderMutation = (appId: AppId) => {
         editorSave?: ProviderEditorSave;
       },
     ) => {
-      const {providerKey, addToLive, editorSave, ...rest} = providerInput;
+      const { providerKey, addToLive, editorSave, ...rest } = providerInput;
       let id: string;
 
       if (appId === "dsh" || appId === "workbuddy") {
-        if (!providerKey)
-          throw new Error("Provider key is required");
+        if (!providerKey) throw new Error("Provider key is required");
         id = providerKey;
       } else {
         id = generateUUID();

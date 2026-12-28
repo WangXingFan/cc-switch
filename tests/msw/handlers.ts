@@ -75,10 +75,13 @@ export const handlers = [
 
   http.post(`${TAURI_ENDPOINT}/update_tray_menu`, () => success(true)),
 
-  http.post(`${TAURI_ENDPOINT}/get_native_app_live_ids`,async ({request})=>{
-    const {app}=await request.json() as {app:"dsh"|"workbuddy"};
-    return success(getLiveProviderIds(app));
-  }),
+  http.post(
+    `${TAURI_ENDPOINT}/get_native_app_live_ids`,
+    async ({ request }) => {
+      const { app } = (await request.json()) as { app: "dsh" | "workbuddy" };
+      return success(getLiveProviderIds(app));
+    },
+  ),
 
   http.post(`${TAURI_ENDPOINT}/get_openclaw_default_model`, () =>
     success({ primary: null, fallback: [] }),

@@ -17,15 +17,9 @@ fn write_skill(dir: &std::path::Path, name: &str) {
     .expect("write SKILL.md");
 }
 
-#[cfg(unix)]
-fn symlink_dir(src: &std::path::Path, dest: &std::path::Path) {
-    std::os::unix::fs::symlink(src, dest).expect("create symlink");
-}
 
-#[cfg(windows)]
-fn symlink_dir(src: &std::path::Path, dest: &std::path::Path) {
-    std::os::windows::fs::symlink_dir(src, dest).expect("create symlink");
-}
+
+
 
 #[test]
 fn import_from_apps_respects_explicit_app_selection() {
@@ -38,10 +32,7 @@ fn import_from_apps_respects_explicit_app_selection() {
         "Shared",
     );
     write_skill(
-        &home
-            .join(".codex")
-            .join("skills")
-            .join("shared-skill"),
+        &home.join(".codex").join("skills").join("shared-skill"),
         "Shared",
     );
 
@@ -344,10 +335,7 @@ fn migration_snapshot_overrides_multi_source_directory_inference() {
         "Demo",
     );
     write_skill(
-        &home
-            .join(".codex")
-            .join("skills")
-            .join("demo-skill"),
+        &home.join(".codex").join("skills").join("demo-skill"),
         "Demo",
     );
 

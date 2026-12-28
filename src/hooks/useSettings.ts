@@ -467,10 +467,7 @@ export function useSettings(options?: UseSettingsOptions): UseSettingsResult {
         const claudeDirChanged = sanitizedClaudeDir !== previousClaudeDir;
         const codexDirChanged = sanitizedCodexDir !== previousCodexDir;
 
-        if (
-          !pluginSynced &&
-          (claudeDirChanged || codexDirChanged)
-        ) {
+        if (!pluginSynced && (claudeDirChanged || codexDirChanged)) {
           const syncResult = await syncCurrentProvidersLiveSafe();
           if (!syncResult.ok) {
             console.warn(

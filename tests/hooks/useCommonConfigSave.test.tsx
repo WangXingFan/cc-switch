@@ -146,6 +146,4 @@ describe("common config snippet saving", () => {
     expect(onConfigChange).not.toHaveBeenCalled();
     expect(result.current.useCommonConfig).toBe(false);
   });
-
-  
 });

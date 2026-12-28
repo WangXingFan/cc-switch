@@ -215,9 +215,17 @@ export type AppType = import("@/lib/api/types").AppId;
 
 export type AppTypeFilter = "all" | AppType;
 
-export const KNOWN_APP_TYPES: ReadonlyArray<AppType> = ["claude", "codex", "dsh", "workbuddy"];
+export const KNOWN_APP_TYPES: ReadonlyArray<AppType> = [
+  "claude",
+  "codex",
+  "dsh",
+  "workbuddy",
+];
 
-const NO_CACHE_WRITE_APP_TYPES: ReadonlySet<string> = new Set(["gemini","grokbuild"]);
+const NO_CACHE_WRITE_APP_TYPES: ReadonlySet<string> = new Set([
+  "gemini",
+  "grokbuild",
+]);
 
 /** Session import stores 0 cache writes for these apps, so a 0 in the log means "not reported". */
 export function omitsCacheWrites(appType: string): boolean {

@@ -42,8 +42,6 @@ describe("SubRouter provider presets", () => {
     expect(preset?.config).toContain('wire_api = "responses"');
   });
 
-  
-
   it("registers the SubRouter provider icon", () => {
     expect(hasIcon("subrouter")).toBe(true);
   });

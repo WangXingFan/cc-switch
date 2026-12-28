@@ -65,14 +65,26 @@ beforeEach(() => {
 });
 
 describe("useAddProviderMutation", () => {
-  it.each(["dsh","workbuddy"] as const)("keeps the native provider key for %s", async (app) => {
-    const {wrapper} = createWrapper();
-    const {result} = renderHook(() => useAddProviderMutation(app), { wrapper });
-    const saved = await act(async () => result.current.mutateAsync({name:"Relay",settingsConfig:{},providerKey:"relay",addToLive:false}));
-    expect(saved.id).toBe("relay");
-    expect(saved).not.toHaveProperty("providerKey");
-    expect(apiMocks.add).toHaveBeenCalledWith(saved,app,false,undefined);
-  });
+  it.each(["dsh", "workbuddy"] as const)(
+    "keeps the native provider key for %s",
+    async (app) => {
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useAddProviderMutation(app), {
+        wrapper,
+      });
+      const saved = await act(async () =>
+        result.current.mutateAsync({
+          name: "Relay",
+          settingsConfig: {},
+          providerKey: "relay",
+          addToLive: false,
+        }),
+      );
+      expect(saved.id).toBe("relay");
+      expect(saved).not.toHaveProperty("providerKey");
+      expect(apiMocks.add).toHaveBeenCalledWith(saved, app, false, undefined);
+    },
+  );
   it("passes the editor base and conflict policy separately from the new provider", async () => {
     const { wrapper } = createWrapper();
     const { result } = renderHook(() => useAddProviderMutation("codex"), {

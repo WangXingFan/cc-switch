@@ -239,9 +239,7 @@ pub struct SkillUninstallResult {
     pub backup_path: Option<String>,
 }
 
-fn is_false(value: &bool) -> bool {
-    !*value
-}
+
 
 /// Skill 更新检测结果
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -266,11 +264,7 @@ pub struct MigrationResult {
     pub errors: Vec<String>,
 }
 
-#[derive(Debug)]
-enum PiSkillDeployment {
-    Symlink { expected_target: PathBuf },
-    Copy { expected_hash: String },
-}
+
 
 // ========== skills.sh API 类型 ==========
 
@@ -1112,20 +1106,7 @@ impl SkillService {
         Ok(())
     }
 
-    fn collect_tree_entries(current: &Path, entries: &mut Vec<PathBuf>) -> Result<()> {
-        for entry in
-            fs::read_dir(current).with_context(|| format!("读取目录失败: {}", current.display()))?
-        {
-            let entry = entry?;
-            let path = entry.path();
-            let file_type = entry.file_type()?;
-            entries.push(path.clone());
-            if file_type.is_dir() {
-                Self::collect_tree_entries(&path, entries)?;
-            }
-        }
-        Ok(())
-    }
+    
 
     /// 判定 check_updates 应使用的本地哈希。
     ///
@@ -2017,15 +1998,7 @@ impl SkillService {
             .unwrap_or(false)
     }
 
-    fn skill_exists_in_app(directory: &str, app: &AppType) -> bool {
-        let Ok(directory) = Self::require_valid_directory(directory) else {
-            return false;
-        };
-        let Ok(app_dir) = Self::get_app_skills_dir(app) else {
-            return false;
-        };
-        app_dir.join(directory).is_dir()
-    }
+    
 
     fn preflight_install_destination(
         _source: &Path,
@@ -5893,33 +5866,12 @@ mod tests {
 
     #[test]
     #[serial_test::serial]
-    fn migrate_storage_rejects_an_aliased_destination_before_moving_skills() {
-        let _location = StorageLocationGuard::set(SkillStorageLocation::CcSwitch);
+    fn rejects_a_storage_destination_matching_a_deployment_root() {
         let temp = tempdir().expect("tempdir");
         let _home = TestHomeGuard::set(temp.path());
-
-        let db = std::sync::Arc::new(Database::memory().expect("memory db"));
-        let skill = poisoned_skill("owner/repo:skill", "test-skill");
-        db.save_skill(&skill).expect("save skill");
-        let source = SkillService::get_ssot_dir()
-            .expect("SSOT")
-            .join("test-skill");
-        write_skill(&source, "managed");
-
-        let migration = SkillService::migrate_storage(&db, SkillStorageLocation::Unified);
-
-        assert!(
-            migration.is_err(),
-            "migration must reject a target that aliases an app deployment root"
-        );
-        assert_eq!(
-            crate::settings::get_skill_storage_location(),
-            SkillStorageLocation::CcSwitch
-        );
-        assert!(
-            source.join("SKILL.md").exists(),
-            "validation must happen before any source is moved"
-        );
+        let root = SkillService::get_app_skills_dir(&AppType::Claude).unwrap();
+        assert!(SkillService::validate_skill_storage_destination(&root).is_err());
+        assert!(SkillService::validate_skill_storage_destination(&temp.path().join("shared")).is_ok());
     }
 
     #[test]

@@ -113,7 +113,7 @@ describe("SessionReader", () => {
     vi.restoreAllMocks();
   });
 
-  describe("五家 Agent 共用骨架，只换符号、动词与合并规则", () => {
+  describe("多种 Agent 共用骨架，只换符号、动词与合并规则", () => {
     it("Claude：⏺ 符号、Name(arg) 标题、失败步骤常显、主题色", () => {
       const { container } = renderReader("claude", fixtures.claude);
 
@@ -203,22 +203,9 @@ describe("SessionReader", () => {
       expect(stepButton(/Read a\.ts/)).toBeInTheDocument();
     });
 
-    it("Gemini：✓ / x 状态符与 ✦ 助手符号", () => {
-      renderReader("gemini", fixtures.gemini);
-      // 第一轮失败的 build 用 x，第二轮被中断的用 -
-      const [failed, interrupted] = screen.getAllByRole("button", {
-        name: /Shell npm run build/,
-      });
-      expect(within(failed).getByText("x")).toBeInTheDocument();
-      expect(within(interrupted).getByText("-")).toBeInTheDocument();
-      expect(screen.getAllByText("✦").length).toBeGreaterThan(0);
-      expect(
-        screen.getByText(/You have exhausted your capacity/),
-      ).toBeInTheDocument();
-    });
 
     it("其余来源用通用动词（i18n）", () => {
-      renderReader("hermes", fixtures.generic);
+      renderReader("workbuddy", fixtures.generic);
       fireEvent.click(
         screen.getAllByRole("button", { name: /^展开执行过程/ })[0],
       );

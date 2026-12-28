@@ -324,15 +324,15 @@ const UnifiedSkillsPanel = React.forwardRef<
           setConfirmDialog(null);
 
           const toastOptions = {
-              description: result.backupPath
-                  ? t("skills.backup.location", { path: result.backupPath })
-                  : undefined,
+            description: result.backupPath
+              ? t("skills.backup.location", { path: result.backupPath })
+              : undefined,
             closeButton: true,
           };
-            toast.success(
-              t("skills.uninstallSuccess", { name: skill.name }),
-              toastOptions,
-            );
+          toast.success(
+            t("skills.uninstallSuccess", { name: skill.name }),
+            toastOptions,
+          );
         } catch (error) {
           toast.error(t("common.error"), { description: String(error) });
         } finally {
@@ -1024,7 +1024,9 @@ const ImportSkillsDialog: React.FC<ImportSkillsDialogProps> = ({
         skill.directory,
         {
           claude: skill.foundIn.includes("claude"),
-            codex: skill.foundIn.includes("codex"), dsh: skill.foundIn.includes("dsh"), workbuddy: skill.foundIn.includes("workbuddy"),
+          codex: skill.foundIn.includes("codex"),
+          dsh: skill.foundIn.includes("dsh"),
+          workbuddy: skill.foundIn.includes("workbuddy"),
         },
       ]),
     ),

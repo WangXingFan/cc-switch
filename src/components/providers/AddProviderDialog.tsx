@@ -20,7 +20,6 @@ import { codexProviderPresets } from "@/config/codexProviderPresets";
 
 import { extractCodexBaseUrl } from "@/utils/providerConfigUtils";
 
-
 import type { UniversalProviderPreset } from "@/config/universalProviderPresets";
 import type { ManagedAuthProvider } from "@/lib/api";
 
@@ -245,7 +244,6 @@ export function AddProviderDialog({
           };
         }
       }
-
 
       await onSubmit(providerData);
       closeDialog();

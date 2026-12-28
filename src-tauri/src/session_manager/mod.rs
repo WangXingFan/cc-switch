@@ -3,7 +3,6 @@ pub mod content;
 pub mod model;
 pub mod providers;
 pub mod search;
-mod search_revision;
 pub mod terminal;
 
 use crate::sync_utils::MutexExt;
@@ -97,7 +96,6 @@ pub(crate) fn scan_sessions_with_status() -> SessionScan {
         ("claude", claude::scan_sessions_with_status),
         ("dsh", dsh::scan_sessions_with_status),
         ("workbuddy", workbuddy::scan_sessions_with_status),
-        // 以下来源的扫描还不报告读取失败，按完整处理
     ];
     let mut scan = SessionScan {
         sessions: Vec::new(),
