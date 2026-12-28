@@ -13,7 +13,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  verified:
+    permissions:
+      actions: read
+    uses: ./.github/workflows/verified-windows.yml
+
+  reuse:
+    needs: verified
+    if: needs.verified.outputs.run_id
+    runs-on: windows-2022
+    environment: release
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.verified.outputs.run_id }}
+          pattern: cc-switch-windows-*-${{ github.sha }}
+          merge-multiple: true
+          path: verified
+      - name: Prepare verified Windows assets
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -ne "v$version") { throw "Release tag and package version differ" }
+          $msi = Get-Item "verified/CC-Switch-$version-Windows.msi"
+          & ./.github/scripts/check-msi-restart-policy.ps1 -MsiPath $msi.FullName
+          New-Item -ItemType Directory release-assets | Out-Null
+          Copy-Item $msi.FullName "release-assets/CC-Switch-$tag-Windows.msi"
+          Copy-Item "verified/CC-Switch-$version-Windows-Portable.zip" "release-assets/CC-Switch-$tag-Windows-Portable.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-assets-Windows-X64
+          path: release-assets/*
+          if-no-files-found: error
+
   release:
+    needs: verified
+    if: ${{ !needs.verified.outputs.run_id }}
     runs-on: ${{ matrix.os }}
     environment: release
     strategy:
@@ -533,7 +574,8 @@ jobs:
   publish-release:
     name: Publish GitHub Release
     runs-on: ubuntu-22.04
-    needs: release
+    needs: [release, reuse]
+    if: ${{ !cancelled() && (needs.release.result == 'success' || needs.reuse.result == 'success') }}
     permissions:
       contents: write
     steps:

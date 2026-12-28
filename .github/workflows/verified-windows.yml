@@ -1,0 +1,36 @@
+name: Find verified Windows build
+
+on:
+  workflow_call:
+    outputs:
+      run_id:
+        value: ${{ jobs.find.outputs.run_id }}
+
+permissions:
+  actions: read
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    outputs:
+      run_id: ${{ steps.lookup.outputs.run_id }}
+    steps:
+      - id: lookup
+        name: Find a successful Windows build for this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions"
+          runs=$(gh api "$api/workflows/windows-branch-build.yml/runs?head_sha=$GITHUB_SHA&status=success" \
+            --jq '.workflow_runs[] | select(.event == "workflow_dispatch" or .event == "push") | .id')
+          for run in $runs; do
+            names=$(gh api "$api/runs/$run/artifacts" --jq '.artifacts[] | select(.expired == false and .size_in_bytes > 0) | .name')
+            if grep -Fxq "cc-switch-windows-msi-$GITHUB_SHA" <<< "$names" &&
+               grep -Fxq "cc-switch-windows-portable-$GITHUB_SHA" <<< "$names"; then
+              echo "run_id=$run" >> "$GITHUB_OUTPUT"
+              echo "Reusing [verified Windows artifacts]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run) for \`$GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+              break
+            fi
+          done
