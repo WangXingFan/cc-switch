@@ -71,19 +71,19 @@ function SortableGroup({
   return (
     <div
       ref={setNodeRef}
-      onPointerDown={listeners?.onPointerDown}
+      {...listeners}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
         className,
         "touch-none select-none",
-        isDragging && "relative z-10 bg-background shadow-md ring-1 ring-ring/30",
+        isDragging &&
+          "relative z-10 bg-background shadow-md ring-1 ring-ring/30",
       )}
     >
       <button
         ref={setActivatorNodeRef}
         type="button"
         {...attributes}
-        onKeyDown={listeners?.onKeyDown}
         aria-label={`${t("provider.dragHandle")} ${name}`}
         title={t("provider.dragToReorder")}
         className="flex h-full cursor-grab items-center rounded pl-1.5 pr-1 opacity-50 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
