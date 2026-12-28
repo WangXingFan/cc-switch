@@ -2499,6 +2499,44 @@ requires_openai_auth = true
 
     #[test]
     #[serial]
+    fn deleted_codex_account_cards_stay_deleted_on_refresh() {
+        use crate::commands::list_codex_providers;
+
+        with_test_home(|state, _| {
+            crate::settings::reload_settings().unwrap();
+            tauri::async_runtime::block_on(async {
+                let manager = &state.codex_oauth_manager;
+                manager
+                    .add_test_account_with_access_token("legacy", "token", None)
+                    .await
+                    .unwrap();
+                let old_id = "codex-oauth-account-legacy";
+                let old_card = managed_codex_provider(old_id, "legacy");
+                state.db.save_provider("codex", &old_card).unwrap();
+
+                let initial = list_codex_providers(state).await.unwrap();
+                assert!(initial.contains_key(old_id));
+                ProviderService::delete(state, AppType::Codex, old_id).unwrap();
+
+                manager
+                    .add_test_account_with_user_identity("new", "token", "new-user")
+                    .await
+                    .unwrap();
+                let refreshed = list_codex_providers(state).await.unwrap();
+                assert!(!refreshed.contains_key(old_id));
+                let new_id = "codex-oauth-account-new";
+                assert!(refreshed.contains_key(new_id));
+                ProviderService::delete(state, AppType::Codex, new_id).unwrap();
+
+                let refreshed = list_codex_providers(state).await.unwrap();
+                assert!(!refreshed.contains_key(new_id));
+                assert_eq!(manager.list_accounts().await.len(), 2);
+            });
+        });
+    }
+
+    #[test]
+    #[serial]
     fn add_first_managed_codex_with_reauth_required_account_is_rejected() {
         with_test_home(|state, _| {
             crate::settings::reload_settings().expect("reload settings");

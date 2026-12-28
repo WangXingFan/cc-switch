@@ -30,32 +30,32 @@ pub async fn get_providers(
     if app_type != AppType::Codex {
         return ProviderService::list(state.inner(), app_type).map_err(|e| e.to_string());
     }
+    list_codex_providers(state.inner())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+pub(crate) async fn list_codex_providers(
+    state: &AppState,
+) -> Result<IndexMap<String, Provider>, AppError> {
     let _guard = state.proxy_service.lock_switch_for_app("codex").await;
     let accounts = state.codex_oauth_manager.list_accounts().await;
-    let mut providers =
-        ProviderService::list(state.inner(), app_type).map_err(|e| e.to_string())?;
-    let current =
-        ProviderService::current(state.inner(), AppType::Codex).map_err(|e| e.to_string())?;
-    // 自动卡只在本机有绑定账号时展示。保留当前卡和手工创建的卡，便于用户重新绑定。
-    providers.retain(|id, provider| {
-        if *id == current || !id.starts_with("codex-oauth-account-") {
-            return true;
+    let mut providers = ProviderService::list(state, AppType::Codex)?;
+    let current = ProviderService::current(state, AppType::Codex)?;
+    for account in &accounts {
+        // 每个本地账号只初始化一次。已有绑定也算初始化过，避免删除后刷新又自动建卡。
+        let seeded_key = format!("codex_oauth_provider_seeded_{}", account.id);
+        if state.db.get_bool_flag(&seeded_key)? {
+            continue;
         }
-        ProviderService::managed_codex_oauth_account_id(provider)
-            .is_none_or(|bound| accounts.iter().any(|account| account.id == bound))
-    });
-    for account in accounts {
         let provider_id = format!("codex-oauth-account-{}", account.id);
-        if providers.values().any(|provider| {
+        let already_bound = providers.values().any(|provider| {
             provider.category.as_deref() == Some("official")
                 && ProviderService::managed_codex_oauth_account_id(provider).as_deref()
                     == Some(&account.id)
-        }) || state
-            .db
-            .get_provider_by_id(&provider_id, "codex")
-            .map_err(|e| e.to_string())?
-            .is_some()
-        {
+        });
+        if already_bound || providers.contains_key(&provider_id) {
+            state.db.set_setting(&seeded_key, "true")?;
             continue;
         }
         let mut provider = Provider::with_id(
@@ -74,12 +74,18 @@ pub async fn get_providers(
             }),
             ..Default::default()
         });
-        state
-            .db
-            .save_provider(AppType::Codex.as_str(), &provider)
-            .map_err(|e| e.to_string())?;
+        state.db.save_provider(AppType::Codex.as_str(), &provider)?;
+        state.db.set_setting(&seeded_key, "true")?;
         providers.insert(provider_id, provider);
     }
+    // 自动卡只在本机有绑定账号时展示。保留当前卡和手工创建的卡，便于用户重新绑定。
+    providers.retain(|id, provider| {
+        if *id == current || !id.starts_with("codex-oauth-account-") {
+            return true;
+        }
+        ProviderService::managed_codex_oauth_account_id(provider)
+            .is_none_or(|bound| accounts.iter().any(|account| account.id == bound))
+    });
     Ok(providers)
 }
 
