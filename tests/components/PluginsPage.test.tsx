@@ -189,8 +189,6 @@ describe("plugin list helpers", () => {
       "LanceDB memory",
     );
   });
-
-  
 });
 
 describe("PluginsPage", () => {
@@ -717,14 +715,6 @@ describe("PluginsPage", () => {
       expect(m.install).toHaveBeenCalledWith("grokbuild", "hello"),
     );
   });
-
-  
-
-  
-
-  
-
-  
 
   it("keeps the in-flight spinner and disabled controls when switching apps and back", async () => {
     const updating = deferred<{ changed: boolean }>();

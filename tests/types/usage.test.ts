@@ -11,6 +11,4 @@ describe("getCacheWriteAvailability", () => {
     expect(getCacheWriteAvailability(["gemini", "grokbuild"])).toBe("na");
     expect(getCacheWriteAvailability([])).toBe("ok");
   });
-
-  
 });

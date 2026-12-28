@@ -228,14 +228,16 @@ interface CommonFamilyRule {
   matches: (modelId: string) => boolean;
 }
 
-const COMMON_FAMILY_RULES: CommonFamilyRule[] = [{
+const COMMON_FAMILY_RULES: CommonFamilyRule[] = [
+  {
     id: "claude",
     providers: {
       "models.dev": new Set(["anthropic"]),
       "modelinfo.dev": new Set(["anthropic"]),
     },
     matches: (modelId) => modelId.startsWith("claude-"),
-  }, {
+  },
+  {
     id: "gpt",
     providers: {
       "models.dev": new Set(["openai"]),
@@ -246,63 +248,72 @@ const COMMON_FAMILY_RULES: CommonFamilyRule[] = [{
       modelId.startsWith("o1-") ||
       modelId.startsWith("o3-") ||
       modelId.startsWith("o4-"),
-  }, {
+  },
+  {
     id: "grok",
     providers: {
       "models.dev": new Set(["xai"]),
       "modelinfo.dev": new Set(["xai"]),
     },
     matches: (modelId) => modelId.startsWith("grok-"),
-  }, {
+  },
+  {
     id: "deepseek",
     providers: {
       "models.dev": new Set(["deepseek"]),
       "modelinfo.dev": new Set(["deepseek"]),
     },
     matches: (modelId) => modelId.startsWith("deepseek-"),
-  }, {
+  },
+  {
     id: "qwen",
     providers: {
       "models.dev": new Set(["alibaba"]),
       "modelinfo.dev": new Set(["alibaba"]),
     },
     matches: (modelId) => modelId.startsWith("qwen"),
-  }, {
+  },
+  {
     id: "mimo",
     providers: {
       "models.dev": new Set(["xiaomi"]),
       "modelinfo.dev": new Set(["xiaomi"]),
     },
     matches: (modelId) => modelId.startsWith("mimo-"),
-  }, {
+  },
+  {
     id: "longcat",
     providers: {
       "models.dev": new Set(["longcat"]),
       "modelinfo.dev": new Set(["meituan"]),
     },
     matches: (modelId) => modelId.startsWith("longcat-"),
-  }, {
+  },
+  {
     id: "kimi",
     providers: {
       "models.dev": new Set(["moonshotai"]),
       "modelinfo.dev": new Set(["moonshot"]),
     },
     matches: (modelId) => modelId.startsWith("kimi-"),
-  }, {
+  },
+  {
     id: "minimax",
     providers: {
       "models.dev": new Set(["minimax-cn"]),
       "modelinfo.dev": new Set(["minimax"]),
     },
     matches: (modelId) => modelId.startsWith("minimax-m"),
-  }, {
+  },
+  {
     id: "glm",
     providers: {
       "models.dev": new Set(["zai"]),
       "modelinfo.dev": new Set(["zhipu"]),
     },
     matches: (modelId) => modelId.startsWith("glm-"),
-  }];
+  },
+];
 
 /** Pick a bounded, canonical set of recent chat/coding models per family. */
 export function getCommonModelKeys(

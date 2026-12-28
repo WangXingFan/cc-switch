@@ -4,10 +4,6 @@ import type { AppId } from "@/lib/api";
 import { providerPresets } from "@/config/claudeProviderPresets";
 import { codexProviderPresets } from "@/config/codexProviderPresets";
 
-
-
-
-
 interface UseProviderCategoryProps {
   appId: AppId;
   selectedPresetId: string | null;
@@ -67,7 +63,8 @@ export function useProviderCategory({
           preset.category || (preset.isOfficial ? "official" : undefined),
         );
       }
-    } else {}
+    } else {
+    }
   }, [appId, selectedPresetId, isEditMode, initialCategory]);
 
   return { category, setCategory };

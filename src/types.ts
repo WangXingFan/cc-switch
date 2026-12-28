@@ -134,8 +134,6 @@ export interface AuthBinding {
   accountId?: string;
 }
 
-
-
 export type CodexChatThinkingParam =
   | "none"
   | "thinking"
@@ -958,15 +956,11 @@ export type UniversalProvidersMap = Record<string, UniversalProvider>;
 
 // OpenCode 模型配置
 
-
 // OpenCode 供应商选项
-
 
 // OpenCode 供应商配置（settings_config 结构）
 
-
 // OpenCode MCP 服务器配置（与统一格式不同）
-
 
 // ============================================================================
 // OpenClaw 专属配置（v3.11.0+）
@@ -974,38 +968,19 @@ export type UniversalProvidersMap = Record<string, UniversalProvider>;
 
 // OpenClaw 模型配置
 
-
 // OpenClaw 默认模型配置（agents.defaults.model）
 
-
 // OpenClaw 模型目录条目（agents.defaults.models 中的值）
-
-
-
-
-
-
-
 
 // OpenClaw 供应商配置（settings_config 结构）
 // 对应 OpenClaw 的 models.providers.<provider-id> 配置
 
-
 // OpenClaw agents.defaults 完整配置
-
 
 // OpenClaw env 配置（openclaw.json 的 env 节点）
 
-
 // OpenClaw tools 配置（openclaw.json 的 tools 节点）
-
 
 // ============================================================================
 // Hermes Agent 专属配置
 // ============================================================================
-
-
-
-
-
-

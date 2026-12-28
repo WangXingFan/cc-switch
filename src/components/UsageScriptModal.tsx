@@ -182,7 +182,7 @@ function isOfficialSubscriptionProvider(provider: Provider, appId: AppId) {
       (!apiKey || (typeof apiKey === "string" && apiKey.trim() === ""))
     );
   }
-  
+
   // grokbuild 不做配置启发式，只认上方的 category === "official"：官方态判定
   // 在后端是 TOML 解析（grok_config::is_official_live_config），正则无法忠实
   // 镜像（引号键/inline table/非法 TOML 均会误判为官方），误判会让本组件的
@@ -256,7 +256,8 @@ const UsageScriptModal: React.FC<UsageScriptModalProps> = ({
             apiKey,
             baseUrl: extractCodexBaseUrl(configToml),
           };
-        } else {}
+        } else {
+        }
         return { apiKey: undefined, baseUrl: undefined };
       } catch (error) {
         console.error("Failed to extract provider credentials:", error);

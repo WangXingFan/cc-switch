@@ -258,8 +258,6 @@ describe("SessionManagerPage", () => {
     vi.useRealTimers();
   });
 
-  
-
   it("lists the current app's sessions grouped by project with unknown last", async () => {
     renderPage("codex");
 
@@ -614,8 +612,6 @@ describe("SessionManagerPage", () => {
     );
   });
 
-  
-
   it("filters by search and offers to clear an empty search", async () => {
     renderPage("codex");
     await screen.findByText("Alpha Session");
@@ -683,8 +679,6 @@ describe("SessionManagerPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "返回会话列表" }));
     expect(await screen.findByText("Alpha Session")).toBeInTheDocument();
   });
-
-  
 
   it("shows the read error instead of an empty session", async () => {
     const spy = vi

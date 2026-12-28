@@ -29,7 +29,7 @@ export function useBaseUrlState({
 }: UseBaseUrlStateProps) {
   const [baseUrl, setBaseUrl] = useState("");
   const [codexBaseUrl, setCodexBaseUrl] = useState("");
-  
+
   const isUpdatingRef = useRef(false);
 
   // 从配置同步到 state（Claude / Claude Desktop）
@@ -133,17 +133,14 @@ export function useBaseUrlState({
   );
 
   // 处理 Gemini Base URL 变化
-  
 
   return {
     baseUrl,
     setBaseUrl,
     codexBaseUrl,
     setCodexBaseUrl,
-    
-    
+
     handleClaudeBaseUrlChange,
     handleCodexBaseUrlChange,
-    
   };
 }

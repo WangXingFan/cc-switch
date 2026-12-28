@@ -14,7 +14,5 @@ export function resolveProviderIcon(
   const normalizedIcon = icon?.trim();
   if (!normalizedIcon) return undefined;
 
-  
-
   return normalizedIcon;
 }

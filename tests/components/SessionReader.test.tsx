@@ -217,10 +217,6 @@ describe("SessionReader", () => {
       ).toBeInTheDocument();
     });
 
-    
-
-    
-
     it("其余来源用通用动词（i18n）", () => {
       renderReader("hermes", fixtures.generic);
       fireEvent.click(

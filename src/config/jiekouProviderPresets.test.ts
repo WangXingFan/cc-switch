@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-
 import { providerPresets } from "./claudeProviderPresets";
 import { codexProviderPresets } from "./codexProviderPresets";
-
-
 
 import { getIcon, getIconMetadata } from "../icons/extracted";
 
@@ -62,8 +59,6 @@ describe("JieKou AI provider presets", () => {
     });
   });
 
-  
-
   it("configures Codex for the Chat Completions translation path", () => {
     const preset = findJieKouEntry(codexProviderPresets)!;
     expect(preset).toMatchObject({
@@ -87,12 +82,6 @@ describe("JieKou AI provider presets", () => {
       "https://api.jiekou.ai/openai/v1/chat/completions",
     );
   });
-
-  
-
-  
-
-  
 
   it("registers the JieKou AI brand icon", () => {
     expect(getIcon("jiekou")).toContain("<title>JieKou AI</title>");

@@ -136,8 +136,6 @@ const gemini: AgentReaderStyle = {
   monoTitles: true,
 };
 
-
-
 const pi: AgentReaderStyle = {
   id: "pi",
   accentVar: "--agent-pi",
@@ -198,7 +196,7 @@ const generic: AgentReaderStyle = {
 
 export const AGENT_READER_STYLES: Readonly<
   Record<ReaderStyleId, AgentReaderStyle>
-> = { claude, codex, gemini,  pi, generic };
+> = { claude, codex, gemini, pi, generic };
 
 /** 按会话来源取风格；没有专属配置的来源映射到 generic */
 export const getAgentReaderStyle = (

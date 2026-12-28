@@ -102,10 +102,6 @@ describe("useAddProviderMutation", () => {
     expect(provider).not.toHaveProperty("addToLive");
   });
 
-  
-
-  
-
   it("adds a managed Codex account as a separate official card", async () => {
     const { wrapper } = createWrapper();
     const { result } = renderHook(() => useAddProviderMutation("codex"), {
@@ -209,8 +205,4 @@ describe("useAddProviderMutation", () => {
     expect(firstProvider.id).toBe("unbound-official-1");
     expect(secondProvider.id).toBe("unbound-official-2");
   });
-
-  
-
-  
 });

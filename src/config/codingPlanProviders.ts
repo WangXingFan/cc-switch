@@ -114,7 +114,7 @@ export function extractBaseUrlForUsageDetection(
   let raw: unknown;
   switch (appId) {
     case "claude":
-    
+
     case "codex":
       raw = extractCodexBaseUrl(
         typeof settingsConfig.config === "string"
@@ -122,8 +122,7 @@ export function extractBaseUrlForUsageDetection(
           : null,
       );
       break;
-    
-    
+
     default:
       return null;
   }

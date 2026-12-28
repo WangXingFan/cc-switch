@@ -18,7 +18,6 @@ import { UniversalProviderPanel } from "@/components/universal";
 import { providerPresets } from "@/config/claudeProviderPresets";
 import { codexProviderPresets } from "@/config/codexProviderPresets";
 
-
 import { extractCodexBaseUrl } from "@/utils/providerConfigUtils";
 
 import { GROKBUILD_OFFICIAL_PROVIDER_ID } from "@/utils/providerCapabilities";
@@ -48,8 +47,7 @@ export function AddProviderDialog({
 }: AddProviderDialogProps) {
   const { t } = useTranslation();
   // OpenCode and OpenClaw don't support universal providers
-  const showUniversalTab =
-    true;
+  const showUniversalTab = true;
   const [activeTab, setActiveTab] = useState<"app-specific" | "universal">(
     "app-specific",
   );
@@ -87,9 +85,7 @@ export function AddProviderDialog({
     ready: true,
   });
   const isFormReady =
-    formReadyState.token === formReadyToken
-      ? formReadyState.ready
-      : true;
+    formReadyState.token === formReadyToken ? formReadyState.ready : true;
   const handleSubmitReadyChange = useCallback(
     (ready: boolean) => {
       if (currentFormReadyToken.current === formReadyToken) {
@@ -170,16 +166,10 @@ export function AddProviderDialog({
         ...(values.presetCategory ? { category: values.presetCategory } : {}),
         ...(values.meta ? { meta: values.meta } : {}),
       };
-      
-
-      
 
       // Apps whose native catalog has a stable provider key use it as the
       // managed provider identity.
-      if (
-        (["dsh", "workbuddy"].includes(appId)) &&
-        values.providerKey
-      ) {
+      if (["dsh", "workbuddy"].includes(appId) && values.providerKey) {
         providerData.providerKey = values.providerKey;
       }
       const hasCustomEndpoints =
@@ -225,7 +215,8 @@ export function AddProviderDialog({
                 preset.endpointCandidates.forEach(addUrl);
               }
             }
-          } else {}
+          } else {
+          }
         }
 
         if (appId === "claude") {
@@ -241,7 +232,8 @@ export function AddProviderDialog({
               addUrl(extractedBaseUrl);
             }
           }
-        } else {}
+        } else {
+        }
 
         const urls = Array.from(urlSet);
         if (urls.length > 0) {
@@ -263,7 +255,6 @@ export function AddProviderDialog({
       }
 
       // OpenClaw: pass suggestedDefaults for model registration
-      
 
       await onSubmit(providerData);
       closeDialog();

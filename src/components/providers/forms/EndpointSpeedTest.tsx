@@ -12,13 +12,7 @@ import type { CustomEndpoint, EndpointCandidate } from "@/types";
 const ENDPOINT_TIMEOUT_SECS: Record<AppId, number> = {
   codex: 12,
   claude: 8,
-  
-  
-  
-  
-  
-  
-  
+
   dsh: 8,
   workbuddy: 8,
 };

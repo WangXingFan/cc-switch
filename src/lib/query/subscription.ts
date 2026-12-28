@@ -95,9 +95,7 @@ export function useSubscriptionQuota(
     queryKey: subscriptionKeys.quota(appId),
     queryFn: () => subscriptionApi.getQuota(appId),
     enabled:
-      policy.autoAllowed &&
-      enabled &&
-      ["claude", "codex"].includes(appId),
+      policy.autoAllowed && enabled && ["claude", "codex"].includes(appId),
     refetchInterval,
     refetchIntervalInBackground: Boolean(refetchInterval),
     refetchOnWindowFocus: Boolean(refetchInterval),

@@ -30,8 +30,6 @@ export interface OpenTerminalOptions {
   cwd?: string;
 }
 
-
-
 export type EditorConflictPolicy = "refuse" | "keepMine" | "keepTheirs";
 
 export interface ProviderEditorSave {
@@ -49,8 +47,6 @@ export interface ProviderEditorView {
   settings: Record<string, unknown>;
   inactive: ProviderEditorInactiveField[];
 }
-
-
 
 export const providersApi = {
   async getGroups(app: AppId): Promise<ProviderGroup[]> {
@@ -132,19 +128,9 @@ export const providersApi = {
     return await invoke("import_default_config", { app: appId });
   },
 
-  
-
-  
-
   async ensureCodexOfficialProvider(): Promise<boolean> {
     return await invoke("ensure_codex_official_provider");
   },
-
-  
-
-  
-
-  
 
   async updateTrayMenu(): Promise<boolean> {
     return await invoke("update_tray_menu");
@@ -188,37 +174,31 @@ export const providersApi = {
    * 从 OpenCode live 配置导入供应商到数据库
    * OpenCode 特有功能：由于累加模式，用户可能已在 opencode.json 中配置供应商
    */
-  
 
   /**
    * 获取 OpenCode live 配置中的供应商 ID 列表
    * 用于前端判断供应商是否已添加到 opencode.json
    */
-  
 
   /**
    * 获取 OpenClaw live 配置中的供应商 ID 列表
    * 用于前端判断供应商是否已添加到 openclaw.json
    */
-  
 
   /**
    * 获取 Hermes live 配置中的供应商 ID 列表
    * 用于前端判断供应商是否已添加到 Hermes 配置
    */
-  
 
   /**
    * 从 OpenClaw live 配置导入供应商到数据库
    * OpenClaw 特有功能：由于累加模式，用户可能已在 openclaw.json 中配置供应商
    */
-  
 
   /**
    * 从 Hermes live 配置导入供应商到数据库
    * Hermes 特有功能：由于累加模式，用户可能已在 Hermes 配置中配置供应商
    */
-  
 };
 
 // ============================================================================

@@ -3,9 +3,6 @@ import { describe, expect, it } from "vitest";
 import { providerPresets } from "@/config/claudeProviderPresets";
 import { codexProviderPresets } from "@/config/codexProviderPresets";
 
-
-
-
 const LONGCAT_MODEL = "LongCat-2.5";
 const LONGCAT_DISPLAY_NAME = "LongCat 2.5";
 const LONGCAT_OPENAI_BASE_URL = "https://api.longcat.chat/openai/v1";
@@ -42,14 +39,6 @@ describe("Longcat provider presets", () => {
       CLAUDE_CODE_MAX_OUTPUT_TOKENS: "131072",
     });
   });
-
-  
-
-  
-
-  
-
-  
 
   it("uses the official LongCat 2.5 model for Codex", () => {
     const preset = findLongcatPreset(codexProviderPresets);

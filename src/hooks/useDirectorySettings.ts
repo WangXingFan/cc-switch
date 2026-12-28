@@ -39,12 +39,6 @@ const APP_DIRECTORY_META: Record<
 > = {
   claude: { key: "claude", defaultFolder: ".claude" },
   codex: { key: "codex", defaultFolder: ".codex" },
-  
-  
-  
-  
-  
-  
 };
 
 const DIRECTORY_KEY_TO_SETTINGS_FIELD: Record<
@@ -53,12 +47,6 @@ const DIRECTORY_KEY_TO_SETTINGS_FIELD: Record<
 > = {
   claude: "claudeConfigDir",
   codex: "codexConfigDir",
-  
-  
-  
-  
-  
-  
 };
 
 const sanitizeDir = (value?: string | null): string | undefined => {
@@ -192,12 +180,6 @@ export function useDirectorySettings({
     appConfig: "",
     claude: "",
     codex: "",
-    
-    
-    
-    
-    
-    
   });
   const [isLoading, setIsLoading] = useState(enabled);
   const hasLoadedRef = useRef(false);
@@ -206,12 +188,6 @@ export function useDirectorySettings({
     appConfig: "",
     claude: "",
     codex: "",
-    
-    
-    
-    
-    
-    
   });
   const initialAppConfigDirRef = useRef<string | undefined>(undefined);
 
@@ -227,8 +203,6 @@ export function useDirectorySettings({
 
     const load = async () => {
       try {
-        
-
         if (!active) return;
         hasLoadedRef.current = true;
 
@@ -238,12 +212,6 @@ export function useDirectorySettings({
           appConfig: defaultAppConfig ?? "",
           claude: defaultClaudeDir ?? "",
           codex: defaultCodexDir ?? "",
-          
-          
-          
-          
-          
-          
         };
 
         setAppConfigDir(normalizedOverride);
@@ -253,12 +221,6 @@ export function useDirectorySettings({
           appConfig: normalizedOverride ?? defaultsRef.current.appConfig,
           claude: claudeDir || defaultsRef.current.claude,
           codex: codexDir || defaultsRef.current.codex,
-          
-          
-          
-          
-          
-          
         });
       } catch (error) {
         console.error(
@@ -396,12 +358,6 @@ export function useDirectorySettings({
           initialAppConfigDirRef.current ?? defaultsRef.current.appConfig,
         claude: overrides?.claude ?? defaultsRef.current.claude,
         codex: overrides?.codex ?? defaultsRef.current.codex,
-        
-        
-        
-        
-        
-        
       });
     },
     [],

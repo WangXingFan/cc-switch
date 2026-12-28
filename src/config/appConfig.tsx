@@ -1,12 +1,7 @@
 import React from "react";
 import type { AppId } from "@/lib/api/types";
 import type { VisibleApps } from "@/types";
-import {
-  ClaudeIcon,
-  CodexIcon,
-  GeminiIcon,
-  
-} from "@/components/BrandIcons";
+import { ClaudeIcon, CodexIcon, GeminiIcon } from "@/components/BrandIcons";
 import { ProviderIcon } from "@/components/ProviderIcon";
 
 export interface AppConfig {
@@ -31,10 +26,10 @@ export function supportsFailover(appId: string): boolean {
   return FAILOVER_APP_IDS.some((id) => id === appId);
 }
 export function isProxyAppId(appId: string): appId is ProxyAppId {
-  return APP_IDS.some(id=>id===appId);
+  return APP_IDS.some((id) => id === appId);
 }
 export type AdditiveAppId = "dsh" | "workbuddy";
-export const ADDITIVE_APP_IDS: AdditiveAppId[]=["dsh","workbuddy"];
+export const ADDITIVE_APP_IDS: AdditiveAppId[] = ["dsh", "workbuddy"];
 export function isAdditiveAppId(appId: string): appId is AdditiveAppId {
   return appId === "dsh" || appId === "workbuddy";
 }
@@ -53,7 +48,7 @@ export const APP_ICON_MAP: Record<AppId, AppConfig> = {
     badgeClass:
       "bg-orange-500/10 text-orange-700 dark:text-orange-300 hover:bg-orange-500/20 border-0 gap-1.5",
   },
-  
+
   codex: {
     label: "Codex",
     icon: <CodexIcon size={14} />,
@@ -62,11 +57,7 @@ export const APP_ICON_MAP: Record<AppId, AppConfig> = {
     badgeClass:
       "bg-green-500/10 text-green-700 dark:text-green-300 hover:bg-green-500/20 border-0 gap-1.5",
   },
-  
-  
-  
-  
-  
+
   dsh: {
     label: "DeepSeek Harness",
     icon: <ProviderIcon icon="deepseek" name="DeepSeek Harness" size={14} />,
@@ -79,7 +70,6 @@ export const APP_ICON_MAP: Record<AppId, AppConfig> = {
     activeClass: "bg-cyan-500/10 text-cyan-600",
     badgeClass: "bg-cyan-500/10 text-cyan-600",
   },
-  
 };
 
 export function getAppLabel(appId: string): string {

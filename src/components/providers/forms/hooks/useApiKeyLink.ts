@@ -4,9 +4,6 @@ import type { ProviderCategory } from "@/types";
 import type { ProviderPreset } from "@/config/claudeProviderPresets";
 import type { CodexProviderPreset } from "@/config/codexProviderPresets";
 
-
-
-
 type PresetEntry = {
   id: string;
   preset:
@@ -81,10 +78,7 @@ export function useApiKeyLink({
 
   return {
     shouldShowApiKeyLink:
-      appId === "claude" ||
-      appId === "codex"
-        ? shouldShowApiKeyLink
-        : false,
+      appId === "claude" || appId === "codex" ? shouldShowApiKeyLink : false,
     websiteUrl: getWebsiteUrl,
     isPartner,
     partnerPromotionKey,

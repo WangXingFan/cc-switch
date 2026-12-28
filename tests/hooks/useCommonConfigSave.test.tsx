@@ -2,7 +2,6 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCodexCommonConfig } from "@/components/providers/forms/hooks/useCodexCommonConfig";
 
-
 const getCommonConfigSnippetMock = vi.fn();
 const setCommonConfigSnippetMock = vi.fn();
 const extractCommonConfigSnippetMock = vi.fn();

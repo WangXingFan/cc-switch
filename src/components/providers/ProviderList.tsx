@@ -24,7 +24,6 @@ import { providersApi } from "@/lib/api/providers";
 import { extractErrorMessage } from "@/utils/errorUtils";
 import { useDragSort } from "@/hooks/useDragSort";
 
-
 import { useStreamCheck } from "@/hooks/useStreamCheck";
 import { ProviderCard } from "@/components/providers/ProviderCard";
 import { useProviderGroups } from "@/components/providers/ProviderGroups";
@@ -73,8 +72,7 @@ export function ProviderList({
   onEdit,
   onDelete,
   onRemoveFromConfig,
-  
-  
+
   onDuplicate,
   onConfigureUsage,
   onOpenWebsite,
@@ -109,9 +107,8 @@ export function ProviderList({
         return nativeLiveIds?.includes(providerId) ?? false;
       return true; // 其他应用始终返回 true
     },
-[appId,nativeLiveIds],
+    [appId, nativeLiveIds],
   );
-
 
   // Only apps with an explicit local-routing capability participate in
   // failover. Additive apps such as Pi never query or render this state.
@@ -128,7 +125,6 @@ export function ProviderList({
     supportsFailover &&
     isProxyTakeover === true &&
     isAutoFailoverEnabled === true;
-
 
   const getFailoverPriority = useCallback(
     (providerId: string): number | undefined => {
@@ -176,16 +172,12 @@ export function ProviderList({
   // Import current live config as default provider
   const importMutation = useMutation({
     mutationFn: async (): Promise<boolean> => {
-      
-      
-      
-      
       return providersApi.importDefault(appId);
     },
     onSuccess: (imported) => {
       if (imported) {
         queryClient.invalidateQueries({ queryKey: ["providers", appId] });
-        
+
         toast.success(t("provider.importCurrentDescription"));
       } else {
         toast.info(t("provider.noProviders"));
@@ -245,7 +237,6 @@ export function ProviderList({
     });
   }, [searchTerm, visible]);
 
-
   if (isLoading) {
     return (
       <div className="space-y-3">
@@ -262,7 +253,6 @@ export function ProviderList({
   if (sortedProviders.length === 0) {
     return (
       <div className="mt-4 space-y-4">
-        
         <ProviderEmptyState
           appId={appId}
           onCreate={onCreate}
@@ -284,7 +274,7 @@ export function ProviderList({
       >
         <div className="space-y-3">
           {filteredProviders.map((provider) => {
-const isCurrent = provider.id === currentProviderId;
+            const isCurrent = provider.id === currentProviderId;
             return (
               <SortableProviderCard
                 key={provider.id}
@@ -292,17 +282,13 @@ const isCurrent = provider.id === currentProviderId;
                 groupMenu={menuFor(provider)}
                 isCurrent={isCurrent}
                 appId={appId}
-                isInConfig={
-isProviderInConfig(provider.id)
-                }
+                isInConfig={isProviderInConfig(provider.id)}
                 false={isOmo}
                 isOmoSlim={isOmoSlim}
                 onSwitch={onSwitch}
                 onEdit={onEdit}
                 onDelete={onDelete}
                 onRemoveFromConfig={onRemoveFromConfig}
-                
-                
                 onDuplicate={onDuplicate}
                 onConfigureUsage={onConfigureUsage}
                 onOpenWebsite={onOpenWebsite}
@@ -322,8 +308,9 @@ isProviderInConfig(provider.id)
                 activeProviderId={
                   supportsFailover ? activeProviderId : undefined
                 }
-isDefaultModel={undefined} isRemovalProtected={undefined} isStateChangeProtected={undefined}
-                
+                isDefaultModel={undefined}
+                isRemovalProtected={undefined}
+                isStateChangeProtected={undefined}
               />
             );
           })}
@@ -454,14 +441,12 @@ function SortableProviderCard({
   isCurrent,
   appId,
   isInConfig,
-  
-  
+
   onSwitch,
   onEdit,
   onDelete,
   onRemoveFromConfig,
-  
-  
+
   onDuplicate,
   onConfigureUsage,
   onOpenWebsite,
@@ -508,8 +493,6 @@ function SortableProviderCard({
         onEdit={onEdit}
         onDelete={onDelete}
         onRemoveFromConfig={onRemoveFromConfig}
-        
-        
         onDuplicate={onDuplicate}
         onConfigureUsage={
           onConfigureUsage ? (item) => onConfigureUsage(item) : () => undefined
@@ -534,7 +517,6 @@ function SortableProviderCard({
         isDefaultModel={isDefaultModel}
         isRemovalProtected={isRemovalProtected}
         isStateChangeProtected={isStateChangeProtected}
-        
       />
     </div>
   );

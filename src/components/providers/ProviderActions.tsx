@@ -76,7 +76,6 @@ export function ProviderActions({
   isInConfig = false,
   isTesting,
   isProxyTakeover = false,
-   = false,
   onSwitch,
   onEdit,
   onDuplicate,

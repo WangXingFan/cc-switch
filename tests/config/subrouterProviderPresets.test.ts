@@ -3,9 +3,6 @@ import { describe, expect, it } from "vitest";
 import { providerPresets } from "@/config/claudeProviderPresets";
 import { codexProviderPresets } from "@/config/codexProviderPresets";
 
-
-
-
 import { hasIcon } from "@/icons/extracted";
 
 const WEBSITE_URL = "https://subrouter.ai";
@@ -59,14 +56,6 @@ describe("SubRouter provider presets", () => {
     expect(env.GOOGLE_GEMINI_BASE_URL).toBe("https://subrouter.ai/v1beta");
     expect(env.GEMINI_MODEL).toBe("gemini-3.6-flash");
   });
-
-  
-
-  
-
-  
-
-  
 
   it("registers the SubRouter provider icon", () => {
     expect(hasIcon("subrouter")).toBe(true);

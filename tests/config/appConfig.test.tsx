@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import { isAdditiveAppId, isProxyAppId } from "@/config/appConfig";
 
 describe("appConfig provider lifecycle", () => {
-  
-
   it.each(["opencode", "openclaw", "hermes", "pi", "dsh", "workbuddy"])(
     "classifies %s as additive",
     (appId) => {

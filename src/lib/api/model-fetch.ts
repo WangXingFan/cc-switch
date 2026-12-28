@@ -58,10 +58,7 @@ export async function fetchModelsForConfig(
   });
 }
 
-
-
 /** 获取 OpenCode 当前运行时可用模型（包含 OAuth 与 Zen 免费模型）。 */
-
 
 /**
  * 获取 Codex OAuth (ChatGPT Plus/Pro 反代) 可用模型列表

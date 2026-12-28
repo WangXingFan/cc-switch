@@ -255,10 +255,6 @@ describe("formatStepTitle · 五家 fixture", () => {
     ]);
   });
 
-  
-
-  
-
   it("generic：通用动词走 t()，没传 t 时返回 key；无配对输出用通用动词", () => {
     const t = (key: string) => `T(${key.split(".").pop()})`;
     expect(
@@ -329,8 +325,6 @@ describe("formatStepTitle · 分支", () => {
       titleOf("codex", call("w", "write", { title: `${PROJECT}/x.md` })).text,
     ).toBe("Added x.md");
   });
-
-  
 });
 
 describe("formatMergedTitle", () => {
@@ -420,8 +414,6 @@ describe("formatStepMeta", () => {
     });
   });
 
-  
-
   it("合并步骤：子步骤耗时之和；都没有耗时则不给", () => {
     const merged: MergedStep = {
       kind: "merged",
@@ -476,8 +468,6 @@ describe("summarizeThinking", () => {
 });
 
 describe("summarizeTurn", () => {
-  
-
   it("没有时间戳用各步耗时之和；都没有则不给；失败改动不计文件；无 diff 的改动按标题计；合并步骤展开计数", () => {
     const [turn] = buildTurns(
       [

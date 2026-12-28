@@ -13,7 +13,10 @@ import { useSwitchProviderMutation } from "@/lib/query/mutations";
 import { useUsageSummary, useUsageTrends } from "@/lib/query/usage";
 import type { AppId } from "@/lib/api/types";
 
-const APPS: Array<{ id: AppId; label: string }> = [{ id: "claude", label: "Claude" }, { id: "codex", label: "Codex" }];
+const APPS: Array<{ id: AppId; label: string }> = [
+  { id: "claude", label: "Claude" },
+  { id: "codex", label: "Codex" },
+];
 
 export function TrayPanel() {
   const { t } = useTranslation();

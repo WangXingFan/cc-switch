@@ -35,10 +35,7 @@ export function DirectorySettings({
   codexDir,
   geminiDir,
   grokDir,
-  
-  
-  
-  
+
   onDirectoryChange,
   onBrowseDirectory,
   onResetDirectory,

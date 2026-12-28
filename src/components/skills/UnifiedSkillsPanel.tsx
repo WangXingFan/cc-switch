@@ -129,8 +129,7 @@ const UnifiedSkillsPanel = React.forwardRef<
   } = useCheckSkillUpdates();
   const updateSkillMutation = useUpdateSkill();
   const [isUpdatingAll, setIsUpdatingAll] = useState(false);
-  const visibleSkillAppIds =
-    IMPORT_SKILLS_APP_IDS;
+  const visibleSkillAppIds = IMPORT_SKILLS_APP_IDS;
 
   const mutationPending =
     deleteBackupMutation.isPending ||
@@ -214,14 +213,9 @@ const UnifiedSkillsPanel = React.forwardRef<
   const enabledCounts = useMemo(() => {
     const counts = {
       claude: 0,
-      
+
       codex: 0,
-      
-      
-      
-      
-      
-      
+
       dsh: 0,
       workbuddy: 0,
     };
@@ -328,7 +322,7 @@ const UnifiedSkillsPanel = React.forwardRef<
         try {
           const result = await uninstallMutation.mutateAsync(skill.id);
           setConfirmDialog(null);
-          
+
           const toastOptions = {
             description: result.preservedPiPath
               ? t("skills.uninstallPiPreserved", {
@@ -1044,12 +1038,6 @@ const ImportSkillsDialog: React.FC<ImportSkillsDialogProps> = ({
         {
           claude: skill.foundIn.includes("claude"),
           codex: skill.foundIn.includes("codex"),
-          
-          
-          
-          
-          
-          
         },
       ]),
     ),
@@ -1072,12 +1060,6 @@ const ImportSkillsDialog: React.FC<ImportSkillsDialogProps> = ({
         apps: selectedApps[directory] ?? {
           claude: false,
           codex: false,
-          
-          
-          
-          
-          
-          
         },
       })),
     );
@@ -1118,11 +1100,6 @@ const ImportSkillsDialog: React.FC<ImportSkillsDialogProps> = ({
                         selectedApps[skill.directory] ?? {
                           claude: false,
                           codex: false,
-                          
-                          
-                          
-                          
-                          
                         }
                       }
                       onToggle={(app, enabled) => {
@@ -1132,11 +1109,6 @@ const ImportSkillsDialog: React.FC<ImportSkillsDialogProps> = ({
                             ...(prev[skill.directory] ?? {
                               claude: false,
                               codex: false,
-                              
-                              
-                              
-                              
-                              
                             }),
                             [app]: enabled,
                           },

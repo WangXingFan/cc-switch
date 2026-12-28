@@ -23,12 +23,6 @@ context_window = 500000
 `;
 
 describe("parseDeepLinkConfigPreview", () => {
-  
-
-  
-
-  
-
   it("masks authentication headers in nested TOML", () => {
     const config = `${grokConfig}
 [mcp.servers.example]

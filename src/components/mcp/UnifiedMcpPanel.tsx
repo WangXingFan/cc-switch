@@ -155,13 +155,9 @@ const UnifiedMcpPanel = React.forwardRef<
   const enabledCounts = useMemo(() => {
     const counts = {
       claude: 0,
-      
+
       codex: 0,
-      
-      
-      
-      
-      
+
       dsh: 0,
       workbuddy: 0,
     };

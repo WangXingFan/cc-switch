@@ -165,8 +165,6 @@ export function ProviderCard({
   isCurrent,
   appId,
   isInConfig = true,
-   = false,
-   = false,
   onSwitch,
   onEdit,
   onDelete,

@@ -159,6 +159,4 @@ describe("useUpdateProviderMutation", () => {
       queryKey: usageKeys.all,
     });
   });
-
-  
 });

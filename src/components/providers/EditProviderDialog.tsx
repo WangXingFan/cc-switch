@@ -10,7 +10,6 @@ import {
 } from "@/components/providers/forms/ProviderForm";
 import { AuthSettingsPanel } from "@/components/providers/AuthSettingsPanel";
 import {
-  
   providersApi,
   vscodeApi,
   type AppId,
@@ -71,9 +70,7 @@ export function EditProviderDialog({
     ready: true,
   });
   const isFormReady =
-    formReadyState.token === formReadyToken
-      ? formReadyState.ready
-      : true;
+    formReadyState.token === formReadyToken ? formReadyState.ready : true;
   const handleSubmitReadyChange = useCallback(
     (ready: boolean) => {
       if (currentFormReadyToken.current === formReadyToken) {
@@ -174,8 +171,6 @@ export function EditProviderDialog({
         return;
       }
 
-      
-
       try {
         const currentId = await providersApi.getCurrent(appId);
         if (currentId && provider.id === currentId) {
@@ -246,8 +241,7 @@ export function EditProviderDialog({
         unknown
       >;
       const nextProviderId =
-        (["dsh", "workbuddy"].includes(appId)) &&
-        values.providerKey?.trim()
+        ["dsh", "workbuddy"].includes(appId) && values.providerKey?.trim()
           ? values.providerKey.trim()
           : provider.id;
 

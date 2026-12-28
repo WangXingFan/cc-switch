@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-
 import { providerPresets } from "./claudeProviderPresets";
 import { codexProviderPresets } from "./codexProviderPresets";
-
-
 
 import { getIcon, getIconMetadata } from "../icons/extracted";
 
@@ -66,8 +63,6 @@ describe("PPIO provider presets", () => {
     });
   });
 
-  
-
   it("configures Codex for OpenAI Chat translation and reasoning", () => {
     const codex = getPpioPreset(codexProviderPresets)!;
     expect(codex).toMatchObject({
@@ -95,12 +90,6 @@ describe("PPIO provider presets", () => {
     expect(codex.config).toContain(`base_url = "${ppioOpenAiEndpoint}"`);
     expect(codex.config).toContain('wire_api = "responses"');
   });
-
-  
-
-  
-
-  
 
   it("registers the PPIO brand icon", () => {
     expect(getIcon("ppio")).toContain("<title>PPIO</title>");

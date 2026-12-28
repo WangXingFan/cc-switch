@@ -68,8 +68,6 @@ export function PricingConfigPanel() {
   const [appConfigs, setAppConfigs] = useState<AppConfigState>({
     claude: { multiplier: "1", source: "response" },
     codex: { multiplier: "1", source: "response" },
-    
-    
   });
   const [originalConfigs, setOriginalConfigs] = useState<AppConfigState | null>(
     null,
@@ -114,8 +112,6 @@ export function PricingConfigPanel() {
         const newState: AppConfigState = {
           claude: { multiplier: "1", source: "response" },
           codex: { multiplier: "1", source: "response" },
-          
-          
         };
         for (const result of results) {
           newState[result.app] = {

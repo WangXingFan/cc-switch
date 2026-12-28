@@ -169,8 +169,6 @@ export const TOOL_OUTPUT_VERB_KEY = `${READER_VERB_I18N_PREFIX}output`;
 const RAW_NAME_VERBS: Partial<Record<ReaderStyleId, Record<string, string>>> = {
   // Claude Code CLI 把 Edit 显示为 Update
   claude: { Edit: "Update", MultiEdit: "Update" },
-  
-  
 };
 
 /** OpenCode TUI 的工具前缀符号 */

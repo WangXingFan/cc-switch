@@ -237,10 +237,4 @@ describe("AddProviderDialog", () => {
       ).not.toBeInTheDocument();
     });
   });
-
-  
-
-  
-
-  
 });

@@ -138,10 +138,6 @@ describe("buildTurns · 6 份契约 fixture", () => {
     expect(rows.every((row) => row.turn !== 0)).toBe(true);
   });
 
-  
-
-  
-
   it("generic：无配对的结果成通用「工具输出」步骤；纯对话轮没有过程", () => {
     const [t1, t2, t3] = turnsOf("generic");
     expect(t1.steps.map((step) => step.kind)).toEqual(["note", "tool", "tool"]);

@@ -6,12 +6,8 @@ import type { DeleteSessionOptions } from "@/lib/api/sessions";
 import type { ProviderEditorSave, SwitchResult } from "@/lib/api/providers";
 import { parseLiveEditConflict } from "@/lib/errors/liveEditConflict";
 import type { Provider, SessionMeta, Settings } from "@/types";
-import {
-  extractErrorMessage,
-  
-} from "@/utils/errorUtils";
+import { extractErrorMessage } from "@/utils/errorUtils";
 import { generateUUID } from "@/utils/uuid";
-
 
 import { proxyKeys } from "@/lib/query/proxy";
 import { usageKeys } from "@/lib/query/usage";
@@ -32,15 +28,15 @@ export const useAddProviderMutation = (appId: AppId) => {
         editorSave?: ProviderEditorSave;
       },
     ) => {
-      
-
-      
-
-      
-
       let id: string;
 
-if(appId==="dsh"||appId==="workbuddy"){ if(!providerInput.providerKey) throw new Error("Provider key is required"); id=providerInput.providerKey; } else {id=generateUUID();}
+      if (appId === "dsh" || appId === "workbuddy") {
+        if (!providerInput.providerKey)
+          throw new Error("Provider key is required");
+        id = providerInput.providerKey;
+      } else {
+        id = generateUUID();
+      }
 
       const newProvider: Provider = {
         ...rest,
@@ -60,11 +56,6 @@ if(appId==="dsh"||appId==="workbuddy"){ if(!providerInput.providerKey) throw new
         });
       }
 
-      
-
-      
-
-      
       try {
         await providersApi.updateTrayMenu();
       } catch (trayError) {
@@ -86,10 +77,7 @@ if(appId==="dsh"||appId==="workbuddy"){ if(!providerInput.providerKey) throw new
     onError: (error: Error) => {
       if (parseLiveEditConflict(error)) return;
       const rawDetail = extractErrorMessage(error);
-      const detail =
-        ("") ||
-        rawDetail ||
-        t("common.unknown");
+      const detail = "" || rawDetail || t("common.unknown");
       toast.error(
         t("notifications.addFailed", {
           defaultValue: "添加供应商失败: {{error}}",
@@ -97,9 +85,7 @@ if(appId==="dsh"||appId==="workbuddy"){ if(!providerInput.providerKey) throw new
         }),
       );
     },
-    onSettled: async () => {
-      
-    },
+    onSettled: async () => {},
   });
 };
 
@@ -135,8 +121,7 @@ export const useUpdateProviderMutation = (appId: AppId) => {
           queryKey: usageKeys.script(variables.originalId, appId),
         });
       }
-      
-      
+
       toast.success(
         t("notifications.updateSuccess", {
           defaultValue: "供应商更新成功",
@@ -149,10 +134,7 @@ export const useUpdateProviderMutation = (appId: AppId) => {
     onError: (error: Error) => {
       if (parseLiveEditConflict(error)) return;
       const rawDetail = extractErrorMessage(error);
-      const detail =
-        ("") ||
-        rawDetail ||
-        t("common.unknown");
+      const detail = "" || rawDetail || t("common.unknown");
       toast.error(
         t("notifications.updateFailed", {
           defaultValue: "更新供应商失败: {{error}}",
@@ -160,9 +142,7 @@ export const useUpdateProviderMutation = (appId: AppId) => {
         }),
       );
     },
-    onSettled: async () => {
-      
-    },
+    onSettled: async () => {},
   });
 };
 
@@ -182,11 +162,6 @@ export const useDeleteProviderMutation = (appId: AppId) => {
         });
       }
 
-      
-
-      
-
-      
       try {
         await providersApi.updateTrayMenu();
       } catch (trayError) {
@@ -207,10 +182,7 @@ export const useDeleteProviderMutation = (appId: AppId) => {
     },
     onError: (error: Error) => {
       const rawDetail = extractErrorMessage(error);
-      const detail =
-        ("") ||
-        rawDetail ||
-        t("common.unknown");
+      const detail = "" || rawDetail || t("common.unknown");
       toast.error(
         t("notifications.deleteFailed", {
           defaultValue: "删除供应商失败: {{error}}",
@@ -218,9 +190,7 @@ export const useDeleteProviderMutation = (appId: AppId) => {
         }),
       );
     },
-    onSettled: async () => {
-      
-    },
+    onSettled: async () => {},
   });
 };
 
@@ -239,12 +209,9 @@ export const useSwitchProviderMutation = (appId: AppId) => {
           queryKey: ["nativeAppLiveIds", appId],
         });
       }
-      
 
       // OpenCode/OpenClaw: also invalidate live provider IDs cache to update button state
-      
-      
-      
+
       try {
         await providersApi.updateTrayMenu();
       } catch (trayError) {
@@ -274,9 +241,7 @@ export const useSwitchProviderMutation = (appId: AppId) => {
         },
       );
     },
-    onSettled: async () => {
-      
-    },
+    onSettled: async () => {},
   });
 };
 

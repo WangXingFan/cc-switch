@@ -18,7 +18,12 @@ const APP_CONFIG: Array<{
   id: AppId;
   icon: string;
   nameKey: string;
-}> = [{ id: "claude", icon: "claude", nameKey: "apps.claudeCode" }, { id: "codex", icon: "openai", nameKey: "apps.codex" }, { id: "dsh", icon: "deepseek", nameKey: "apps.dsh" }, { id: "workbuddy", icon: "workbuddy", nameKey: "apps.workbuddy" }];
+}> = [
+  { id: "claude", icon: "claude", nameKey: "apps.claudeCode" },
+  { id: "codex", icon: "openai", nameKey: "apps.codex" },
+  { id: "dsh", icon: "deepseek", nameKey: "apps.dsh" },
+  { id: "workbuddy", icon: "workbuddy", nameKey: "apps.workbuddy" },
+];
 
 export function AppVisibilitySettings({
   settings,

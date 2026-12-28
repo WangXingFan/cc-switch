@@ -52,10 +52,4 @@ const locales = [
   ["zh-TW", zhTW],
 ] as const;
 
-describe("locale coverage", () => {
-  
-
-  
-
-  
-});
+describe("locale coverage", () => {});

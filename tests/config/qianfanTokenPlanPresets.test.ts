@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { providerPresets } from "@/config/claudeProviderPresets";
 
-
-
-
-
 // 千帆 Token Plan 个人版（2026-07-13 起替代 Coding Plan 发售；存量 Coding
 // Plan 可用至到期，旧预设保留并存）。Codex 侧口径由 codexChatProviderPresets
 // 与 codexReasoningLevelPresets 两个测试锁定，此处覆盖其余五应用。
@@ -39,14 +35,4 @@ describe("Baidu Qianfan Token Plan presets", () => {
       expect(env[key], key).toBe("deepseek-v4-pro");
     }
   });
-
-  
-
-  
-
-  
-
-  
-
-  
 });

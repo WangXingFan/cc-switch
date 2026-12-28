@@ -39,12 +39,6 @@ import type {
 import type { ProviderPreset } from "@/config/claudeProviderPresets";
 import type { CodexProviderPreset } from "@/config/codexProviderPresets";
 
-
-
-
-
-
-
 import type { UniversalProviderPreset } from "@/config/universalProviderPresets";
 import {
   applyTemplateValues,
@@ -70,13 +64,10 @@ import { ProviderPresetSelector } from "./ProviderPresetSelector";
 import { BasicFormFields } from "./BasicFormFields";
 import { ClaudeFormFields } from "./ClaudeFormFields";
 
-
 import { CodexAdvancedModels } from "./CodexAdvancedModels";
 import { CodexFormFields } from "./CodexFormFields";
 
 import { NativeAppProviderForm } from "./NativeAppProviderForm";
-
-
 
 import {
   ProviderAdvancedConfig,
@@ -94,13 +85,6 @@ import {
   useCodexCommonConfig,
   useSpeedTestEndpoints,
   useCodexTomlValidation,
-  
-  
-  
-  
-  
-  
-  
   useCopilotAuth,
   useCodexOauth,
   useXaiOauth,
@@ -110,18 +94,13 @@ import type { EditorBaseChange } from "./hooks/useDraftEditorProjection";
 import { useDraftEditorProjection } from "./hooks/useDraftEditorProjection";
 import { useSettingsQuery } from "@/lib/query";
 
-
 import { resolveManagedAccountId } from "@/lib/authBinding";
-
 
 import { resolveCodexOfficialIdentity } from "@/utils/providerCapabilities";
 
 type PresetEntry = {
   id: string;
-  preset:
-    | ProviderPreset
-    | CodexProviderPreset
-;
+  preset: ProviderPreset | CodexProviderPreset;
 };
 
 function getPresetProviderType(
@@ -262,9 +241,6 @@ export interface ProviderFormProps {
 export function ProviderForm(props: ProviderFormProps) {
   if (props.appId === "dsh" || props.appId === "workbuddy")
     return <NativeAppProviderForm {...props} />;
-  
-  
-  
 
   return <ProviderFormFull {...props} />;
 }
@@ -285,8 +261,6 @@ function ProviderFormFull({
   isProxyTakeover = false,
   inactiveFields = [],
 }: ProviderFormProps) {
-  
-
   const { t } = useTranslation();
   const isEditMode = Boolean(initialData);
   const initialCodexOfficialIdentity =
@@ -829,8 +803,6 @@ function ProviderFormFull({
     selectedPresetId: selectedPresetId ?? undefined,
   });
 
-  
-
   const { projectDraft } = useDraftEditorProjection(appId, onEditorBaseChange);
 
   const applyProjectedEditorSettings = useCallback(
@@ -855,7 +827,8 @@ function ProviderFormFull({
             catalog?.autoReviewModel ?? "",
           );
         }
-      } else {}
+      } else {
+      }
     },
     [appId, form, resetCodexConfig],
   );
@@ -883,17 +856,6 @@ function ProviderFormFull({
     projectDraft,
     selectedPresetId,
   ]);
-
-  
-
-  
-
-  
-
-  
-
-  
-
 
   const [isCommonConfigModalOpen, setIsCommonConfigModalOpen] = useState(false);
 
@@ -926,8 +888,7 @@ function ProviderFormFull({
       form.setError("name", { type: "required", message });
       fail('input[name="name"]', message);
     }
-    const rows =
-      [];
+    const rows = [];
     const ids = new Set<string>();
     rows.forEach((row, index) => {
       const id = row.id.trim();
@@ -938,7 +899,7 @@ function ProviderFormFull({
         );
       ids.add(id);
     });
-    
+
     if (appId === "codex" && !validateToml(codexConfig ?? "")) {
       fail(".cm-content", t("providerForm.invalidToml"));
     }
@@ -962,7 +923,7 @@ function ProviderFormFull({
       !wasCodexOfficialManagedOauthBound
     )
       validateObject(codexAuth, "auth.json");
-    
+
     if (overridesResult.error)
       fail(
         ".cm-content",
@@ -1013,11 +974,7 @@ function ProviderFormFull({
       }
     }
 
-    
-    if (
-      (false) ||
-      (false)
-    ) {
+    if (false || false) {
       issues.push(
         t("providerForm.endpointRequired", {
           defaultValue: "非官方供应商请填写 API 端点",
@@ -1151,7 +1108,6 @@ function ProviderFormFull({
     }
 
     // OMO Other Fields JSON：B 类（格式错了保存下去数据就坏了）
-    
 
     // 非官方供应商端点 / API Key 空：A 类
     // cloud_provider（如 Bedrock）通过模板变量处理认证，跳过通用校验
@@ -1197,7 +1153,8 @@ function ProviderFormFull({
             }),
           );
         }
-      } else {}
+      } else {
+      }
     }
 
     if (issues.length > 0) {
@@ -1284,7 +1241,7 @@ function ProviderFormFull({
         setSaveErrors([String(err)]);
         return;
       }
-} else {
+    } else {
       settingsConfig = values.settingsConfig.trim();
     }
 
@@ -1299,7 +1256,6 @@ function ProviderFormFull({
       payload.presetCategory = "official";
     }
 
-
     if (activePreset) {
       payload.presetId = activePreset.id;
       if (activePreset.category) {
@@ -1310,8 +1266,7 @@ function ProviderFormFull({
       }
       // OpenClaw: align preset model refs with the actual submitted provider key.
       if (activePreset.suggestedDefaults) {
-        payload.suggestedDefaults =
-          activePreset.suggestedDefaults;
+        payload.suggestedDefaults = activePreset.suggestedDefaults;
       }
     }
 
@@ -1568,7 +1523,6 @@ function ProviderFormFull({
     formWebsiteUrl: form.watch("websiteUrl") || "",
   });
 
-
   // 使用端点测速候选 hook
   const speedTestEndpoints = useSpeedTestEndpoints({
     appId,
@@ -1595,11 +1549,9 @@ function ProviderFormFull({
             "openai_responses",
         );
       }
-      
-      
+
       // OpenClaw 自定义模式：重置为空配置
-      
-      
+
       return;
     }
 
@@ -1639,15 +1591,9 @@ function ProviderFormFull({
       return;
     }
 
-    
-
-    
-
     // OpenClaw preset handling
-    
 
     // Hermes preset handling
-    
 
     const preset = entry.preset as ProviderPreset;
     const config = applyTemplateValues(
@@ -1717,10 +1663,7 @@ function ProviderFormFull({
             />
           )}
 
-          <BasicFormFields
-            form={form}
-            beforeNameSlot={undefined}
-          />
+          <BasicFormFields form={form} beforeNameSlot={undefined} />
 
           {appId === "claude" && (
             <ClaudeFormFields
@@ -1905,18 +1848,6 @@ function ProviderFormFull({
             />
           )}
 
-          
-
-          
-
-          
-
-          
-          
-
-          
-          
-
           {/* 配置编辑器：Codex、Claude 分别使用不同的编辑器 */}
           {appId === "codex" ? (
             <>
@@ -1964,12 +1895,12 @@ function ProviderFormFull({
             </>
           )}
 
-          {(
-              <ProviderAdvancedConfig
-                pricingConfig={pricingConfig}
-                onPricingConfigChange={setPricingConfig}
-              />
-            )}
+          {
+            <ProviderAdvancedConfig
+              pricingConfig={pricingConfig}
+              onPricingConfigChange={setPricingConfig}
+            />
+          }
 
           {showButtons && (
             <div className="flex justify-end gap-2">

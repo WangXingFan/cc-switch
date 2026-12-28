@@ -27,14 +27,9 @@ const PromptFormPanel: React.FC<PromptFormPanelProps> = ({
   const appName = t(`apps.${appId}`);
   const filenameMap: Record<AppId, string> = {
     claude: "CLAUDE.md",
-    
+
     codex: "AGENTS.md",
-    
-    
-    
-    
-    
-    
+
     dsh: "AGENTS.md",
     workbuddy: "MEMORY.md",
   };

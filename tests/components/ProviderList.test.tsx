@@ -358,16 +358,4 @@ describe("ProviderList Component", () => {
       screen.getByText("No providers match your search."),
     ).toBeInTheDocument();
   });
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
 });

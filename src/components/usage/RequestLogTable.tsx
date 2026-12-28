@@ -115,14 +115,9 @@ export function appDisplayName(appType: string): string {
  */
 const APP_SHORT_NAME: Record<AppId, string> = {
   claude: "Claude",
-  
+
   codex: "Codex",
-  
-  
-  
-  
-  
-  
+
   dsh: "DeepSeek Harness",
   workbuddy: "WorkBuddy",
 };

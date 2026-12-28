@@ -21,8 +21,6 @@ export interface PromptPanelHandle {
   openAdd: () => void;
 }
 
-
-
 const StandardPromptPanel = React.forwardRef<
   PromptPanelHandle,
   PromptPanelProps
@@ -311,8 +309,6 @@ StandardPromptPanel.displayName = "StandardPromptPanel";
 
 const PromptPanel = React.forwardRef<PromptPanelHandle, PromptPanelProps>(
   (props, ref) => {
-    
-
     return <StandardPromptPanel ref={ref} {...props} />;
   },
 );

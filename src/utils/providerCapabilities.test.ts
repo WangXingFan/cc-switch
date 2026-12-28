@@ -256,8 +256,6 @@ describe("providerNeedsRouting", () => {
         ),
       ).toBe(true);
     });
-
-    
   });
 
   describe("Claude 非 OAuth 按格式判定", () => {
@@ -358,6 +356,4 @@ describe("providerNeedsRouting", () => {
       ).toBe(false);
     });
   });
-
-  
 });

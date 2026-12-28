@@ -4,11 +4,7 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { providersApi, settingsApi } from "@/lib/api";
 import { syncCurrentProvidersLiveSafe } from "@/utils/postChangeSync";
-import {
-  
-  useSettingsQuery,
-  useSaveSettingsMutation,
-} from "@/lib/query";
+import { useSettingsQuery, useSaveSettingsMutation } from "@/lib/query";
 import type { Settings } from "@/types";
 import {
   normalizeSettings,
@@ -159,12 +155,6 @@ export function useSettings(options?: UseSettingsOptions): UseSettingsResult {
     resetAllDirectories({
       claude: sanitizeDir(data?.claudeConfigDir),
       codex: sanitizeDir(data?.codexConfigDir),
-      
-      
-      
-      
-      
-      
     });
     setRequiresRestart(false);
   }, [
@@ -252,8 +242,7 @@ export function useSettings(options?: UseSettingsOptions): UseSettingsResult {
             mergedSettings.geminiConfigDir,
           );
           const sanitizedGrokDir = sanitizeDir(mergedSettings.grokConfigDir);
-          
-          
+
           const sanitizedPiDir = sanitizeDir(mergedSettings.piConfigDir);
           const {
             webdavSync: _ignoredWebdavSync,
@@ -394,16 +383,14 @@ export function useSettings(options?: UseSettingsOptions): UseSettingsResult {
         const sanitizedCodexDir = sanitizeDir(mergedSettings.codexConfigDir);
         const sanitizedGeminiDir = sanitizeDir(mergedSettings.geminiConfigDir);
         const sanitizedGrokDir = sanitizeDir(mergedSettings.grokConfigDir);
-        
-        
+
         const sanitizedPiDir = sanitizeDir(mergedSettings.piConfigDir);
         const previousAppDir = initialAppConfigDir;
         const previousClaudeDir = sanitizeDir(data?.claudeConfigDir);
         const previousCodexDir = sanitizeDir(data?.codexConfigDir);
         const previousGeminiDir = sanitizeDir(data?.geminiConfigDir);
         const previousGrokDir = sanitizeDir(data?.grokConfigDir);
-        
-        
+
         const previousPiDir = sanitizeDir(data?.piConfigDir);
         const {
           webdavSync: _ignoredWebdavSync,
@@ -505,9 +492,7 @@ export function useSettings(options?: UseSettingsOptions): UseSettingsResult {
         const codexDirChanged = sanitizedCodexDir !== previousCodexDir;
         const geminiDirChanged = sanitizedGeminiDir !== previousGeminiDir;
         const grokDirChanged = sanitizedGrokDir !== previousGrokDir;
-        
-        
-        
+
         if (
           !pluginSynced &&
           (claudeDirChanged ||

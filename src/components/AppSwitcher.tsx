@@ -16,7 +16,6 @@ const APP_BADGE_ICON: Partial<
   Record<AppId, { icon: typeof Terminal; offsetY?: number }>
 > = {
   claude: { icon: Terminal },
-  
 };
 
 interface AppSwitcherProps {
@@ -29,28 +28,18 @@ const STORAGE_KEY = "cc-switch-last-app";
 
 const APP_ICON_NAME: Record<AppId, string> = {
   claude: "claude",
-  
+
   codex: "openai",
-  
-  
-  
-  
-  
-  
+
   dsh: "deepseek",
   workbuddy: "workbuddy",
 };
 
 const APP_DISPLAY_NAME: Record<AppId, string> = {
   claude: "Claude Code",
-  
+
   codex: "Codex",
-  
-  
-  
-  
-  
-  
+
   dsh: "DeepSeek Harness",
   workbuddy: "WorkBuddy",
 };

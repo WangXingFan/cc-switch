@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { providerPresets } from "@/config/claudeProviderPresets";
 import { codexProviderPresets } from "@/config/codexProviderPresets";
 
-
 describe("TheRouter provider presets", () => {
   it("uses the Anthropic-compatible root endpoint for Claude", () => {
     const preset = providerPresets.find((item) => item.name === "TheRouter");

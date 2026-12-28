@@ -17,8 +17,6 @@ base_url = "https://opencode.ai/zen/go/v1"
 wire_api = "responses"
 requires_openai_auth = true`;
 
-
-
 describe("detectCodingPlanProvider (MiniMax)", () => {
   it.each([
     "https://api.minimax.cn/v1",
@@ -59,8 +57,6 @@ describe("extractBaseUrlForUsageDetection", () => {
     ).toBe("https://opencode.ai/zen/go/v1");
   });
 
-  
-
   it("returns null for unsupported apps", () => {
     expect(
       extractBaseUrlForUsageDetection("gemini", {
@@ -85,8 +81,6 @@ describe("injectCodingPlanUsageScript", () => {
       codingPlanProvider: "opencode_go",
     });
   };
-
-  
 
   it("keeps the existing claude behavior for other coding plans", () => {
     const injected = inject("claude", {

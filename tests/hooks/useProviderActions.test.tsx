@@ -384,8 +384,6 @@ describe("useProviderActions", () => {
     expect(switchProviderMutateAsync).toHaveBeenCalledWith(provider.id);
   });
 
-  
-
   it("allows the native Codex official provider during takeover", async () => {
     switchProviderMutateAsync.mockResolvedValueOnce(undefined);
     const { wrapper } = createWrapper();
@@ -655,8 +653,6 @@ describe("useProviderActions", () => {
     expect(toastErrorMock.mock.calls[0]?.[0]).toBe("Save failed");
   });
 
-  
-
   it("should use default error message when saveUsageScript fails without error message", async () => {
     providersApiUpdateMock.mockRejectedValueOnce(new Error(""));
     const { wrapper } = createWrapper();
@@ -737,10 +733,6 @@ describe("useProviderActions", () => {
 
     expect(result.current.isLoading).toBe(true);
   });
-
-  
-
-  
 });
 it("clears loading flag when all mutations idle", () => {
   addProviderMutation.isPending = false;

@@ -32,8 +32,4 @@ describe("ProviderCard layout", () => {
       "inline-flex max-w-full items-center overflow-hidden text-left text-sm",
     );
   });
-
-  
-
-  
 });

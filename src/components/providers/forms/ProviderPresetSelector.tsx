@@ -16,10 +16,6 @@ import {
 import type { ProviderPreset } from "@/config/claudeProviderPresets";
 import type { CodexProviderPreset } from "@/config/codexProviderPresets";
 
-
-
-
-
 import type { PiProviderPreset } from "@/config/piProviderPresets";
 import type { ProviderCategory } from "@/types";
 import {
@@ -243,7 +239,7 @@ export function ProviderPresetSelector({
         return t("providerForm.customApiKeyHint", {
           defaultValue: "💡 自定义配置需手动填写所有必要字段",
         });
-      
+
       default:
         return t("providerPreset.hint", {
           defaultValue: "选择预设后可继续调整下方字段。",
@@ -279,7 +275,7 @@ export function ProviderPresetSelector({
           return <ClaudeIcon size={14} />;
         case "codex":
           return <CodexIcon size={14} />;
-        
+
         case "generic":
           return <Zap size={14} />;
       }

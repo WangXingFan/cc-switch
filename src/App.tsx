@@ -33,7 +33,6 @@ import type { Provider, VisibleApps } from "@/types";
 import type { EnvConflict } from "@/types/env";
 import { proxyKeys, useProvidersQuery, useSettingsQuery } from "@/lib/query";
 import {
-  
   providersApi,
   settingsApi,
   type AppId,
@@ -47,17 +46,12 @@ import {
 import { useProviderActions } from "@/hooks/useProviderActions";
 import type { ProviderEditorSave } from "@/lib/api/providers";
 
-
-
 import { useProxyStatus } from "@/hooks/useProxyStatus";
 import { useUsageCacheBridge } from "@/hooks/useUsageCacheBridge";
 import { useTauriEvent } from "@/hooks/useTauriEvent";
 import { useLastValidValue } from "@/hooks/useLastValidValue";
 import { useScanUnmanagedSkills } from "@/hooks/useSkills";
-import {
-  extractErrorMessage,
-  
-} from "@/utils/errorUtils";
+import { extractErrorMessage } from "@/utils/errorUtils";
 import { isTextEditableTarget } from "@/utils/domUtils";
 import { deepClone } from "@/utils/deepClone";
 import { cn } from "@/lib/utils";
@@ -102,13 +96,6 @@ import { McpIcon } from "@/components/BrandIcons";
 import { Button } from "@/components/ui/button";
 import { SessionManagerPage } from "@/components/sessions/SessionManagerPage";
 
-
-
-
-
-
-
-
 import {
   APP_IDS,
   DEFAULT_VISIBLE_APPS,
@@ -129,8 +116,7 @@ type View =
   | "agents"
   | "universal"
   | "plugins"
-  | "sessions"
-;
+  | "sessions";
 
 interface SyncStatusUpdatedPayload {
   source?: string;
@@ -177,7 +163,7 @@ function App() {
   const queryClient = useQueryClient();
 
   const [activeApp, setActiveApp] = useState<AppId>(getInitialApp);
-const sharedFeatureApp = activeApp;
+  const sharedFeatureApp = activeApp;
   const [currentView, setCurrentView] = useState<View>(getInitialView);
   const [skillsDiscoverySource, setSkillsDiscoverySource] =
     useState<SkillsPageSource>("repos");
@@ -222,7 +208,6 @@ const sharedFeatureApp = activeApp;
     }
   }, [visibleApps, activeApp]);
 
-
   const [editingProvider, setEditingProvider] = useState<Provider | null>(null);
   const [usageProvider, setUsageProvider] = useState<Provider | null>(null);
   const [confirmAction, setConfirmAction] = useState<{
@@ -256,8 +241,7 @@ const sharedFeatureApp = activeApp;
     status: proxyStatus,
   } = useProxyStatus();
   const proxyAppId = isProxyAppId(activeApp) ? activeApp : null;
-  const currentAppUsesProxy =
-    proxyAppId !== null;
+  const currentAppUsesProxy = proxyAppId !== null;
   const isCurrentAppTakeoverActive = proxyAppId
     ? takeoverStatus?.[proxyAppId]
     : false;
@@ -274,7 +258,9 @@ const sharedFeatureApp = activeApp;
   });
   const providers = useMemo(() => data?.providers ?? {}, [data]);
   const currentProviderId = data?.currentProviderId ?? "";
-const hasSkillsSupport=true, hasSessionSupport=true, hasMcpSupport=true;
+  const hasSkillsSupport = true,
+    hasSessionSupport = true,
+    hasMcpSupport = true;
 
   const {
     addProvider,
@@ -300,7 +286,6 @@ const hasSkillsSupport=true, hasSessionSupport=true, hasMcpSupport=true;
             if (event.appType === activeApp) {
               await refetch();
             }
-            
           },
         );
         if (!active) {
@@ -579,7 +564,6 @@ const hasSkillsSupport=true, hasSessionSupport=true, hasMcpSupport=true;
     };
   }, []);
 
-
   const handleOpenWebsite = async (url: string) => {
     try {
       await settingsApi.openExternal(url);
@@ -617,9 +601,8 @@ const hasSkillsSupport=true, hasSessionSupport=true, hasMcpSupport=true;
         await providersApi.removeFromLiveConfig(provider.id, activeApp);
       } catch (error) {
         const detail = extractErrorMessage(error);
-        const description =
-          detail;
-        
+        const description = detail;
+
         toast.error(t("notifications.removeFromConfigFailed"), {
           description: description || t("common.unknown"),
           closeButton: true,
@@ -633,8 +616,8 @@ const hasSkillsSupport=true, hasSessionSupport=true, hasMcpSupport=true;
       }
       toast.success(
         t("notifications.removeFromConfigSuccess", {
-              defaultValue: "已从配置移除",
-            }),
+          defaultValue: "已从配置移除",
+        }),
         { closeButton: true },
       );
     } else {
@@ -678,10 +661,10 @@ const hasSkillsSupport=true, hasSessionSupport=true, hasMcpSupport=true;
       iconColor: provider.iconColor,
     };
 
-if (activeApp === "dsh" || activeApp === "workbuddy") {
+    if (activeApp === "dsh" || activeApp === "workbuddy") {
       let liveProviderIds: string[] = [];
       try {
-liveProviderIds=await providersApi.getNativeAppLiveIds(activeApp);
+        liveProviderIds = await providersApi.getNativeAppLiveIds(activeApp);
       } catch (error) {
         console.error(
           "[App] Failed to load live provider IDs for duplication",
@@ -747,7 +730,8 @@ liveProviderIds=await providersApi.getNativeAppLiveIds(activeApp);
         : t("confirm.deleteProviderMessage", {
             name: confirmAction.provider.name,
           });
-return message; },[confirmAction,t]);
+    return message;
+  }, [confirmAction, t]);
 
   const handleOpenTerminal = async (provider: Provider) => {
     try {
@@ -873,18 +857,14 @@ return message; },[confirmAction,t]);
               onInteractionBlockedChange={setSkillsManagementBusy}
               onNavigationBlockedChange={setSkillsNavigationBusy}
               onCheckUpdatesStateChange={setSkillsCheckUpdatesState}
-              currentApp={
-                sharedFeatureApp
-              }
+              currentApp={sharedFeatureApp}
             />
           );
         case "skillsDiscovery":
           return (
             <SkillsPage
               ref={skillsPageRef}
-              initialApp={
-                sharedFeatureApp
-              }
+              initialApp={sharedFeatureApp}
               onSourceChange={setSkillsDiscoverySource}
             />
           );
@@ -937,7 +917,7 @@ return message; },[confirmAction,t]);
                         isProxyRunning && isCurrentAppTakeoverActive
                       }
                       activeProviderId={activeProviderId}
-onSwitch={switchProvider}
+                      onSwitch={switchProvider}
                       onEdit={(provider) => {
                         setEditingProvider(provider);
                       }}
@@ -945,7 +925,7 @@ onSwitch={switchProvider}
                         setConfirmAction({ provider, action: "delete" })
                       }
                       onRemoveFromConfig={
-activeApp === "dsh" || activeApp === "workbuddy"
+                        activeApp === "dsh" || activeApp === "workbuddy"
                           ? (provider) =>
                               setConfirmAction({ provider, action: "remove" })
                           : undefined
@@ -1169,25 +1149,24 @@ activeApp === "dsh" || activeApp === "workbuddy"
           </div>
 
           <div className="flex flex-1 min-w-0 items-center justify-end gap-1.5">
-            {currentView === "providers" &&
-              (proxyAppId) && (
-                <div
-                  className="flex shrink-0 items-center gap-1.5"
-                  style={{ WebkitAppRegion: "no-drag" } as any}
-                >
-                  {proxyAppId ? (
-                    <>
-                      {settingsData?.enableLocalProxy && (
-                        <ProxyToggle activeApp={proxyAppId} />
+            {currentView === "providers" && proxyAppId && (
+              <div
+                className="flex shrink-0 items-center gap-1.5"
+                style={{ WebkitAppRegion: "no-drag" } as any}
+              >
+                {proxyAppId ? (
+                  <>
+                    {settingsData?.enableLocalProxy && (
+                      <ProxyToggle activeApp={proxyAppId} />
+                    )}
+                    {settingsData?.enableFailoverToggle &&
+                      supportsFailover(proxyAppId) && (
+                        <FailoverToggle activeApp={proxyAppId} />
                       )}
-                      {settingsData?.enableFailoverToggle &&
-                        supportsFailover(proxyAppId) && (
-                          <FailoverToggle activeApp={proxyAppId} />
-                        )}
-                    </>
-                  ) : null}
-                </div>
-              )}
+                  </>
+                ) : null}
+              </div>
+            )}
             {currentView === "providers" &&
               (settingsData?.showProfileSwitcher ?? true) && (
                 <div
@@ -1365,16 +1344,14 @@ activeApp === "dsh" || activeApp === "workbuddy"
                     <div className="flex items-center gap-1 p-1 bg-muted rounded-xl">
                       <AnimatePresence mode="wait">
                         <motion.div
-                          key={
-                            "default"
-                          }
+                          key={"default"}
                           className="flex items-center gap-1"
                           initial={{ opacity: 0 }}
                           animate={{ opacity: 1 }}
                           exit={{ opacity: 0 }}
                           transition={{ duration: 0.15 }}
                         >
-                          {(
+                          {
                             <>
                               <Button
                                 variant="ghost"
@@ -1440,7 +1417,7 @@ activeApp === "dsh" || activeApp === "workbuddy"
                                 </Button>
                               )}
                             </>
-                          )}
+                          }
                         </motion.div>
                       </AnimatePresence>
                     </div>
@@ -1512,7 +1489,6 @@ activeApp === "dsh" || activeApp === "workbuddy"
         onConfirm={() => void handleConfirmAction()}
         onCancel={() => setConfirmAction(null)}
       />
-
 
       <DeepLinkImportDialog />
       <FirstRunNoticeDialog />

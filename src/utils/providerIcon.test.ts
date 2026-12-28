@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import { resolveProviderIcon } from "./providerIcon";
 
 describe("resolveProviderIcon", () => {
-  
-
   it("preserves a Grok icon explicitly selected by the user", () => {
     expect(resolveProviderIcon("grokbuild", "grok", "currentColor")).toBe(
       "grok",

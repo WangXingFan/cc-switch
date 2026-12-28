@@ -15,18 +15,15 @@ export function ProviderEmptyState({
   onImport,
 }: ProviderEmptyStateProps) {
   const { t } = useTranslation();
-  
-  const showSnippetHint =
-    appId === "claude" || appId === "codex";
+
+  const showSnippetHint = appId === "claude" || appId === "codex";
 
   return (
     <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border p-10 text-center">
       <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
         <Users className="h-7 w-7 text-muted-foreground" />
       </div>
-      <h3 className="text-lg font-semibold">
-        {t("provider.noProviders")}
-      </h3>
+      <h3 className="text-lg font-semibold">{t("provider.noProviders")}</h3>
       <p className="mt-2 max-w-lg text-sm text-muted-foreground">
         {t("provider.noProvidersDescription")}
       </p>

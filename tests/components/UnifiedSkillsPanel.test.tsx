@@ -253,10 +253,6 @@ describe("UnifiedSkillsPanel", () => {
     });
   });
 
-  
-
-  
-
   it.each([
     ["name", "searchable name"],
     ["id", "opaque-id-token"],
@@ -762,10 +758,4 @@ describe("UnifiedSkillsPanel", () => {
     );
     consoleErrorSpy.mockRestore();
   });
-
-  
-
-  
-
-  
 });

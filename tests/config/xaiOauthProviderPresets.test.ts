@@ -34,8 +34,6 @@ describe("xAI OAuth provider presets", () => {
     );
   });
 
-  
-
   it("pins the Codex preset to native Responses via API key (no managed OAuth)", () => {
     const preset = codexProviderPresets.find(
       (entry) => entry.name === "xAI (Grok)",

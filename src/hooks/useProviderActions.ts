@@ -2,19 +2,8 @@ import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
-import {
-  
-  providersApi,
-  settingsApi,
-  
-  type AppId,
-} from "@/lib/api";
-import type {
-  Provider,
-  UsageScript,
-  
-  
-} from "@/types";
+import { providersApi, settingsApi, type AppId } from "@/lib/api";
+import type { Provider, UsageScript } from "@/types";
 
 import type { ProviderEditorSave } from "@/lib/api/providers";
 import { injectCodingPlanUsageScript } from "@/config/codingPlanProviders";
@@ -98,7 +87,6 @@ export function useProviderActions(
       await addProviderMutation.mutateAsync(enhanced);
 
       // OpenClaw: register models to allowlist after adding provider
-      
     },
     [addProviderMutation, activeApp, queryClient, t],
   );
@@ -136,7 +124,7 @@ export function useProviderActions(
         activeApp === "claude" &&
         provider.meta?.providerType === "github_copilot";
       const isCodexChatFormat =
-        (activeApp === "codex") &&
+        activeApp === "codex" &&
         (provider.meta?.apiFormat === "openai_chat" ||
           (typeof (provider.settingsConfig as Record<string, any>)?.config ===
             "string" &&
@@ -146,7 +134,7 @@ export function useProviderActions(
               ),
             )));
       const isCodexAnthropicFormat =
-        (activeApp === "codex") &&
+        activeApp === "codex" &&
         (provider.meta?.apiFormat === "anthropic" ||
           (typeof (provider.settingsConfig as Record<string, any>)?.config ===
             "string" &&
@@ -159,8 +147,7 @@ export function useProviderActions(
       // Claude Desktop 的路由开关就是代理进程本身；其余应用还必须开启当前
       // 应用的 takeover。不能只看全局进程，否则其它应用已接管时会漏判；也
       // 不能只看 takeover，否则 Desktop 在路由已运行时会持续误报。
-      const routingReady =
-        isProxyTakeover === true;
+      const routingReady = isProxyTakeover === true;
 
       // Determine why this provider requires the proxy.
       let proxyRequiredReason: string | null = null;
@@ -204,8 +191,7 @@ export function useProviderActions(
           );
         } else if (
           provider.meta?.isFullUrl &&
-          (activeApp === "claude" ||
-            activeApp === "codex")
+          (activeApp === "claude" || activeApp === "codex")
         ) {
           proxyRequiredReason = t("notifications.proxyReasonFullUrl", {
             defaultValue: "开启了完整 URL 连接模式",
@@ -289,7 +275,8 @@ export function useProviderActions(
           if (activeApp === "codex") {
             messageKey = "notifications.codexRestartRequired";
             defaultMessage = "切换成功，请重启客户端以生效";
-          } else {}
+          } else {
+          }
           toast.success(t(messageKey, { defaultValue: defaultMessage }), {
             closeButton: true,
           });

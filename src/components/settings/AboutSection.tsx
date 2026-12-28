@@ -173,12 +173,9 @@ const ONE_CLICK_INSTALL_COMMANDS = isWindows()
 const TOOL_DISPLAY_NAMES: Record<ToolName, string> = {
   claude: "Claude Code",
   codex: "Codex",
-  
+
   grok: "Grok Build",
-  
-  
-  
-  
+
   dsh: "DeepSeek Harness",
 };
 
@@ -191,12 +188,9 @@ function toolDisplayName(tool: string): string {
 const TOOL_APP_IDS: Record<ToolName, AppId> = {
   claude: "claude",
   codex: "codex",
-  
+
   grok: "grokbuild",
-  
-  
-  
-  
+
   dsh: "dsh",
 };
 

@@ -19,6 +19,4 @@ describe("error utilities", () => {
       ),
     ).toBe("pi.provider.writeConflict");
   });
-
-  
 });

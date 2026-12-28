@@ -307,10 +307,6 @@ describe("App integration with MSW", () => {
     });
   });
 
-  
-
-  
-
   it("shows toast when duplicate cannot load live provider ids", async () => {
     setProviders("openclaw", {
       deepseek: {

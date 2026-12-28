@@ -50,5 +50,3 @@ function renderPiActions({
   );
   return { onSwitch, onEdit, onRemoveFromConfig, onDelete, onSetAsDefault };
 }
-
-

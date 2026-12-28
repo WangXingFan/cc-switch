@@ -35,10 +35,6 @@ export function McpDiscoveryImportDialog({
       ({
         claude: "Claude Code",
         codex: "Codex",
-        
-        
-        
-        
       }) as Record<string, string>
     )[app] ?? app;
   const normalized = query.trim().toLowerCase();

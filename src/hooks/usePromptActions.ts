@@ -99,8 +99,7 @@ export function usePromptActions(appId: AppId) {
           currentAppIdRef.current === appId ? await reload() : false;
         toast.success(t("prompts.saveSuccess"), {
           closeButton: true,
-          description:
-            undefined,
+          description: undefined,
         });
         return refreshed;
       } catch (error) {
@@ -158,8 +157,6 @@ export function usePromptActions(appId: AppId) {
 
   const toggleEnabled = useCallback(
     async (id: string, enabled: boolean) => {
-      
-
       const previousPrompts = visiblePrompts;
       const mutationGeneration = reloadGenerationRef.current;
 
