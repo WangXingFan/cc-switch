@@ -4075,7 +4075,9 @@ base_url = "http://localhost:11434/v1"
                 Json(json!({"key": headers["authorization"].to_str().unwrap()}))
             }),
         );
-        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
         let base = format!("http://{}/custom", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, mock).await.unwrap() });
         let client = reqwest::Client::builder().no_proxy().build().unwrap();
@@ -4089,7 +4091,7 @@ base_url = "http://localhost:11434/v1"
             } else {
                 json!({
                     "url":format!("{base}/chat/completions"), "apiKey":"key-a",
-                    "models":[{"id":"sample"},{"id":"other","apiKey":"separate"}]
+                    "models":[{"id":"other","apiKey":"separate"},{"id":"sample"}]
                 })
             };
             let mut row = Provider::with_id("shared".into(), "Shared".into(), config, None);
@@ -4104,22 +4106,40 @@ base_url = "http://localhost:11434/v1"
             enter(&state, &app).await.unwrap();
             let live = native_apps::read(&app).unwrap();
             let url = if app == AppType::Dsh {
-                format!("{}/chat/completions", live["shared"]["options"]["baseURL"].as_str().unwrap())
+                format!(
+                    "{}/chat/completions",
+                    live["shared"]["options"]["baseURL"].as_str().unwrap()
+                )
             } else {
                 live["shared"]["url"].as_str().unwrap().to_string()
             };
             assert!(url.contains("/cc-switch/"));
             let saved = ProviderService::list(&state, app.clone()).unwrap();
-            assert!(!saved["shared"].settings_config.to_string().contains("PROXY_MANAGED"));
-            for (model, key) in [("sample", "key-a"), ("sample", "key-b"), ("other", "separate")] {
+            assert!(!saved["shared"]
+                .settings_config
+                .to_string()
+                .contains("PROXY_MANAGED"));
+            for (model, key) in [
+                ("sample", "key-a"),
+                ("sample", "key-b"),
+                ("other", "separate"),
+            ] {
                 if app == AppType::Dsh && model == "other" {
                     continue;
                 }
-                let response = client.post(&url)
+                let response = client
+                    .post(&url)
                     .bearer_auth(PROXY_TOKEN_PLACEHOLDER)
                     .json(&json!({"model":model,"messages":[]}))
-                    .send().await.unwrap().error_for_status().unwrap();
-                assert_eq!(response.json::<Value>().await.unwrap()["key"], format!("Bearer {key}"));
+                    .send()
+                    .await
+                    .unwrap()
+                    .error_for_status()
+                    .unwrap();
+                assert_eq!(
+                    response.json::<Value>().await.unwrap()["key"],
+                    format!("Bearer {key}")
+                );
             }
             exit(&state, &app).await.unwrap();
             let direct = native_apps::read(&app).unwrap();
@@ -4128,7 +4148,8 @@ base_url = "http://localhost:11434/v1"
                 assert_eq!(direct["shared"]["options"]["apiKey"], "key-a");
             } else {
                 assert_eq!(direct["shared"]["url"], format!("{base}/chat/completions"));
-                assert_eq!(direct["shared"]["models"][1]["apiKey"], "separate");
+                assert_eq!(direct["shared"]["apiKey"], "separate");
+                assert_eq!(direct["shared"]["models"][1]["apiKey"], "key-a");
             }
         }
         server.abort();

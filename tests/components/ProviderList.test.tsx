@@ -151,7 +151,9 @@ describe("ProviderList Component", () => {
     const b = createProvider({ id: "b", name: "Beta" });
     const onSwitch = vi.fn();
     useDragSortMock.mockReturnValue({
-      sortedProviders: [a, b], sensors: [], handleDragEnd: vi.fn(),
+      sortedProviders: [a, b],
+      sensors: [],
+      handleDragEnd: vi.fn(),
     });
     renderWithQueryClient(
       <ProviderList
@@ -165,21 +167,29 @@ describe("ProviderList Component", () => {
         onOpenWebsite={vi.fn()}
       />,
     );
-    const create = screen.getByRole("button", { name: "provider.groups.create" });
+    const create = screen.getByRole("button", {
+      name: "provider.groups.create",
+    });
     await waitFor(() => expect(create).toBeEnabled());
     fireEvent.click(create);
-    fireEvent.change(screen.getByLabelText("provider.groups.name"), { target: { value: "Work" } });
+    fireEvent.change(screen.getByLabelText("provider.groups.name"), {
+      target: { value: "Work" },
+    });
     fireEvent.click(screen.getByRole("checkbox", { name: "Alpha" }));
     fireEvent.click(screen.getByRole("button", { name: "common.save" }));
     const work = await screen.findByRole("button", { name: /Work/ });
     expect(screen.queryByTestId("provider-card-b")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /provider.groups.ungrouped/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /provider.groups.ungrouped/ }),
+    );
     expect(screen.getByTestId("provider-card-b")).toBeInTheDocument();
     expect(screen.queryByTestId("provider-card-a")).toBeNull();
     fireEvent.click(work);
     expect(screen.getByTestId("provider-card-a")).toBeInTheDocument();
     expect(screen.queryByTestId("provider-card-b")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /provider.groups.all/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /provider.groups.all/ }),
+    );
     expect(screen.getByTestId("provider-card-b")).toBeInTheDocument();
     expect(onSwitch).not.toHaveBeenCalled();
   });

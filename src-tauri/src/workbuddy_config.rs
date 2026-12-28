@@ -856,7 +856,7 @@ pub(crate) fn validate_provider(config: &Value) -> Result<(), AppError> {
 }
 
 /// 供应商配置展开成写进 models.json 的条目。
-fn expand_entries(id: &str, config: &Value) -> Vec<Value> {
+pub(crate) fn expand_entries(id: &str, config: &Value) -> Vec<Value> {
     let models = config
         .get("models")
         .and_then(Value::as_array)

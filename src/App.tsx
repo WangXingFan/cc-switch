@@ -1412,9 +1412,10 @@ function App() {
                       {settingsData?.enableLocalProxy && (
                         <ProxyToggle activeApp={proxyAppId} />
                       )}
-                      {settingsData?.enableFailoverToggle && supportsFailover(proxyAppId) && (
-                        <FailoverToggle activeApp={proxyAppId} />
-                      )}
+                      {settingsData?.enableFailoverToggle &&
+                        supportsFailover(proxyAppId) && (
+                          <FailoverToggle activeApp={proxyAppId} />
+                        )}
                     </>
                   ) : null}
                 </div>

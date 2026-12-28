@@ -842,13 +842,17 @@ pub async fn handle_native_provider(
         .map_err(|e| ProxyError::InvalidRequest(e.to_string()))?
         .to_bytes();
     let bytes = decode_codex_request_body(&mut parts.headers, bytes)?;
-    let body: Value = serde_json::from_slice(&bytes)
-        .map_err(|e| ProxyError::InvalidRequest(e.to_string()))?;
+    let body: Value =
+        serde_json::from_slice(&bytes).map_err(|e| ProxyError::InvalidRequest(e.to_string()))?;
     let model = body["model"].as_str().unwrap_or_default();
     let endpoint = super::providers::native::prepare(&app, &mut provider, model)?;
     let path = path.trim_start_matches('/');
-    if path.strip_prefix("v1/").unwrap_or(path) != endpoint.trim_start_matches('/').trim_start_matches("v1/") {
-        return Err(ProxyError::InvalidRequest("Unexpected native API endpoint".into()));
+    if path.strip_prefix("v1/").unwrap_or(path)
+        != endpoint.trim_start_matches('/').trim_start_matches("v1/")
+    {
+        return Err(ProxyError::InvalidRequest(
+            "Unexpected native API endpoint".into(),
+        ));
     }
     let parser = match endpoint {
         "/v1/messages" => &CLAUDE_PARSER_CONFIG,
@@ -856,11 +860,18 @@ pub async fn handle_native_provider(
         _ => &OPENAI_PARSER_CONFIG,
     };
     let mut ctx = RequestContext::with_provider(
-        &state, &body, &parts.headers, app.clone(), tag, name, Some(provider),
+        &state,
+        &body,
+        &parts.headers,
+        app.clone(),
+        tag,
+        name,
+        Some(provider),
     )
     .await?;
     let is_stream = body["stream"].as_bool().unwrap_or(false);
-    let result = ctx.create_forwarder(&state)
+    let result = ctx
+        .create_forwarder(&state)
         .forward_with_retry(
             &app,
             parts.method,
@@ -876,7 +887,14 @@ pub async fn handle_native_provider(
             err.error
         })?;
     ctx.outbound_model = result.outbound_model;
-    process_response(result.response, &ctx, &state, parser, result.connection_guard).await
+    process_response(
+        result.response,
+        &ctx,
+        &state,
+        parser,
+        result.connection_guard,
+    )
+    .await
 }
 
 /// 处理 /v1/chat/completions 请求（OpenAI Chat Completions API - Codex CLI）

@@ -101,7 +101,10 @@ export function ProviderList({
     providers,
     appId,
   );
-  const { visible, toolbar, menuFor } = useProviderGroups(appId, sortedProviders);
+  const { visible, toolbar, menuFor } = useProviderGroups(
+    appId,
+    sortedProviders,
+  );
 
   const { data: nativeLiveIds } = useQuery({
     queryKey: ["nativeAppLiveIds", appId],
@@ -618,9 +621,11 @@ export function ProviderList({
 
       {filteredProviders.length === 0 ? (
         <div className="px-6 py-8 text-sm text-center border border-dashed rounded-lg border-border text-muted-foreground">
-          {!visible.length ? t("provider.groups.empty") : t("provider.noSearchResults", {
-            defaultValue: "No providers match your search.",
-          })}
+          {!visible.length
+            ? t("provider.groups.empty")
+            : t("provider.noSearchResults", {
+                defaultValue: "No providers match your search.",
+              })}
         </div>
       ) : (
         renderProviderList()

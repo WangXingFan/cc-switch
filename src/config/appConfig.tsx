@@ -58,7 +58,10 @@ export const SKILLS_APP_IDS: AppId[] = [
 ];
 
 export const FAILOVER_APP_IDS = ["claude", "codex", "gemini"] as const;
-export type ProxyAppId = (typeof FAILOVER_APP_IDS)[number] | "dsh" | "workbuddy";
+export type ProxyAppId =
+  | (typeof FAILOVER_APP_IDS)[number]
+  | "dsh"
+  | "workbuddy";
 
 /** Native clients choose a provider per request and only rotate its keys. */
 export const PROXY_APP_IDS: ProxyAppId[] = [

@@ -14,6 +14,16 @@ fn is_routed(app: &AppType, config: &Value) -> bool {
     key == PROXY_TOKEN_PLACEHOLDER && url.as_str().is_some_and(|s| s.contains("/cc-switch/"))
 }
 
+// WorkBuddy flattens shared fields into each model. Reading them back takes
+// defaults from the first model, which may itself have a private key or URL.
+fn native_changed(app: &AppType, row: &Provider, config: &Value) -> bool {
+    use crate::workbuddy_config::expand_entries;
+
+    row.settings_config != *config
+        && (*app != AppType::WorkBuddy
+            || expand_entries(&row.id, &row.settings_config) != expand_entries(&row.id, config))
+}
+
 // Only the native client sees the loopback URL. The DB keeps the original endpoint,
 // model overrides and key so that listing, editing and detaching are reversible.
 fn project(app: &AppType, row: &Provider, origin: &str) -> Value {
@@ -68,16 +78,18 @@ pub(crate) fn apply_routing(
             };
             if !routed {
                 // Unmanaged DSH profiles can contain native-only credential references.
-                if *app == AppType::Dsh
-                    && row.meta.as_ref().and_then(|m| m.live_config_managed) != Some(true)
-                {
+                let managed = row.meta.as_ref().and_then(|m| m.live_config_managed) == Some(true);
+                if *app == AppType::Dsh && !managed {
                     continue;
                 }
-                if row.settings_config != *config
-                    || row.meta.as_ref().and_then(|m| m.live_config_managed) != Some(true)
-                {
-                    row.settings_config = config.clone();
-                    row.meta.get_or_insert_with(Default::default).live_config_managed = Some(true);
+                let changed = native_changed(app, &row, config);
+                if changed || !managed {
+                    if changed {
+                        row.settings_config = config.clone();
+                    }
+                    row.meta
+                        .get_or_insert_with(Default::default)
+                        .live_config_managed = Some(true);
                     state.db.save_provider(app.as_str(), &row)?;
                 }
             }
@@ -120,7 +132,11 @@ pub(super) fn list(
     match read(app) {
         Ok(native) => {
             for (id, config) in native {
-                if is_routed(app, &config) {
+                if is_routed(app, &config)
+                    || saved
+                        .get(&id)
+                        .is_some_and(|row| !native_changed(app, row, &config))
+                {
                     continue;
                 }
                 let mut provider = saved.get(&id).cloned().unwrap_or_else(|| {
@@ -263,7 +279,9 @@ pub(super) fn enable(state: &AppState, app: &AppType, id: &str) -> Result<Switch
         .get_provider_by_id(id, app.as_str())?
         .ok_or_else(|| AppError::InvalidInput("Provider not found".into()))?;
     if !read(app)?.contains_key(id) {
-        row.meta.get_or_insert_with(Default::default).live_config_managed = Some(true);
+        row.meta
+            .get_or_insert_with(Default::default)
+            .live_config_managed = Some(true);
         mutate(app, id, Some(live_config(app, &row)), true, || {
             state.db.save_provider(app.as_str(), &row)
         })?;
@@ -278,8 +296,10 @@ pub(super) fn remove(state: &AppState, app: &AppType, id: &str) -> Result<(), Ap
         .db
         .get_provider_by_id(id, app.as_str())?
         .ok_or_else(|| AppError::InvalidInput("Provider not found".into()))?;
-    if let Some(config) = native.get(id).filter(|config| !is_routed(app, config)) {
-        provider.settings_config = config.clone();
+    if let Some(config) = native.get(id) {
+        if !is_routed(app, config) && native_changed(app, &provider, config) {
+            provider.settings_config = config.clone();
+        }
     }
     provider
         .meta

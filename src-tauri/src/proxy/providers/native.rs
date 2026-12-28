@@ -29,9 +29,9 @@ pub fn prepare(
         .as_array()
         .and_then(|models| {
             models.iter().find(|entry| {
-                entry["id"].as_str().is_some_and(|id| {
-                    id.strip_prefix("custom-local:").unwrap_or(id) == model
-                })
+                entry["id"]
+                    .as_str()
+                    .is_some_and(|id| id.strip_prefix("custom-local:").unwrap_or(id) == model)
             })
         })
         .ok_or_else(|| ProxyError::InvalidRequest("Unknown WorkBuddy model".into()))?;
