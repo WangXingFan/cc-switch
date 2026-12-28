@@ -9,7 +9,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { Monitor, MoreHorizontal, Terminal } from "lucide-react";
 import { APP_IDS } from "@/config/appConfig";
 
 const APP_BADGE_ICON: Partial<
@@ -207,7 +206,7 @@ export function AppSwitcher({
                 }}
                 className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
-                <AppGlyph app={app} isActive={undefined} />
+                <AppGlyph app={app} isActive={false} />
                 <span className="truncate">{APP_DISPLAY_NAME[app]}</span>
               </button>
             ))}

@@ -7,18 +7,13 @@ import { getIcon, getIconMetadata } from "../icons/extracted";
 
 const ppioPresetCollections = [
   ["Claude Code", providerPresets],
-  ["Claude Desktop", claudeDesktopProviderPresets],
   ["Codex", codexProviderPresets],
-  ["OpenCode", opencodeProviderPresets],
-  ["OpenClaw", openclawProviderPresets],
-  ["Hermes", hermesProviderPresets],
 ] as const;
 
 const ppioModelId = "deepseek/deepseek-v4-flash-0731";
 const ppioModelName = "Deepseek V4 Flash 0731";
 const ppioAnthropicEndpoint = "https://api.ppio.com/anthropic";
 const ppioOpenAiEndpoint = "https://api.ppio.com/openai/v1";
-const ppioChatCompletionsEndpoint = `${ppioOpenAiEndpoint}/chat/completions`;
 const ppioModelsEndpoint = `${ppioOpenAiEndpoint}/models`;
 const ppioBrandFields = {
   websiteUrl: "https://ppio.com",

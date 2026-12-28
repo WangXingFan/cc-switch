@@ -42,20 +42,7 @@ describe("SubRouter provider presets", () => {
     expect(preset?.config).toContain('wire_api = "responses"');
   });
 
-  it("uses the Gemini-compatible v1beta endpoint for Gemini", () => {
-    const preset = geminiProviderPresets.find(
-      (item) => item.name === "SubRouter",
-    );
-
-    expect(preset).toBeDefined();
-    expect(preset?.baseURL).toBe("https://subrouter.ai/v1beta");
-    expect(preset?.endpointCandidates).toEqual(["https://subrouter.ai/v1beta"]);
-    expect(preset?.model).toBe("gemini-3.6-flash");
-
-    const env = (preset?.settingsConfig as { env: Record<string, string> }).env;
-    expect(env.GOOGLE_GEMINI_BASE_URL).toBe("https://subrouter.ai/v1beta");
-    expect(env.GEMINI_MODEL).toBe("gemini-3.6-flash");
-  });
+  
 
   it("registers the SubRouter provider icon", () => {
     expect(hasIcon("subrouter")).toBe(true);

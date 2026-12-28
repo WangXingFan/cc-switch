@@ -692,30 +692,6 @@ describe("PluginsPage", () => {
     expect(within(list).getByText(`market-${total - 1}`)).toBeInTheDocument();
   });
 
-  it("asks before installing for apps whose CLI needs explicit trust", async () => {
-    m.listInstalled.mockResolvedValue([]);
-    m.listCatalog.mockResolvedValue([
-      catalogItem({ id: "hello", name: "hello", marketplace: "mkt" }),
-    ]);
-    renderPage({ apps: ["grokbuild"] });
-    await userEvent.click(
-      await screen.findByRole("tab", { name: "pluginsPage.viewDiscoverCount" }),
-    );
-    await userEvent.click(
-      await screen.findByRole("button", { name: "pluginsPage.install" }),
-    );
-    // 先确认，不直接装
-    expect(m.install).not.toHaveBeenCalled();
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("hello")).toBeInTheDocument();
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "pluginsPage.install" }),
-    );
-    await waitFor(() =>
-      expect(m.install).toHaveBeenCalledWith("grokbuild", "hello"),
-    );
-  });
-
   it("keeps the in-flight spinner and disabled controls when switching apps and back", async () => {
     const updating = deferred<{ changed: boolean }>();
     m.update.mockReturnValue(updating.promise);
@@ -758,40 +734,7 @@ describe("PluginsPage", () => {
     expect(await enableSwitch()).toBeEnabled();
   });
 
-  it("switches apps from a list when many apps are visible", async () => {
-    renderPage({
-      apps: ["claude", "codex", "grokbuild", "pi", "openclaw"],
-    });
-    await screen.findByText("frontend-design");
-    await userEvent.click(
-      screen.getByRole("button", { name: "pluginsPage.appAria" }),
-    );
-    await userEvent.click(
-      await screen.findByRole("button", { name: /OpenClaw/ }),
-    );
-    await waitFor(() =>
-      expect(m.listInstalled).toHaveBeenCalledWith("openclaw"),
-    );
-    // OpenClaw 没有市场页
-    expect(
-      screen.queryByRole("tab", { name: "pluginsPage.viewMarketplaces" }),
-    ).not.toBeInTheDocument();
-  });
+  
 
-  it("returns to Installed when switching to an app without marketplaces", async () => {
-    renderPage({ apps: ["claude", "openclaw"] });
-    await screen.findByText("frontend-design");
-    await userEvent.click(
-      screen.getByRole("tab", { name: "pluginsPage.viewMarketplaces" }),
-    );
-    await screen.findByText("pluginsPage.emptyMarketsTitle");
-    await userEvent.click(screen.getByRole("button", { name: /OpenClaw/ }));
-    expect(
-      await screen.findByRole("tab", {
-        name: "pluginsPage.viewInstalledCount",
-        selected: true,
-      }),
-    ).toBeInTheDocument();
-    expect(m.listMarketplaces).not.toHaveBeenCalledWith("openclaw");
-  });
+  
 });

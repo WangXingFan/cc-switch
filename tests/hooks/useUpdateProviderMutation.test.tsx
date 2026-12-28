@@ -25,7 +25,7 @@ vi.mock("@/hooks/useHermes", () => ({
 
 vi.mock("@/hooks/useOpenClaw", () => ({
   openclawKeys: {
-    health: ["openclaw", "health"],
+    health: ["dsh", "health"],
   },
 }));
 
@@ -132,7 +132,7 @@ describe("useUpdateProviderMutation", () => {
   it("also invalidates the previous usage query when provider id changes", async () => {
     const { wrapper, invalidateSpy } = createWrapper();
     const provider = createProvider({ id: "provider-new" });
-    const { result } = renderHook(() => useUpdateProviderMutation("openclaw"), {
+    const { result } = renderHook(() => useUpdateProviderMutation("dsh"), {
       wrapper,
     });
 
@@ -145,15 +145,15 @@ describe("useUpdateProviderMutation", () => {
 
     expect(apiMocks.update).toHaveBeenCalledWith(
       provider,
-      "openclaw",
+      "dsh",
       "provider-old",
       undefined,
     );
     expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: usageKeys.script("provider-new", "openclaw"),
+      queryKey: usageKeys.script("provider-new", "dsh"),
     });
     expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: usageKeys.script("provider-old", "openclaw"),
+      queryKey: usageKeys.script("provider-old", "dsh"),
     });
     expect(invalidateSpy).not.toHaveBeenCalledWith({
       queryKey: usageKeys.all,

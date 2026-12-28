@@ -55,4 +55,3 @@ pub(crate) const OFFICIAL_SEEDS: &[OfficialProviderSeed] = &[
 pub(crate) fn is_official_seed_id(id: &str) -> bool {
     OFFICIAL_SEEDS.iter().any(|seed| seed.id == id)
 }
-

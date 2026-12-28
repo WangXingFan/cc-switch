@@ -814,8 +814,6 @@ pub fn sync_universal_provider(
 // OpenClaw 专属命令 → 已迁移至 commands/openclaw.rs
 // ============================================================================
 
-
-
 #[cfg(test)]
 mod native_query_credentials_tests {
     use super::{resolve_coding_plan_credentials, resolve_native_credentials};

@@ -24,11 +24,9 @@ use tokio::sync::OwnedMutexGuard;
 use crate::app_config::AppType;
 use crate::error::AppError;
 use crate::live::engine::DeviceStore;
-use crate::live::project::claude::{
-    direct_patch, proxy_projection, ClaudeProjection, ProxyAuth,
-};
 #[cfg(test)]
 use crate::live::project::claude::PROXY_TOKEN_PLACEHOLDER;
+use crate::live::project::claude::{direct_patch, proxy_projection, ClaudeProjection, ProxyAuth};
 use crate::provider::Provider;
 use crate::services::provider::claude_direct;
 use crate::services::provider::codex_direct::{self, Owner};

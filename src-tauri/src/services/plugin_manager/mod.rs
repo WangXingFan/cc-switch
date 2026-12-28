@@ -171,7 +171,9 @@ fn is_package_name(id: &str) -> bool {
 }
 
 /// 按应用校验交给 CLI 的插件 id（已安装条目的启停、卸载、更新）。
-fn validate_app_plugin_id(_app: PluginApp,id:&str)->Result<(),String>{validate_plugin_id(id)}
+fn validate_app_plugin_id(_app: PluginApp, id: &str) -> Result<(), String> {
+    validate_plugin_id(id)
+}
 
 /// 按应用校验安装参数。
 fn validate_install_plugin_id(app: PluginApp, id: &str) -> Result<(), String> {

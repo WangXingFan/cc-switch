@@ -6,8 +6,6 @@
 use std::sync::Arc;
 
 use serde_json::Value;
-#[cfg(test)]
-use serde_json::json;
 use toml_edit::{DocumentMut, Item, TableLike};
 
 use crate::app_config::AppType;
@@ -19,8 +17,6 @@ use crate::services::mcp::McpService;
 use crate::store::AppState;
 
 use super::normalize_claude_models_in_value;
-
-
 
 fn json_is_subset(target: &Value, source: &Value) -> bool {
     match source {

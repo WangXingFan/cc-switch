@@ -4,11 +4,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAddProviderMutation } from "@/lib/query/mutations";
 import type { ProviderEditorSave } from "@/lib/api/providers";
-import type { Provider } from "@/types";
 
 const apiMocks = vi.hoisted(() => ({
   add: vi.fn(),
-  ensureClaudeDesktopOfficialProvider: vi.fn(),
   getAll: vi.fn(),
   updateTrayMenu: vi.fn(),
 }));
@@ -26,8 +24,6 @@ const toastMocks = vi.hoisted(() => ({
 vi.mock("@/lib/api", () => ({
   providersApi: {
     add: (...args: unknown[]) => apiMocks.add(...args),
-    ensureClaudeDesktopOfficialProvider: (...args: unknown[]) =>
-      apiMocks.ensureClaudeDesktopOfficialProvider(...args),
     getAll: (...args: unknown[]) => apiMocks.getAll(...args),
     updateTrayMenu: (...args: unknown[]) => apiMocks.updateTrayMenu(...args),
   },
@@ -60,9 +56,6 @@ function createWrapper() {
 
 beforeEach(() => {
   apiMocks.add.mockReset().mockResolvedValue(true);
-  apiMocks.ensureClaudeDesktopOfficialProvider
-    .mockReset()
-    .mockResolvedValue(true);
   apiMocks.getAll.mockReset().mockResolvedValue({});
   apiMocks.updateTrayMenu.mockReset().mockResolvedValue(true);
   uuidMocks.generateUUID.mockReset().mockReturnValue("generated-uuid");
@@ -72,6 +65,14 @@ beforeEach(() => {
 });
 
 describe("useAddProviderMutation", () => {
+  it.each(["dsh","workbuddy"] as const)("keeps the native provider key for %s", async (app) => {
+    const {wrapper} = createWrapper();
+    const {result} = renderHook(() => useAddProviderMutation(app), { wrapper });
+    const saved = await act(async () => result.current.mutateAsync({name:"Relay",settingsConfig:{},providerKey:"relay",addToLive:false}));
+    expect(saved.id).toBe("relay");
+    expect(saved).not.toHaveProperty("providerKey");
+    expect(apiMocks.add).toHaveBeenCalledWith(saved,app,false,undefined);
+  });
   it("passes the editor base and conflict policy separately from the new provider", async () => {
     const { wrapper } = createWrapper();
     const { result } = renderHook(() => useAddProviderMutation("codex"), {

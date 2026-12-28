@@ -14,7 +14,6 @@ export function usePromptActions(appId: AppId) {
     null,
   );
   const [currentFileAppId, setCurrentFileAppId] = useState<AppId | null>(null);
-  const [togglingId, setTogglingId] = useState<string | null>(null);
   const reloadGenerationRef = useRef(0);
   const currentAppIdRef = useRef(appId);
   const promptsAppIdRef = useRef<AppId | null>(null);
@@ -228,7 +227,6 @@ export function usePromptActions(appId: AppId) {
     prompts: visiblePrompts,
     loading,
     currentFileContent: visibleCurrentFileContent,
-    togglingId,
     reload,
     savePrompt,
     deletePrompt,

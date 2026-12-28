@@ -355,10 +355,6 @@ fn pretty_json(value: &Value) -> Result<String, String> {
     serde_json::to_string_pretty(value).map_err(|_| NOT_TEXT.to_string())
 }
 
-
-
-
-
 /// 把相对路径拼到 `base` 下：只允许普通路径段，拼好后规范化（解析符号链接）再确认仍在 `base` 内。
 fn safe_join(base: &Path, rel_path: &str) -> Result<PathBuf, String> {
     let rel = Path::new(rel_path);
@@ -646,8 +642,6 @@ mod tests {
         }
     }
 
-    
-
     /// 超长注入文本与压缩摘要只下发预览：`full` 必须能取回原文（Claude 与 Codex 解析器）
     #[test]
     fn oversized_injected_text_and_summary_refs_resolve_to_original() {
@@ -855,8 +849,6 @@ mod tests {
             assert_eq!(err, OUTSIDE);
         }
     }
-
-    
 
     #[test]
     fn reveal_path_requires_existing_absolute_path() {

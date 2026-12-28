@@ -35,10 +35,7 @@ pub use live::{
 pub use claude_editor::{EditorSave, EditorView};
 
 // Internal re-exports (pub(crate))
-pub(crate) use live::{
-    sync_additive_app_to_live, write_live_for_state,
-    LiveSyncOutcome,
-};
+pub(crate) use live::{sync_additive_app_to_live, write_live_for_state, LiveSyncOutcome};
 
 // Internal re-exports
 use usage::validate_usage_script;
@@ -1570,10 +1567,6 @@ requires_openai_auth = true
             .expect("stop proxy service");
     }
 
-    
-
-    
-
     #[test]
     #[serial]
     fn deleted_codex_account_cards_stay_deleted_on_refresh() {
@@ -2716,8 +2709,6 @@ wire_api = "responses"
         });
     }
 
-    
-
     #[test]
     #[serial]
     fn sync_universal_to_apps_preserves_child_metadata() {
@@ -3406,11 +3397,6 @@ impl ProviderService {
             }
         }
     }
-    
-
-    
-
-    
 
     fn normalize_usage_script_credential_overrides(app_type: &AppType, provider: &mut Provider) {
         let current_credentials = provider.resolve_usage_credentials(app_type);
@@ -3927,7 +3913,6 @@ impl ProviderService {
                 "Only additive-mode providers support changing provider key".to_string(),
             ));
         }
-
 
         // For other apps: 是否是直连指针那家，或代理模式下的代理路由那家。
         let mode = crate::mode::current::mode_state(&app_type);
@@ -4730,8 +4715,12 @@ impl ProviderService {
                     }
                 }
             }
-            AppType::Dsh => crate::dsh_config::validate_provider(&provider.id, &provider.settings_config)?,
-            AppType::WorkBuddy => crate::workbuddy_config::validate_provider(&provider.settings_config)?,
+            AppType::Dsh => {
+                crate::dsh_config::validate_provider(&provider.id, &provider.settings_config)?
+            }
+            AppType::WorkBuddy => {
+                crate::workbuddy_config::validate_provider(&provider.settings_config)?
+            }
         }
 
         // Validate and clean UsageScript configuration (common for all app types)

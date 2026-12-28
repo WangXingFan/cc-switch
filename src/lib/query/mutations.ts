@@ -9,10 +9,8 @@ import type { Provider, SessionMeta, Settings } from "@/types";
 import { extractErrorMessage } from "@/utils/errorUtils";
 import { generateUUID } from "@/utils/uuid";
 
-import { proxyKeys } from "@/lib/query/proxy";
 import { usageKeys } from "@/lib/query/usage";
 
-import { GROKBUILD_OFFICIAL_PROVIDER_ID } from "@/utils/providerCapabilities";
 
 export const useAddProviderMutation = (appId: AppId) => {
   const queryClient = useQueryClient();
@@ -23,17 +21,16 @@ export const useAddProviderMutation = (appId: AppId) => {
       providerInput: Omit<Provider, "id"> & {
         providerKey?: string;
         addToLive?: boolean;
-        ensureClaudeDesktopOfficialSeed?: boolean;
-        ensureGrokBuildOfficialSeed?: boolean;
         editorSave?: ProviderEditorSave;
       },
     ) => {
+      const {providerKey, addToLive, editorSave, ...rest} = providerInput;
       let id: string;
 
       if (appId === "dsh" || appId === "workbuddy") {
-        if (!providerInput.providerKey)
+        if (!providerKey)
           throw new Error("Provider key is required");
-        id = providerInput.providerKey;
+        id = providerKey;
       } else {
         id = generateUUID();
       }
@@ -43,7 +40,6 @@ export const useAddProviderMutation = (appId: AppId) => {
         id,
         createdAt: Date.now(),
       };
-      delete (newProvider as any).providerKey;
 
       await providersApi.add(newProvider, appId, addToLive, editorSave);
       return newProvider;
@@ -77,7 +73,7 @@ export const useAddProviderMutation = (appId: AppId) => {
     onError: (error: Error) => {
       if (parseLiveEditConflict(error)) return;
       const rawDetail = extractErrorMessage(error);
-      const detail = "" || rawDetail || t("common.unknown");
+      const detail = rawDetail || t("common.unknown");
       toast.error(
         t("notifications.addFailed", {
           defaultValue: "添加供应商失败: {{error}}",
@@ -134,7 +130,7 @@ export const useUpdateProviderMutation = (appId: AppId) => {
     onError: (error: Error) => {
       if (parseLiveEditConflict(error)) return;
       const rawDetail = extractErrorMessage(error);
-      const detail = "" || rawDetail || t("common.unknown");
+      const detail = rawDetail || t("common.unknown");
       toast.error(
         t("notifications.updateFailed", {
           defaultValue: "更新供应商失败: {{error}}",
@@ -182,7 +178,7 @@ export const useDeleteProviderMutation = (appId: AppId) => {
     },
     onError: (error: Error) => {
       const rawDetail = extractErrorMessage(error);
-      const detail = "" || rawDetail || t("common.unknown");
+      const detail = rawDetail || t("common.unknown");
       toast.error(
         t("notifications.deleteFailed", {
           defaultValue: "删除供应商失败: {{error}}",

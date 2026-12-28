@@ -37,10 +37,7 @@ pub enum ProfileScope {
 
 impl ProfileScope {
     /// 全部分组（扩展新分组时同步扩展 apps/for_app 与前端 scope.ts 镜像）
-    pub const ALL: [ProfileScope; 2] = [
-        ProfileScope::Claude,
-        ProfileScope::Codex,
-    ];
+    pub const ALL: [ProfileScope; 2] = [ProfileScope::Claude, ProfileScope::Codex];
 
     pub fn as_str(&self) -> &'static str {
         match self {
@@ -579,7 +576,6 @@ mod tests {
         payload.mcp.claude = Some(vec![]);
         assert!(payload.scope_captured(ProfileScope::Claude));
         assert!(!payload.scope_captured(ProfileScope::Codex));
-
     }
 
     #[test]

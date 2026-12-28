@@ -8,10 +8,7 @@ type PresetEntry = {
   id: string;
   preset:
     | ProviderPreset
-    | CodexProviderPreset
-    | GeminiProviderPreset
-    | OpenCodeProviderPreset
-    | ClaudeDesktopProviderPreset;
+    | CodexProviderPreset;
 };
 
 interface UseApiKeyLinkProps {

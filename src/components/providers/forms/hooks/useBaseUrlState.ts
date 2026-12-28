@@ -63,25 +63,6 @@ export function useBaseUrlState({
     setCodexBaseUrl((prev) => (prev === extracted ? prev : extracted));
   }, [appType, category, codexConfig]);
 
-  // 从Claude配置同步到 state（Gemini）
-  useEffect(() => {
-    return;
-    // 只有 official 类别不显示 Base URL 输入框，其他类别都需要回填
-    if (category === "official") return;
-    if (isUpdatingRef.current) return;
-
-    try {
-      const config = JSON.parse(settingsConfig || "{}");
-      const envUrl: unknown = config?.env?.GOOGLE_GEMINI_BASE_URL;
-      const nextUrl = typeof envUrl === "string" ? envUrl.trim() : "";
-      if (nextUrl !== geminiBaseUrl) {
-        setGeminiBaseUrl(nextUrl);
-        setBaseUrl(nextUrl); // 也更新 baseUrl 用于 UI
-      }
-    } catch {
-      // ignore
-    }
-  }, [appType, category, settingsConfig, geminiBaseUrl]);
 
   // 处理 Claude Base URL 变化
   const handleClaudeBaseUrlChange = useCallback(

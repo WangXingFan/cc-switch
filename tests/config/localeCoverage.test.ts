@@ -4,7 +4,6 @@ import ja from "@/i18n/locales/ja.json";
 import zhTW from "@/i18n/locales/zh-TW.json";
 import zh from "@/i18n/locales/zh.json";
 
-type TranslationTree = Record<string, unknown>;
 
 function flattenStrings(
   value: unknown,
@@ -29,27 +28,19 @@ function interpolationVariables(value: string): string[] {
 }
 
 const reference = flattenStrings(en);
-const piKeysOutsideNamespace = new Set([
-  "apps.pi",
-  "deeplink.api",
-  "sessionManager.piDiscoveryUnavailable",
-  "sessionManager.piRelativeSessionDir",
-  "settings.browsePlaceholderPi",
-  "settings.piConfigDir",
-  "settings.piConfigDirDescription",
-]);
-const piReference = new Map(
-  [...reference].filter(
-    ([key]) => key.startsWith("pi.") || piKeysOutsideNamespace.has(key),
-  ),
-);
-const piProductReferences = new Map(
-  [...reference].filter(([, value]) => /\bPi\b/.test(value)),
-);
 const locales = [
   ["zh", zh],
   ["ja", ja],
   ["zh-TW", zhTW],
 ] as const;
 
-describe("locale coverage", () => {});
+describe("locale coverage", () => {
+  it.each(locales)("keeps native application strings and placeholders in %s", (_, tree) => {
+    const translated=flattenStrings(tree);
+    for(const [key,value] of reference){
+      if (!key.startsWith("nativeApps.")) continue;
+      expect(translated.has(key), key).toBe(true);
+      expect(interpolationVariables(translated.get(key)!),key).toEqual(interpolationVariables(value));
+    }
+  });
+});

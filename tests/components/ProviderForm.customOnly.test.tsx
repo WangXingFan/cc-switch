@@ -73,7 +73,7 @@ vi.mock("@/lib/query", async (importOriginal) => {
   };
 });
 
-const ADD_APPS: AppId[] = ["claude", "codex", "gemini", "grokbuild"];
+const ADD_APPS: AppId[] = ["claude", "codex"];
 
 function truncatedLabelButtons() {
   return screen

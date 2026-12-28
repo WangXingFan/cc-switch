@@ -40,5 +40,3 @@ fn get_base_dir_with_fallback(
             )
         })
 }
-
-

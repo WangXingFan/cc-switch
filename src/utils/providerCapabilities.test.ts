@@ -189,7 +189,7 @@ describe("providerNeedsRouting", () => {
   });
 
   it("官方供应商一律不需要路由（即便 providerType 是 OAuth）", () => {
-    const apps: AppId[] = ["claude", "codex", "claude-desktop"];
+    const apps: AppId[] = ["claude", "codex"];
     for (const app of apps) {
       expect(
         providerNeedsRouting(
@@ -325,12 +325,6 @@ describe("providerNeedsRouting", () => {
       expect(
         providerNeedsRouting(
           "codex",
-          mkProvider({ meta: { apiFormat: "gemini_native" } }),
-        ),
-      ).toBe(true);
-      expect(
-        providerNeedsRouting(
-          "grokbuild",
           mkProvider({ meta: { apiFormat: "gemini_native" } }),
         ),
       ).toBe(true);

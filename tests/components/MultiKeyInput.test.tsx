@@ -10,7 +10,7 @@ function renderApiKeySection(
   initialConfig: MultiKeyConfig,
   options: {
     showBalanceMetadata?: boolean;
-    appId?: "claude" | "codex" | "gemini";
+    appId?: "claude" | "codex";
     providerId?: string;
     balanceQueryBaseUrl?: string;
   } = {},

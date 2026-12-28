@@ -13,18 +13,12 @@ import {
   Minimize2,
   X,
   Book,
-  Brain,
   Wrench,
   History,
   BarChart2,
   Download,
   FolderArchive,
   Search,
-  FolderOpen,
-  KeyRound,
-  Shield,
-  Cpu,
-  LayoutDashboard,
   Loader2,
   RefreshCw,
 } from "lucide-react";
@@ -78,7 +72,6 @@ import UsageScriptModal from "@/components/UsageScriptModal";
 import UnifiedMcpPanel from "@/components/mcp/UnifiedMcpPanel";
 import PromptPanel, {
   type PromptPanelHandle,
-  type PromptPrimaryAction,
 } from "@/components/prompts/PromptPanel";
 import {
   SkillsPage,
@@ -223,8 +216,6 @@ function App() {
   useUsageCacheBridge();
 
   const promptPanelRef = useRef<PromptPanelHandle>(null);
-  const [promptPrimaryAction, setPromptPrimaryAction] =
-    useState<PromptPrimaryAction>("prompt");
   const mcpPanelRef = useRef<any>(null);
   const skillsPageRef = useRef<any>(null);
   const unifiedSkillsPanelRef = useRef<any>(null);
@@ -268,7 +259,6 @@ function App() {
     switchProvider,
     deleteProvider,
     saveUsageScript,
-    setAsDefaultModel,
   } = useProviderActions(
     activeApp,
     currentAppUsesProxy && isProxyRunning,
@@ -846,7 +836,6 @@ function App() {
               appId={sharedFeatureApp}
               onInteractionBlockedChange={setPromptManagementBusy}
               onNavigationBlockedChange={setPromptNavigationBusy}
-              onPrimaryActionChange={setPromptPrimaryAction}
             />
           );
         case "skills":
@@ -1104,7 +1093,7 @@ function App() {
             ) : (
               <div className="flex items-center gap-2">
                 <RoutingActivationBrand
-                  active={isProxyRunning && isCurrentAppTakeoverActive}
+                  active={Boolean(isProxyRunning && isCurrentAppTakeoverActive)}
                   contextKey={activeApp}
                   ready={
                     proxyStatus !== undefined && takeoverStatus !== undefined
@@ -1193,7 +1182,7 @@ function App() {
                 className="flex shrink-0 items-center gap-1.5"
                 style={{ WebkitAppRegion: "no-drag" } as any}
               >
-                {currentView === "prompts" && promptPrimaryAction && (
+                {currentView === "prompts" && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -1202,11 +1191,7 @@ function App() {
                     className="hover:bg-black/5 disabled:opacity-100 dark:hover:bg-white/5"
                   >
                     <Plus className="w-4 h-4 mr-2" />
-                    {t(
-                      promptPrimaryAction === "template"
-                        ? "pi.prompts.newTemplate"
-                        : "prompts.add",
-                    )}
+                      {t("prompts.add")}
                   </Button>
                 )}
                 {currentView === "mcp" && (

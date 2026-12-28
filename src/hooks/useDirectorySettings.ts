@@ -5,31 +5,14 @@ import { homeDir } from "@tauri-apps/api/path";
 import { settingsApi, type AppId } from "@/lib/api";
 import type { SettingsFormState } from "./useSettingsForm";
 
-export type DirectoryAppId = Exclude<
-  AppId,
-  "claude-desktop" | "dsh" | "workbuddy"
->;
-type AppDirectoryKey =
-  | "claude"
-  | "codex"
-  | "gemini"
-  | "grokbuild"
-  | "opencode"
-  | "openclaw"
-  | "hermes"
-  | "pi";
+export type DirectoryAppId = Extract<AppId, "claude" | "codex">;
+type AppDirectoryKey = DirectoryAppId;
 type DirectoryKey = "appConfig" | AppDirectoryKey;
 
 export interface ResolvedDirectories {
   appConfig: string;
   claude: string;
   codex: string;
-  gemini: string;
-  grokbuild: string;
-  opencode: string;
-  openclaw: string;
-  hermes: string;
-  pi: string;
 }
 
 // Single source of truth for per-app directory metadata.
@@ -107,21 +90,9 @@ async function loadDirectorySnapshot() {
     settingsApi.getAppConfigDirOverride(),
     settingsApi.getConfigDir("claude"),
     settingsApi.getConfigDir("codex"),
-    settingsApi.getConfigDir("gemini"),
-    settingsApi.getConfigDir("grokbuild"),
-    settingsApi.getConfigDir("opencode"),
-    settingsApi.getConfigDir("openclaw"),
-    settingsApi.getConfigDir("hermes"),
-    settingsApi.getConfigDir("pi"),
     computeDefaultAppConfigDir(),
     computeDefaultConfigDir("claude"),
     computeDefaultConfigDir("codex"),
-    computeDefaultConfigDir("gemini"),
-    computeDefaultConfigDir("grokbuild"),
-    computeDefaultConfigDir("opencode"),
-    computeDefaultConfigDir("openclaw"),
-    computeDefaultConfigDir("hermes"),
-    computeDefaultConfigDir("pi"),
   ] as const);
 }
 let inflightDirectoryLoad: ReturnType<typeof loadDirectorySnapshot> | null =
@@ -203,6 +174,7 @@ export function useDirectorySettings({
 
     const load = async () => {
       try {
+        const [overrideRaw,claudeDir,codexDir,defaultAppConfig,defaultClaudeDir,defaultCodexDir] = await getDirectorySnapshot();
         if (!active) return;
         hasLoadedRef.current = true;
 

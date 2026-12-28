@@ -1746,7 +1746,7 @@ impl SkillService {
 
         // Pi follows its native exists=active rule; other apps keep their
         // established persisted desired-state flags.
-            db.update_skill_apps(id, &skill.apps)?;
+        db.update_skill_apps(id, &skill.apps)?;
 
         log::info!("Skill {} 的 {:?} 状态已更新为 {}", skill.name, app, enabled);
 

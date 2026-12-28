@@ -10,7 +10,6 @@ import { toast } from "sonner";
 import {
   useIsMutating,
   useMutation,
-  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import {
@@ -159,7 +158,6 @@ interface SessionManagerPageProps {
 
 export function SessionManagerPage({
   appId,
-  fromApp,
   onOpenTerminalSettings,
 }: SessionManagerPageProps) {
   const { t } = useTranslation();
@@ -1492,47 +1490,6 @@ export function SessionManagerPage({
             </p>
           )}
 
-          {fromApp === "claude-desktop" && appFilter === "claude" && (
-            <p className="m-0 mx-6 mt-2 shrink-0 text-caption text-fg-2">
-              {t("sessionManager.desktopNote", {
-                defaultValue:
-                  "Claude Desktop 没有单独的会话记录，这里显示 Claude Code 的会话。",
-              })}
-            </p>
-          )}
-
-          {appFilter === "pi" && piStatus === "requires_project_context" && (
-            <div role="status" className="mx-6 mt-3 shrink-0">
-              <Notice
-                tone="warning"
-                title={
-                  <>
-                    {t("sessionManager.piRelativeSessionDir")}{" "}
-                    <code className="font-mono text-caption">
-                      {piSessionDiscovery.data?.status ===
-                      "requires_project_context"
-                        ? piSessionDiscovery.data.configuredPath
-                        : ""}
-                    </code>
-                  </>
-                }
-              />
-            </div>
-          )}
-          {appFilter === "pi" &&
-            (piStatus === "unavailable" || piSessionDiscovery.isError) && (
-              <div role="alert" className="mx-6 mt-3 shrink-0">
-                <Notice
-                  tone="danger"
-                  title={t("sessionManager.piDiscoveryUnavailable", {
-                    error:
-                      piSessionDiscovery.data?.status === "unavailable"
-                        ? piSessionDiscovery.data.reason
-                        : extractErrorMessage(piSessionDiscovery.error),
-                  })}
-                />
-              </div>
-            )}
 
           {selectionMode && (
             <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-6 pt-2 text-caption text-fg-2">
@@ -1612,13 +1569,6 @@ export function SessionManagerPage({
               >
                 {renderList()}
               </div>
-              {appFilter === "hermes" && (
-                <p className="m-0 mx-6 mt-2 shrink-0 text-caption text-fg-3">
-                  {t("sessionManager.hermesLimit", {
-                    defaultValue: "Hermes 只显示最近 500 个会话",
-                  })}
-                </p>
-              )}
               <div className="flex-1" />
             </>
           )}

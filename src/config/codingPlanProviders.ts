@@ -114,7 +114,8 @@ export function extractBaseUrlForUsageDetection(
   let raw: unknown;
   switch (appId) {
     case "claude":
-
+      raw = settingsConfig.env?.ANTHROPIC_BASE_URL;
+      break;
     case "codex":
       raw = extractCodexBaseUrl(
         typeof settingsConfig.config === "string"

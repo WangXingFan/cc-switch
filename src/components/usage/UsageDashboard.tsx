@@ -36,7 +36,6 @@ import {
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { FullScreenPanel } from "@/components/common/FullScreenPanel";
 import {
-  KNOWN_APP_TYPES,
   type AppTypeFilter,
   type UsageRangePreset,
   type UsageRangeSelection,
@@ -49,7 +48,6 @@ import {
   useSessionUsageLastSync,
 } from "@/lib/query/usage";
 import { useSettingsQuery } from "@/lib/query";
-import type { AppId } from "@/lib/api/types";
 import { APP_IDS, DEFAULT_VISIBLE_APPS } from "@/config/appConfig";
 import { useUsageEventBridge } from "@/hooks/useUsageEventBridge";
 import { useUsageAutoRefresh } from "@/hooks/useUsageAutoRefresh";
@@ -567,29 +565,11 @@ export function UsageDashboard({
   // ── 筛选行 ───────────────────────────────────────────────────────────
   // 选中块是单独的滑块（SegmentThumb），切换应用时滑过去
   // 跟侧栏走：按「应用」页拖出来的顺序排，只列设为显示的应用；
-  // Claude Code 的用量在 Claude Desktop 显示时也算（排在两者在侧栏中更靠前的位置），
-  // DeepSeek Harness（Web 与 Desktop 的会话用量合并记在 dsh 下）在 Desktop 显示时也算，
   // 当前选中的即使被隐藏也留着，免得筛选状态无处可见
   const { data: settings } = useSettingsQuery();
   const filterApps = useMemo(() => {
     const visible = { ...DEFAULT_VISIBLE_APPS, ...settings?.visibleApps };
-    const rank = new Map(APP_IDS.map((app, index) => [app, index]));
-    const position = (apps: readonly AppId[]) =>
-      Math.min(...apps.map((app) => rank.get(app) ?? Infinity));
-    return KNOWN_APP_TYPES.flatMap((app) => {
-      const sourceApps: readonly AppId[] =
-        app === "claude" ? ["claude"] : [app];
-      const shownApps = sourceApps.filter((id) => visible[id]);
-      if (shownApps.length === 0 && app !== appType) return [];
-      return [
-        {
-          app,
-          position: position(shownApps.length ? shownApps : sourceApps),
-        },
-      ];
-    })
-      .sort((a, b) => a.position - b.position)
-      .map(({ app }) => app);
+    return APP_IDS.filter((app) => visible[app] || app === appType);
   }, [settings?.visibleApps, appType]);
   const appFilterIndicator = useSlidingIndicator<HTMLDivElement>(
     '[aria-pressed="true"]',

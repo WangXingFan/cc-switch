@@ -78,23 +78,12 @@ function projectAsLive() {
     http.post(
       "http://tauri.local/get_provider_editor_view",
       async ({ request }) => {
-        const { app, settingsConfig = {} } = (await request.json()) as {
+        const { settingsConfig = {} } = (await request.json()) as {
           app: AppId;
           settingsConfig?: Record<string, unknown>;
         };
         const settings = { ...settingsConfig };
-        if (app === "gemini") {
-          settings.env = {
-            ...(settingsConfig.env as Record<string, unknown>),
-            GEMINI_SANDBOX: "docker",
-          };
-          settings.config = {
-            ...(settingsConfig.config as Record<string, unknown>),
-            ui: { theme: "dark" },
-          };
-        } else {
           settings.config = `${String(settingsConfig.config ?? "")}${LIVE_TOML}`;
-        }
         return HttpResponse.json({ settings, inactive: [] });
       },
     ),
@@ -144,18 +133,5 @@ describe("新增对话框的草稿投影", () => {
     await waitFor(() => expect(editorTexts()).toContain(String(base!.config)));
   });
 
-  it("Gemini：打开新增对话框时，全局设置仍在显示内容和底里", async () => {
-    const bases: Base[] = [];
-    renderForm("gemini", bases);
-
-    const base = await firstBase(bases);
-    expect((base!.env as Record<string, unknown>).GEMINI_SANDBOX).toBe(
-      "docker",
-    );
-    await waitFor(() =>
-      expect(
-        editorTexts().some((text) => text.includes("GEMINI_SANDBOX=docker")),
-      ).toBe(true),
-    );
-  });
+  
 });

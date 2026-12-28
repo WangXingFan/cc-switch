@@ -64,7 +64,7 @@ const PromptFormPanel: React.FC<PromptFormPanelProps> = ({
         name: name.trim(),
         description: description.trim() || undefined,
         content: content.trim(),
-        enabled: initialData?.enabled,
+        enabled: initialData?.enabled ?? false,
         createdAt: initialData?.createdAt || timestamp,
         updatedAt: timestamp,
       };

@@ -189,10 +189,6 @@ export interface ProviderMeta {
   custom_endpoints?: Record<string, CustomEndpoint>;
   // 是否在切换/同步到 live 时应用通用配置片段
   commonConfigEnabled?: boolean;
-  // Claude Desktop 3P 配置写入模式
-  claudeDesktopMode?: "direct" | "proxy";
-  // Claude Desktop 本地路由模式：Claude-safe route -> upstream model
-  claudeDesktopModelRoutes?: Record<string, ClaudeDesktopModelRoute>;
   // 用量查询脚本配置
   usage_script?: UsageScript;
   // 请求地址管理：测速后自动选择最佳端点
@@ -250,7 +246,7 @@ export interface ProviderMeta {
   providerType?: string;
   // GitHub Copilot 关联账号 ID（旧字段，保留兼容读取）
   githubAccountId?: string;
-  // 多 API Key 配置（仅 Claude/Codex/Gemini 供应商使用）
+  // 多 API Key 配置
   // 存储多个 Key 和调度策略，代理转发时按策略轮换 Key
   multiKeyConfig?: MultiKeyConfig;
 }
@@ -332,14 +328,7 @@ export interface VisibleApps {
   dsh: boolean;
   workbuddy: boolean;
   claude: boolean;
-  "claude-desktop": boolean;
   codex: boolean;
-  gemini: boolean;
-  grokbuild: boolean;
-  opencode: boolean;
-  openclaw: boolean;
-  hermes: boolean;
-  pi: boolean;
 }
 
 // WebDAV 同步状态
@@ -527,12 +516,8 @@ export interface Settings {
   // ===== 当前供应商 ID（设备级）=====
   // 当前 Claude 供应商 ID（优先于数据库 is_current）
   currentProviderClaude?: string;
-  // 当前 Claude Desktop 供应商 ID（优先于数据库 is_current）
-  currentProviderClaudeDesktop?: string;
   // 当前 Codex 供应商 ID（优先于数据库 is_current）
   currentProviderCodex?: string;
-  // 当前 Gemini 供应商 ID（优先于数据库 is_current）
-  currentProviderGemini?: string;
 
   // ===== Skill 同步设置 =====
   // Skill 同步方式：auto（默认，优先 symlink）、symlink、copy
@@ -851,13 +836,7 @@ export interface McpApps {
   dsh?: boolean;
   workbuddy?: boolean;
   claude: boolean;
-  "claude-desktop"?: boolean;
   codex: boolean;
-  gemini: boolean;
-  grokbuild?: boolean;
-  opencode: boolean;
-  openclaw: boolean;
-  hermes: boolean;
 }
 
 // MCP 服务器条目（v3.7.0 统一结构）
@@ -950,37 +929,3 @@ export interface UniversalProvider {
 // 统一供应商映射（id -> UniversalProvider）
 export type UniversalProvidersMap = Record<string, UniversalProvider>;
 
-// ============================================================================
-// OpenCode 专属配置（v3.9.2+）
-// ============================================================================
-
-// OpenCode 模型配置
-
-// OpenCode 供应商选项
-
-// OpenCode 供应商配置（settings_config 结构）
-
-// OpenCode MCP 服务器配置（与统一格式不同）
-
-// ============================================================================
-// OpenClaw 专属配置（v3.11.0+）
-// ============================================================================
-
-// OpenClaw 模型配置
-
-// OpenClaw 默认模型配置（agents.defaults.model）
-
-// OpenClaw 模型目录条目（agents.defaults.models 中的值）
-
-// OpenClaw 供应商配置（settings_config 结构）
-// 对应 OpenClaw 的 models.providers.<provider-id> 配置
-
-// OpenClaw agents.defaults 完整配置
-
-// OpenClaw env 配置（openclaw.json 的 env 节点）
-
-// OpenClaw tools 配置（openclaw.json 的 tools 节点）
-
-// ============================================================================
-// Hermes Agent 专属配置
-// ============================================================================

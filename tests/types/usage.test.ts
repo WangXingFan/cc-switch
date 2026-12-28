@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCacheWriteAvailability, omitsCacheWrites } from "@/types/usage";
+import { getCacheWriteAvailability } from "@/types/usage";
 
 describe("getCacheWriteAvailability", () => {
   it("distinguishes cache-write support across fixed protocols", () => {

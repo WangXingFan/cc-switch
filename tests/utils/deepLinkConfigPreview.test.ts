@@ -4,11 +4,6 @@ import { parseDeepLinkConfigPreview } from "@/utils/deepLinkConfigPreview";
 const encodeBase64 = (value: string) =>
   btoa(String.fromCharCode(...new TextEncoder().encode(value)));
 
-const encodeUrlSafeBase64WithoutPadding = (value: string) =>
-  encodeBase64(value)
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
 
 const grokConfig = `[models]
 default = "grok-4.5"

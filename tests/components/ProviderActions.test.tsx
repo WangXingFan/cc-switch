@@ -3,50 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ProviderActions } from "@/components/providers/ProviderActions";
 
-function renderPiActions({
-  isCurrent = false,
-  isInConfig = false,
-  isRemovalProtected = false,
-  isStateChangeProtected = false,
-  isAutoFailoverEnabled = false,
-  isInFailoverQueue = false,
-  onSwitch = vi.fn(),
-  onEdit = vi.fn(),
-  onRemoveFromConfig = vi.fn(),
-  onDelete = vi.fn(),
-  onSetAsDefault = vi.fn(),
-  onToggleFailover,
-}: {
-  isCurrent?: boolean;
-  isInConfig?: boolean;
-  isRemovalProtected?: boolean;
-  isStateChangeProtected?: boolean;
-  isAutoFailoverEnabled?: boolean;
-  isInFailoverQueue?: boolean;
-  onSwitch?: ReturnType<typeof vi.fn>;
-  onEdit?: ReturnType<typeof vi.fn>;
-  onRemoveFromConfig?: ReturnType<typeof vi.fn>;
-  onDelete?: ReturnType<typeof vi.fn>;
-  onSetAsDefault?: ReturnType<typeof vi.fn>;
-  onToggleFailover?: ReturnType<typeof vi.fn>;
-}) {
-  render(
-    <ProviderActions
-      appId="pi"
-      isCurrent={isCurrent}
-      isInConfig={isInConfig}
-      isRemovalProtected={isRemovalProtected}
-      isStateChangeProtected={isStateChangeProtected}
-      isAutoFailoverEnabled={isAutoFailoverEnabled}
-      isInFailoverQueue={isInFailoverQueue}
-      onToggleFailover={onToggleFailover}
-      onSwitch={onSwitch}
-      onRemoveFromConfig={onRemoveFromConfig}
-      onSetAsDefault={onSetAsDefault}
-      onEdit={onEdit}
-      onDuplicate={vi.fn()}
-      onDelete={onDelete}
-    />,
-  );
-  return { onSwitch, onEdit, onRemoveFromConfig, onDelete, onSetAsDefault };
-}
+describe("native provider membership", () => {
+  it.each(["dsh", "workbuddy"] as const)("adds and removes %s without deleting its saved card", async (appId) => {
+    const user = userEvent.setup();
+    const props = { appId, isCurrent:false, onSwitch:vi.fn(), onRemoveFromConfig:vi.fn(), onEdit:vi.fn(), onDuplicate:vi.fn(), onDelete:vi.fn() };
+    const view = render(<ProviderActions {...props} isInConfig={false}/>);
+    await user.click(screen.getAllByRole("button")[0]);
+    expect(props.onSwitch).toHaveBeenCalledOnce();
+    view.rerender(<ProviderActions {...props} isInConfig />);
+    await user.click(screen.getAllByRole("button")[0]);
+    expect(props.onRemoveFromConfig).toHaveBeenCalledOnce();
+    expect(props.onDelete).not.toHaveBeenCalled();
+  });
+});

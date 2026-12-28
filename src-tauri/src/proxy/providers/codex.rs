@@ -1326,7 +1326,7 @@ context_window = 500000
         assert!(!is_codex_official_provider(&implicit_custom));
 
         let mut grok_official = create_provider(json!({ "config": "" }));
-        grok_official.id = crate::database::GROKBUILD_OFFICIAL_PROVIDER_ID.to_string();
+        grok_official.id = "grokbuild-official".to_string();
         grok_official.category = Some("official".to_string());
         assert!(!is_codex_official_provider(&grok_official));
     }

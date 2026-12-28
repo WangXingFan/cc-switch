@@ -11,15 +11,6 @@ const PROVIDER_CARD_TSX = path.resolve(
   "providers",
   "ProviderCard.tsx",
 );
-const PROVIDER_LIST_TSX = path.resolve(
-  __dirname,
-  "..",
-  "..",
-  "src",
-  "components",
-  "providers",
-  "ProviderList.tsx",
-);
 
 describe("ProviderCard layout", () => {
   const source = fs.readFileSync(PROVIDER_CARD_TSX, "utf8");

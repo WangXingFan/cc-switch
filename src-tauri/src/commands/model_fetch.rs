@@ -34,4 +34,3 @@ pub async fn fetch_models_for_config(
     )
     .await
 }
-

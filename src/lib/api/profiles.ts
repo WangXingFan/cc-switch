@@ -6,14 +6,13 @@ import { invoke } from "@tauri-apps/api/core";
  * 项目实体全应用共享，但快照/应用/当前指针按组进行；Claude Code 与
  * Claude Desktop 的供应商独立切换，因此各自有独立分组。
  */
-export type ProfileScope = "claude" | "claude-desktop" | "codex";
+export type ProfileScope = "claude" | "codex";
 
 /**
  * 按 app 分槽的载荷容器（与后端 services/profile.rs 的 PerApp<T> 严格对应）
  */
 export interface PerApp<T> {
   claude: T;
-  "claude-desktop": T;
   codex: T;
 }
 

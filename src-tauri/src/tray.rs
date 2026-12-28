@@ -722,7 +722,6 @@ pub fn create_tray_menu(
             // 分组标签用产品名，不进 i18n
             let scope_label = match scope {
                 ProfileScope::Claude => "Claude Code",
-                ProfileScope::ClaudeDesktop => "Claude Desktop",
                 ProfileScope::Codex => "Codex",
             };
             let mut scope_builder = SubmenuBuilder::with_id(
@@ -1100,9 +1099,9 @@ mod tests {
     use crate::app_config::AppType;
     use crate::provider::{Provider, UsageData, UsageResult};
     use crate::services::subscription::{
-        CredentialStatus, QuotaTier, SubscriptionQuota, TIER_FIVE_HOUR, TIER_MONTHLY, TIER_SEVEN_DAY,
-        TIER_SEVEN_DAY_FABLE, TIER_SEVEN_DAY_OPUS, TIER_SEVEN_DAY_SONNET, TIER_THIRTY_DAY,
-        TIER_WEEKLY_LIMIT,
+        CredentialStatus, QuotaTier, SubscriptionQuota, TIER_FIVE_HOUR, TIER_MONTHLY,
+        TIER_SEVEN_DAY, TIER_SEVEN_DAY_FABLE, TIER_SEVEN_DAY_OPUS, TIER_SEVEN_DAY_SONNET,
+        TIER_THIRTY_DAY, TIER_WEEKLY_LIMIT,
     };
     use crate::services::usage_cache::UsageCache;
 

@@ -146,18 +146,13 @@ impl ProxyService {
     /// 各应用是否处于代理模式（读设备本地的模式状态，不读会随云同步的
     /// `proxy_config.enabled`）。
     pub async fn get_takeover_status(&self) -> Result<ProxyTakeoverStatus, String> {
-        let [claude, codex, gemini, grokbuild, dsh, workbuddy] =
+        let [claude, codex, dsh, workbuddy] =
             crate::mode::current::proxy_flags(crate::mode::controller::PROXY_APPS);
         Ok(ProxyTakeoverStatus {
             claude,
             codex,
-            gemini,
-            grokbuild,
             dsh,
             workbuddy,
-            // OpenCode and OpenClaw don't support proxy features
-            opencode: false,
-            openclaw: false,
         })
     }
 
@@ -262,8 +257,6 @@ impl ProxyService {
         let status = self.get_takeover_status().await?;
         Ok(status.claude
             || status.codex
-            || status.gemini
-            || status.grokbuild
             || status.dsh
             || status.workbuddy)
     }

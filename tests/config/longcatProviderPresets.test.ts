@@ -5,7 +5,6 @@ import { codexProviderPresets } from "@/config/codexProviderPresets";
 
 const LONGCAT_MODEL = "LongCat-2.5";
 const LONGCAT_DISPLAY_NAME = "LongCat 2.5";
-const LONGCAT_OPENAI_BASE_URL = "https://api.longcat.chat/openai/v1";
 const LONGCAT_BRAND = "LongCat";
 const FLASH_VARIANT = "Flash";
 const CHAT_SUFFIX = "Chat";
@@ -56,10 +55,6 @@ describe("Longcat provider presets", () => {
   it("does not keep retired or preview Longcat model names", () => {
     const longcatPresets = [
       findLongcatPreset(providerPresets),
-      findLongcatPreset(claudeDesktopProviderPresets),
-      findLongcatPreset(hermesProviderPresets),
-      findLongcatPreset(opencodeProviderPresets),
-      findLongcatPreset(openclawProviderPresets),
       findLongcatPreset(codexProviderPresets),
     ];
     const serializedPresets = JSON.stringify(longcatPresets);

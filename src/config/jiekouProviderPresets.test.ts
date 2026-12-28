@@ -7,11 +7,7 @@ import { getIcon, getIconMetadata } from "../icons/extracted";
 
 const allJieKouPresetGroups = [
   ["Claude Code", providerPresets],
-  ["Claude Desktop", claudeDesktopProviderPresets],
   ["Codex", codexProviderPresets],
-  ["OpenCode", opencodeProviderPresets],
-  ["OpenClaw", openclawProviderPresets],
-  ["Hermes", hermesProviderPresets],
 ] as const;
 
 const defaultModelId = "claude-fable-5";

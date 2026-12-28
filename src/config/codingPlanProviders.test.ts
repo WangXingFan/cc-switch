@@ -36,14 +36,11 @@ describe("detectCodingPlanProvider (MiniMax)", () => {
 });
 
 describe("extractBaseUrlForUsageDetection", () => {
-  it("reads env.ANTHROPIC_BASE_URL for claude and claude-desktop", () => {
+  it("reads env.ANTHROPIC_BASE_URL for claude", () => {
     const config = {
       env: { ANTHROPIC_BASE_URL: "https://opencode.ai/zen/go" },
     };
     expect(extractBaseUrlForUsageDetection("claude", config)).toBe(
-      "https://opencode.ai/zen/go",
-    );
-    expect(extractBaseUrlForUsageDetection("claude-desktop", config)).toBe(
       "https://opencode.ai/zen/go",
     );
   });
@@ -74,13 +71,6 @@ type TestProvider = {
 describe("injectCodingPlanUsageScript", () => {
   const inject = (appId: string, provider: TestProvider) =>
     injectCodingPlanUsageScript(appId, provider);
-  const expectInjected = (provider: TestProvider) => {
-    expect(provider.meta?.usage_script).toMatchObject({
-      enabled: true,
-      templateType: "token_plan",
-      codingPlanProvider: "opencode_go",
-    });
-  };
 
   it("keeps the existing claude behavior for other coding plans", () => {
     const injected = inject("claude", {
@@ -98,7 +88,7 @@ describe("injectCodingPlanUsageScript", () => {
         options: { baseURL: "https://open.bigmodel.cn/api/anthropic" },
       },
     };
-    expect(inject("opencode", provider).meta?.usage_script).toBeUndefined();
+    expect(inject("codex", provider).meta?.usage_script).toBeUndefined();
   });
 
   it("never overwrites an existing usage_script", () => {

@@ -10,10 +10,6 @@ import type { AppId } from "@/lib/api";
 const SESSION_PROVIDER_APPS: Record<string, AppId> = {
   "Claude (Session)": "claude",
   "Codex (Session)": "codex",
-  "Gemini (Session)": "gemini",
-  "OpenCode (Session)": "opencode",
-  "Grok Build (Session)": "grokbuild",
-  "Pi (Session)": "pi",
   "DeepSeek Harness (Session)": "dsh",
   "WorkBuddy (Session)": "workbuddy",
 };

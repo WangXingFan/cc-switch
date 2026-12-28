@@ -11,9 +11,6 @@ import { SESSION_APP_IDS } from "@/components/sessions/utils";
 const STYLE_IDS: ReaderStyleId[] = [
   "claude",
   "codex",
-  "gemini",
-  "opencode",
-  "pi",
   "generic",
 ];
 
@@ -32,7 +29,7 @@ const TOOL_KINDS: ToolKind[] = [
 ];
 
 describe("agentStyles", () => {
-  it("六份配置齐全，id 与键一致，字段完整", () => {
+  it("三份配置齐全，id 与键一致，字段完整", () => {
     expect(Object.keys(AGENT_READER_STYLES).sort()).toEqual(
       [...STYLE_IDS].sort(),
     );
@@ -63,7 +60,7 @@ describe("agentStyles", () => {
   });
 
   it("关键取值（§6.6 表）", () => {
-    const { claude, codex, gemini, opencode, pi, generic } =
+    const { claude, codex, generic } =
       AGENT_READER_STYLES;
     expect(claude).toMatchObject({
       assistantGlyph: "⏺",
@@ -78,17 +75,7 @@ describe("agentStyles", () => {
       monoTitles: false,
       merge: { readSearchRuns: true, mcpSameServerRuns: false },
     });
-    expect(gemini.step).toEqual({
-      success: "✓",
-      error: "x",
-      pending: "o",
-      interrupted: "-",
-    });
-    expect(gemini.resultFrame).toBe("box");
-    expect(opencode).toMatchObject({ titleFormat: "icon", showStepCost: true });
-    expect(pi.resultFrame).toBe("none");
-    // 只有 OpenCode 显示每步费用（D13）
-    STYLE_IDS.filter((id) => id !== "opencode").forEach((id) =>
+    STYLE_IDS.forEach((id) =>
       expect(AGENT_READER_STYLES[id].showStepCost).toBe(false),
     );
     // generic 的动词全部是 i18n key，覆盖所有工具类别
@@ -98,7 +85,7 @@ describe("agentStyles", () => {
     );
   });
 
-  it("会话来源映射：五家专属，其余与未知来源用 generic", () => {
+  it("会话来源映射：两家专属，其余与未知来源用 generic", () => {
     SESSION_APP_IDS.forEach((app) => {
       const style = getAgentReaderStyle(app);
       expect(style.id).toBe(

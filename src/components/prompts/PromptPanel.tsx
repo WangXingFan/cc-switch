@@ -14,7 +14,6 @@ interface PromptPanelProps {
   appId: AppId;
   onInteractionBlockedChange?: (blocked: boolean) => void;
   onNavigationBlockedChange?: (blocked: boolean) => void;
-  onPrimaryActionChange?: (action: PromptPrimaryAction) => void;
 }
 
 export interface PromptPanelHandle {
@@ -31,7 +30,6 @@ const StandardPromptPanel = React.forwardRef<
       appId,
       onInteractionBlockedChange,
       onNavigationBlockedChange,
-      onPrimaryActionChange,
     },
     ref,
   ) => {
@@ -78,9 +76,6 @@ const StandardPromptPanel = React.forwardRef<
       onNavigationBlockedChange?.(navigationBlocked);
     }, [navigationBlocked, onNavigationBlockedChange]);
 
-    useEffect(() => {
-      onPrimaryActionChange?.("prompt");
-    }, [onPrimaryActionChange]);
 
     useEffect(
       () => () => {

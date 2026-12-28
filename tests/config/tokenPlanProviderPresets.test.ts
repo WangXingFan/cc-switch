@@ -212,30 +212,7 @@ describe("Tencent Token Plan provider presets", () => {
       });
     });
 
-    it(`uses its documented Anthropic endpoint for ${product.name} in Claude Desktop`, () => {
-      const preset = claudeDesktopProviderPresets.find(
-        (item) => item.name === product.name,
-      );
-
-      expect(preset).toBeDefined();
-      expect(preset).toMatchObject({
-        websiteUrl:
-          product.site === "domestic" ? DOMESTIC_WEBSITE_URL : INTL_WEBSITE_URL,
-        apiKeyUrl: product.apiKeyUrl,
-        category: "cn_official",
-        baseUrl: product.anthropicBaseUrl,
-        mode: "proxy",
-        apiFormat: "anthropic",
-        endpointCandidates: product.anthropicCandidates,
-        icon: "tencent",
-      });
-      expect(preset?.modelRoutes).toEqual([
-        expect.objectContaining({
-          routeId: "claude-sonnet-5",
-          upstreamModel: product.model,
-        }),
-      ]);
-    });
+    
 
     it(`uses Chat Completions through local routing for ${product.name} in Codex`, () => {
       const preset = codexProviderPresets.find(
@@ -274,82 +251,11 @@ describe("Tencent Token Plan provider presets", () => {
       });
     });
 
-    it(`uses the OpenAI-compatible endpoint for ${product.name} in OpenCode`, () => {
-      const preset = opencodeProviderPresets.find(
-        (item) => item.name === product.name,
-      );
+    
 
-      expect(preset).toBeDefined();
-      expect(preset?.websiteUrl).toBe(
-        product.site === "domestic" ? DOMESTIC_WEBSITE_URL : INTL_WEBSITE_URL,
-      );
-      expect(preset?.apiKeyUrl).toBe(product.apiKeyUrl);
-      expect(preset?.category).toBe("cn_official");
-      expect(preset?.icon).toBe("tencent");
-      expect(preset?.settingsConfig.npm).toBe("@ai-sdk/openai-compatible");
-      expect(
-        (preset?.settingsConfig.options as { baseURL: string }).baseURL,
-      ).toBe(product.openaiBaseUrl);
-      expect(Object.keys(preset?.settingsConfig.models ?? {})).toEqual(
-        product.catalogModels,
-      );
-    });
+    
 
-    it(`uses the OpenAI-compatible endpoint for ${product.name} in Hermes`, () => {
-      const preset = hermesProviderPresets.find(
-        (item) => item.name === product.name,
-      );
-
-      expect(preset).toBeDefined();
-      expect(preset?.websiteUrl).toBe(
-        product.site === "domestic" ? DOMESTIC_WEBSITE_URL : INTL_WEBSITE_URL,
-      );
-      expect(preset?.apiKeyUrl).toBe(product.apiKeyUrl);
-      expect(preset?.category).toBe("cn_official");
-      expect(preset?.icon).toBe("tencent");
-      expect(preset?.settingsConfig.base_url).toBe(product.openaiBaseUrl);
-      expect(preset?.settingsConfig.api_mode).toBe("chat_completions");
-      expect(
-        (preset?.settingsConfig.models ?? []).map((model) => model.id),
-      ).toEqual(product.catalogModels);
-      expect(preset?.suggestedDefaults?.model).toEqual({
-        default: product.model,
-        provider: product.configProviderName,
-      });
-    });
-
-    it(`uses the OpenAI-compatible endpoint for ${product.name} in OpenClaw`, () => {
-      const preset = openclawProviderPresets.find(
-        (item) => item.name === product.name,
-      );
-
-      expect(preset).toBeDefined();
-      expect(preset?.websiteUrl).toBe(
-        product.site === "domestic" ? DOMESTIC_WEBSITE_URL : INTL_WEBSITE_URL,
-      );
-      expect(preset?.apiKeyUrl).toBe(product.apiKeyUrl);
-      expect(preset?.category).toBe("cn_official");
-      expect(preset?.icon).toBe("tencent");
-      expect(preset?.settingsConfig.baseUrl).toBe(product.openaiBaseUrl);
-      expect(preset?.settingsConfig.api).toBe("openai-completions");
-      expect(
-        (preset?.settingsConfig.models ?? []).map((model) => model.id),
-      ).toEqual(product.catalogModels);
-      // 五字段照官方 OpenClaw 接入页（1823/130062、1300/81503）：订阅套餐
-      // cost 全零；超出接入页的模型按平台列表补 maxTokens（注释标边界）
-      for (const model of preset?.settingsConfig.models ?? []) {
-        expect(model.cost).toEqual({
-          input: 0,
-          output: 0,
-          cacheRead: 0,
-          cacheWrite: 0,
-        });
-        expect(model.contextWindow).toBeGreaterThan(0);
-        expect(model.maxTokens).toBeGreaterThan(0);
-        expect(model.reasoning).toBeDefined();
-        expect(model.input).toEqual(["text"]);
-      }
-    });
+    
   }
 
   it("keeps post-paid Hunyuan (TokenHub marketplace line) separate from Token Plan products", () => {

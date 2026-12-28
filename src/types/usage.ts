@@ -211,44 +211,20 @@ export interface UsageRangeSelection {
   liveEndTime?: boolean;
 }
 
-/**
- * App types surfaced as dashboard filter buttons.
- *
- * `claude-desktop` is intentionally NOT listed: the Desktop gateway's proxy
- * traffic is still recorded under its own `app_type` (preserving route-takeover
- * billing audit — the request detail panel shows the real value), but the
- * dashboard folds it into `claude` for display. It is the embedded Claude Code
- * runtime running inside the Desktop shell, and Desktop *chat* usage never
- * passes through this app at all, so a separate "Claude Desktop" bucket would
- * only ever show a partial number and mislead users into reading it as the
- * Desktop's full usage. The backend collapses `claude-desktop → claude` in
- * every dashboard query (see `folded_app_type_sql`).
- * `opencode`, `pi` and `omp` have no proxy handler; their usage reaches this
- * dashboard through session importers. `openclaw` / `hermes` appear only as
- * managed apps elsewhere.
- */
-export type AppType =
-  | "claude"
-  | "codex"
-  | "gemini"
-  | "grokbuild"
-  | "opencode"
-  | "pi";
+export type AppType = import("@/lib/api/types").AppId;
 
 export type AppTypeFilter = "all" | AppType;
 
-export const KNOWN_APP_TYPES: ReadonlyArray<AppType> = ["claude", "codex"];
+export const KNOWN_APP_TYPES: ReadonlyArray<AppType> = ["claude", "codex", "dsh", "workbuddy"];
 
-const NO_CACHE_WRITE_APP_TYPES: ReadonlySet<string> = new Set([]);
+const NO_CACHE_WRITE_APP_TYPES: ReadonlySet<string> = new Set(["gemini","grokbuild"]);
 
 /** Session import stores 0 cache writes for these apps, so a 0 in the log means "not reported". */
 export function omitsCacheWrites(appType: string): boolean {
   return NO_CACHE_WRITE_APP_TYPES.has(appType);
 }
 
-// Pi and Oh My Pi sessions can mix Anthropic and OpenAI APIs, but the dashboard
-// aggregates only by app type. Treat cache-write coverage as partial.
-const PARTIAL_CACHE_WRITE_APP_TYPES: ReadonlySet<string> = new Set([]);
+const PARTIAL_CACHE_WRITE_APP_TYPES: ReadonlySet<string> = new Set(["pi"]);
 
 export type CacheWriteAvailability = "ok" | "partial" | "na";
 

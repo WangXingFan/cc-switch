@@ -103,9 +103,9 @@ describe("状态", () => {
   });
 
   it("statusGlyph：unknown 用成功符号", () => {
-    const gemini = AGENT_READER_STYLES.gemini;
-    expect(statusGlyph("unknown", gemini)).toBe("✓");
-    expect(statusGlyph("pending", gemini)).toBe("o");
+    const style = AGENT_READER_STYLES.claude;
+    expect(statusGlyph("unknown", style)).toBe(style.step.success);
+    expect(statusGlyph("pending", style)).toBe(style.step.pending);
   });
 });
 
@@ -244,16 +244,7 @@ describe("formatStepTitle · 五家 fixture", () => {
     ]);
   });
 
-  it("Gemini：Shell / ReadFile / GoogleSearch", () => {
-    expect(fixtureTitles("gemini")).toEqual([
-      "ReadFile src/main.ts",
-      "Shell npm run build",
-      "Edit src/config.ts",
-      "GoogleSearch Node 22 top-level await ESM pitfalls",
-      "Todos 2 项",
-      "Shell npm run build",
-    ]);
-  });
+  
 
   it("generic：通用动词走 t()，没传 t 时返回 key；无配对输出用通用动词", () => {
     const t = (key: string) => `T(${key.split(".").pop()})`;

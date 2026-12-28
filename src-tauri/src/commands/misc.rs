@@ -1836,7 +1836,9 @@ fn merge_path_segments_win(parts: &[&str]) -> String {
 /// 构建某工具的候选搜索目录（原生安装优先，PATH 兜底）。
 /// 单探兜底 (`scan_cli_version`) 与全量枚举 (`enumerate_tool_installations`) 共用，
 /// 确保两条路径看到的是同一组安装位置。
-fn build_tool_search_paths(#[cfg_attr(not(windows), allow(unused_variables))] tool: &str) -> Vec<std::path::PathBuf> {
+fn build_tool_search_paths(
+    #[cfg_attr(not(windows), allow(unused_variables))] tool: &str,
+) -> Vec<std::path::PathBuf> {
     let home = dirs::home_dir().unwrap_or_default();
 
     // 常见的安装路径（原生安装优先）
@@ -7701,7 +7703,6 @@ fn quote_tool_update_path(path: &str) -> String {
         shell_single_quote(path)
     }
 }
-
 
 fn is_dsh_bundled(tool: &str, path: &str) -> bool {
     if tool != "dsh" {

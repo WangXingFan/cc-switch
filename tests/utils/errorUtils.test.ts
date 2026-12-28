@@ -1,7 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   extractErrorMessage,
-  translatePiProviderMutationError,
 } from "@/utils/errorUtils";
 
 describe("error utilities", () => {
@@ -9,14 +8,4 @@ describe("error utilities", () => {
     expect(extractErrorMessage("backend failed")).toBe("backend failed");
   });
 
-  it("maps a simultaneous models.json write to a concise error", () => {
-    const t = vi.fn((key: string) => key);
-
-    expect(
-      translatePiProviderMutationError(
-        "Pi models.json changed outside CC Switch",
-        t,
-      ),
-    ).toBe("pi.provider.writeConflict");
-  });
 });

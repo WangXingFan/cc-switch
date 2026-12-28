@@ -21,7 +21,7 @@ vi.mock("@/lib/api/model-fetch", async (importOriginal) => ({
 const baseUrl = "https://api.example.com/v1";
 
 function renderForm(
-  app: "claude" | "codex" | "gemini",
+  app: "claude" | "codex",
   initialConfig?: MultiKeyConfig,
 ) {
   function Harness() {
@@ -81,7 +81,7 @@ function renderForm(
             apiKeyField="ANTHROPIC_AUTH_TOKEN"
             onApiKeyFieldChange={vi.fn()}
           />
-        ) : app === "codex" ? (
+        ) : (
           <CodexFormFields
             {...commonProps}
             codexApiKey={apiKey}
@@ -95,16 +95,6 @@ function renderForm(
             onMaxOutputTokensChange={vi.fn()}
             promptCacheRouting="auto"
             onPromptCacheRoutingChange={vi.fn()}
-          />
-        ) : (
-          <GeminiFormFields
-            {...commonProps}
-            apiKey={apiKey}
-            baseUrl={baseUrl}
-            shouldShowApiKey
-            onCustomEndpointsChange={vi.fn()}
-            shouldShowModelField
-            model=""
           />
         )}
       </Form>
@@ -126,7 +116,7 @@ function getFetchButton() {
   return screen.getByRole("button", { name: "providerForm.fetchModels" });
 }
 
-describe.each(["claude", "codex", "gemini"] as const)(
+describe.each(["claude", "codex"] as const)(
   "%s model fetching with multiple keys",
   (app) => {
     beforeEach(() => {

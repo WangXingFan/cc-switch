@@ -2,16 +2,13 @@ import { Suspense, type ComponentType } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { http, HttpResponse } from "msw";
 import { providersApi } from "@/lib/api/providers";
 import {
   resetProviderState,
   setCurrentProviderId,
-  setLiveProviderIds,
   setProviders,
 } from "../msw/state";
 import { emitTauriEvent } from "../msw/tauriMocks";
-import { server } from "../msw/server";
 
 const toastSuccessMock = vi.fn();
 const toastErrorMock = vi.fn();
@@ -138,7 +135,7 @@ vi.mock("@/components/AppSwitcher", () => ({
       <span>{activeApp}</span>
       <button onClick={() => onSwitch("claude")}>switch-claude</button>
       <button onClick={() => onSwitch("codex")}>switch-codex</button>
-      <button onClick={() => onSwitch("openclaw")}>switch-openclaw</button>
+      <button onClick={() => onSwitch("dsh")}>switch-dsh</button>
     </div>
   ),
 }));
@@ -308,7 +305,7 @@ describe("App integration with MSW", () => {
   });
 
   it("shows toast when duplicate cannot load live provider ids", async () => {
-    setProviders("openclaw", {
+    setProviders("dsh", {
       deepseek: {
         id: "deepseek",
         name: "DeepSeek",
@@ -323,16 +320,16 @@ describe("App integration with MSW", () => {
         createdAt: Date.now(),
       },
     });
-    setCurrentProviderId("openclaw", "deepseek");
+    setCurrentProviderId("dsh", "deepseek");
 
     const liveIdsSpy = vi
-      .spyOn(providersApi, "getOpenClawLiveProviderIds")
+      .spyOn(providersApi, "getNativeAppLiveIds")
       .mockRejectedValueOnce(new Error("broken config"));
 
     const { default: App } = await import("@/App");
     renderApp(App);
 
-    fireEvent.click(screen.getByText("switch-openclaw"));
+    fireEvent.click(screen.getByText("switch-dsh"));
 
     await waitFor(() =>
       expect(screen.getByTestId("provider-list").textContent).toContain(

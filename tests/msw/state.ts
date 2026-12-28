@@ -17,7 +17,7 @@ type ProvidersByApp = Record<AppId, Record<string, Provider>>;
 type CurrentProviderState = Record<AppId, string>;
 type McpConfigState = Record<AppId, Record<string, McpServer>>;
 type LiveProviderIdsByApp = Record<
-  "opencode" | "openclaw" | "hermes",
+  "dsh" | "workbuddy",
   string[]
 >;
 
@@ -40,7 +40,6 @@ const createDefaultProviders = (): ProvidersByApp => ({
       createdAt: Date.now() + 1,
     },
   },
-  "claude-desktop": {},
   codex: {
     "codex-1": {
       id: "codex-1",
@@ -59,40 +58,13 @@ const createDefaultProviders = (): ProvidersByApp => ({
       createdAt: Date.now() + 1,
     },
   },
-  gemini: {
-    "gemini-1": {
-      id: "gemini-1",
-      name: "Gemini Default",
-      settingsConfig: {
-        env: {
-          GEMINI_API_KEY: "test-key",
-          GOOGLE_GEMINI_BASE_URL: "https://generativelanguage.googleapis.com",
-        },
-      },
-      category: "official",
-      sortIndex: 0,
-      createdAt: Date.now(),
-    },
-  },
-  grokbuild: {},
-  opencode: {},
-  openclaw: {},
-  hermes: {},
-  pi: {},
   dsh: {},
   workbuddy: {},
 });
 
 const createDefaultCurrent = (): CurrentProviderState => ({
   claude: "claude-1",
-  "claude-desktop": "",
   codex: "codex-1",
-  gemini: "gemini-1",
-  grokbuild: "",
-  opencode: "",
-  openclaw: "",
-  hermes: "",
-  pi: "",
   dsh: "",
   workbuddy: "",
 });
@@ -100,9 +72,9 @@ const createDefaultCurrent = (): CurrentProviderState => ({
 let providers = createDefaultProviders();
 let current = createDefaultCurrent();
 let liveProviderIds: LiveProviderIdsByApp = {
-  opencode: [],
-  openclaw: [],
-  hermes: [],
+  dsh: [],
+  workbuddy: [],
+  
 };
 let settingsState: Settings = {
   showInTray: true,
@@ -172,10 +144,10 @@ let mcpConfigs: McpConfigState = {
       apps: {
         claude: true,
         codex: false,
-        gemini: false,
-        opencode: false,
-        openclaw: false,
-        hermes: false,
+        dsh: false,
+        workbuddy: false,
+        
+        
       },
       server: {
         type: "stdio",
@@ -183,7 +155,6 @@ let mcpConfigs: McpConfigState = {
       },
     },
   },
-  "claude-desktop": {},
   codex: {
     httpServer: {
       id: "httpServer",
@@ -192,10 +163,10 @@ let mcpConfigs: McpConfigState = {
       apps: {
         claude: false,
         codex: true,
-        gemini: false,
-        opencode: false,
-        openclaw: false,
-        hermes: false,
+        dsh: false,
+        workbuddy: false,
+        
+        
       },
       server: {
         type: "http",
@@ -203,12 +174,6 @@ let mcpConfigs: McpConfigState = {
       },
     },
   },
-  gemini: {},
-  grokbuild: {},
-  opencode: {},
-  openclaw: {},
-  hermes: {},
-  pi: {},
   dsh: {},
   workbuddy: {},
 };
@@ -220,9 +185,9 @@ export const resetProviderState = () => {
   providers = createDefaultProviders();
   current = createDefaultCurrent();
   liveProviderIds = {
-    opencode: [],
-    openclaw: [],
-    hermes: [],
+    dsh: [],
+    workbuddy: [],
+    
   };
   sessionsState = createDefaultSessions();
   sessionMessagesState = createDefaultSessionMessages();
@@ -244,10 +209,10 @@ export const resetProviderState = () => {
         apps: {
           claude: true,
           codex: false,
-          gemini: false,
-          opencode: false,
-          openclaw: false,
-          hermes: false,
+          dsh: false,
+          workbuddy: false,
+          
+          
         },
         server: {
           type: "stdio",
@@ -255,7 +220,6 @@ export const resetProviderState = () => {
         },
       },
     },
-    "claude-desktop": {},
     codex: {
       httpServer: {
         id: "httpServer",
@@ -264,10 +228,10 @@ export const resetProviderState = () => {
         apps: {
           claude: false,
           codex: true,
-          gemini: false,
-          opencode: false,
-          openclaw: false,
-          hermes: false,
+          dsh: false,
+          workbuddy: false,
+          
+          
         },
         server: {
           type: "http",
@@ -275,12 +239,6 @@ export const resetProviderState = () => {
         },
       },
     },
-    gemini: {},
-    grokbuild: {},
-    opencode: {},
-    openclaw: {},
-    hermes: {},
-    pi: {},
     dsh: {},
     workbuddy: {},
   };
@@ -292,11 +250,11 @@ export const getProviders = (appType: AppId) =>
 export const getCurrentProviderId = (appType: AppId) => current[appType] ?? "";
 
 export const getLiveProviderIds = (
-  appType: "opencode" | "openclaw" | "hermes",
+  appType: "dsh" | "workbuddy",
 ) => [...liveProviderIds[appType]];
 
 export const setLiveProviderIds = (
-  appType: "opencode" | "openclaw" | "hermes",
+  appType: "dsh" | "workbuddy",
   ids: string[],
 ) => {
   liveProviderIds[appType] = [...ids];

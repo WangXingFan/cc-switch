@@ -74,7 +74,7 @@ describe("useDraftEditorProjection", () => {
     const onBase = vi.fn();
     const apply = vi.fn();
     const { result } = renderHook(() =>
-      useDraftEditorProjection("gemini", onBase),
+      useDraftEditorProjection("codex", onBase),
     );
 
     act(() => {
@@ -97,7 +97,7 @@ describe("useDraftEditorProjection", () => {
     const onBase = vi.fn();
     const apply = vi.fn();
     const { result } = renderHook(() =>
-      useDraftEditorProjection("grokbuild", onBase),
+      useDraftEditorProjection("claude", onBase),
     );
 
     act(() => {

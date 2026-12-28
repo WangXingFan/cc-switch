@@ -6,25 +6,22 @@ import {
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import { ImeSafeInput } from "@/components/ui/ime-safe-input";
 import { providerSchema, type ProviderFormData } from "@/lib/schemas/provider";
 import {
   buildLocalProxyRequestOverrides,
   formatRequestOverrideObject,
 } from "@/lib/requestOverrides";
 import {
-  providersApi,
   settingsApi,
   type AppId,
   type ManagedAuthProvider,
   type ProviderEditorInactiveField,
 } from "@/lib/api";
-import { useDarkMode } from "@/hooks/useDarkMode";
 import type {
   ProviderCategory,
   ProviderMeta,
@@ -58,8 +55,6 @@ import { getCodexCustomTemplate } from "@/config/codexTemplates";
 import CodexConfigEditor from "./CodexConfigEditor";
 import { CommonConfigEditor } from "./CommonConfigEditor";
 
-import JsonEditor from "@/components/JsonEditor";
-import { Label } from "@/components/ui/label";
 import { ProviderPresetSelector } from "./ProviderPresetSelector";
 import { BasicFormFields } from "./BasicFormFields";
 import { ClaudeFormFields } from "./ClaudeFormFields";
@@ -204,8 +199,9 @@ const normalizeCodexChatReasoningForSave = (
   };
 };
 
-const normalizeProviderKey = (value: string) =>
-  value.toLowerCase().replace(/[^a-z0-9-]/g, "");
+const CLAUDE_DEFAULT_CONFIG = JSON.stringify({ env: {} }, null, 2);
+const CODEX_DEFAULT_CONFIG = JSON.stringify({ auth: {}, config: "" }, null, 2);
+const normalizePricingSource = (value?:string): "request" | "response" | "inherit" => value === "request" || value === "response" ? value : "inherit";
 
 type LocalProxyRequestOverridesBuildResult = ReturnType<
   typeof buildLocalProxyRequestOverrides
@@ -279,7 +275,6 @@ function ProviderFormFull({
   const { data: settingsData } = useSettingsQuery();
   const showCommonConfigNotice =
     settingsData != null && settingsData.commonConfigConfirmed !== true;
-  const isDarkMode = useDarkMode();
 
   const handleCommonConfigConfirm = async () => {
     try {
@@ -301,7 +296,6 @@ function ProviderFormFull({
     category?: ProviderCategory;
     isPartner?: boolean;
     partnerPromotionKey?: string;
-    suggestedDefaults?: OpenClawSuggestedDefaults;
   } | null>(null);
   const [isEndpointModalOpen, setIsEndpointModalOpen] = useState(false);
   const [isCodexEndpointModalOpen, setIsCodexEndpointModalOpen] =
@@ -888,17 +882,6 @@ function ProviderFormFull({
       form.setError("name", { type: "required", message });
       fail('input[name="name"]', message);
     }
-    const rows = [];
-    const ids = new Set<string>();
-    rows.forEach((row, index) => {
-      const id = row.id.trim();
-      if (!id || ids.has(id))
-        fail(
-          '[data-model-index="' + index + '"]',
-          "#" + (index + 1) + " · " + t("providerForm.uniqueModelId"),
-        );
-      ids.add(id);
-    });
 
     if (appId === "codex" && !validateToml(codexConfig ?? "")) {
       fail(".cm-content", t("providerForm.invalidToml"));
@@ -1985,6 +1968,5 @@ export type ProviderFormValues = ProviderFormData & {
   presetCategory?: ProviderCategory;
   isPartner?: boolean;
   meta?: ProviderMeta;
-  providerKey?: string; // OpenCode/OpenClaw: user-defined provider key
-  suggestedDefaults?: OpenClawSuggestedDefaults; // OpenClaw: suggested default model configuration
+  providerKey?: string; // DSH / WorkBuddy provider key
 };

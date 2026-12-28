@@ -174,7 +174,7 @@ mod tests {
     #[test]
     fn key_fields_change_and_other_lines_stay_in_order() {
         let patch = DotenvPatch {
-            clear: Some(|k| matches!(k,"GEMINI_API_KEY" | "GOOGLE_GEMINI_BASE_URL")),
+            clear: Some(|k| matches!(k, "GEMINI_API_KEY" | "GOOGLE_GEMINI_BASE_URL")),
             set: vec![("GEMINI_API_KEY".into(), "key-b".into())],
             ..DotenvPatch::default()
         };

@@ -64,20 +64,16 @@ const McpFormModal: React.FC<McpFormModalProps> = ({
   const [enabledApps, setEnabledApps] = useState<{
     claude: boolean;
     codex: boolean;
-    gemini: boolean;
-    grokbuild: boolean;
-    opencode: boolean;
-    openclaw: boolean;
-    hermes: boolean;
+    dsh: boolean; workbuddy: boolean;
   }>(() => {
     if (initialData?.apps) {
       return {
-        ...initialData.apps,
+        ...initialData.apps, dsh: !!initialData.apps.dsh, workbuddy: !!initialData.apps.workbuddy,
       };
     }
     return {
       claude: defaultEnabledApps.includes("claude"),
-      codex: defaultEnabledApps.includes("codex"),
+      codex: defaultEnabledApps.includes("codex"), dsh: defaultEnabledApps.includes("dsh"), workbuddy: defaultEnabledApps.includes("workbuddy"),
     };
   });
 
@@ -556,69 +552,12 @@ const McpFormModal: React.FC<McpFormModalProps> = ({
                   </label>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="enable-gemini"
-                    checked={enabledApps.gemini}
-                    onCheckedChange={(checked: boolean) =>
-                      setEnabledApps({ ...enabledApps })
-                    }
-                  />
-                  <label
-                    htmlFor="enable-gemini"
-                    className="text-sm text-foreground cursor-pointer select-none"
-                  >
-                    {t("mcp.unifiedPanel.apps.gemini")}
-                  </label>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="enable-grokbuild"
-                    checked={enabledApps.grokbuild}
-                    onCheckedChange={(checked: boolean) =>
-                      setEnabledApps({ ...enabledApps })
-                    }
-                  />
-                  <label
-                    htmlFor="enable-grokbuild"
-                    className="text-sm text-foreground cursor-pointer select-none"
-                  >
-                    {t("mcp.unifiedPanel.apps.grokbuild")}
-                  </label>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="enable-opencode"
-                    checked={enabledApps.opencode}
-                    onCheckedChange={(checked: boolean) =>
-                      setEnabledApps({ ...enabledApps })
-                    }
-                  />
-                  <label
-                    htmlFor="enable-opencode"
-                    className="text-sm text-foreground cursor-pointer select-none"
-                  >
-                    {t("mcp.unifiedPanel.apps.opencode")}
-                  </label>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="enable-hermes"
-                    checked={enabledApps.hermes}
-                    onCheckedChange={(checked: boolean) =>
-                      setEnabledApps({ ...enabledApps })
-                    }
-                  />
-                  <label
-                    htmlFor="enable-hermes"
-                    className="text-sm text-foreground cursor-pointer select-none"
-                  >
-                    {t("mcp.unifiedPanel.apps.hermes")}
-                  </label>
-                </div>
+                {(["dsh", "workbuddy"] as const).map(app => (
+                  <div key={app} className="flex items-center gap-2">
+                    <Checkbox id={`enable-${app}`} checked={enabledApps[app]} onCheckedChange={(checked:boolean)=>setEnabledApps({...enabledApps,[app]:checked})} />
+                    <label htmlFor={`enable-${app}`} className="text-sm text-foreground cursor-pointer select-none">{app==="dsh"?"DeepSeek Harness":"WorkBuddy"}</label>
+                  </div>
+                ))}
               </div>
             </div>
 
