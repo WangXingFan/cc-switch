@@ -39,7 +39,7 @@ try {
       ];
       const summary = { totalRequests: 120, totalCost: "4.82", totalInputTokens: 32000, totalOutputTokens: 18000, totalCacheCreationTokens: 6000, totalCacheReadTokens: 94000, successRate: 99.2, realTotalTokens: 150000, cacheHitRate: 0.712 };
       const callbacks = new Map();
-      let groups = view === "providers" ? [
+      let groups = view === "providers" ? JSON.parse(sessionStorage.getItem("previewGroups")) ?? [
         { name: "日常", providerIds: ["a", "b"] },
         { name: "备用", providerIds: ["c"] },
       ] : [];
@@ -58,7 +58,11 @@ try {
           if (command === "workbuddy_accounts") return { status: {accounts:[{id:"preview",nickname:"WorkBuddy Preview",plan:"Pro",expired:false}],current_account_id:"preview"},live:{running:false,signedIn:true,imported:true} };
           if (command === "get_settings") return settings;
           if (command === "get_provider_groups") return groups;
-          if (command === "save_provider_groups") { groups = args.groups; return null; }
+          if (command === "save_provider_groups") {
+            groups = args.groups;
+            sessionStorage.setItem("previewGroups", JSON.stringify(groups));
+            return null;
+          }
           if (command === "get_providers" && view === "providers") {
             return Object.fromEntries(["a", "b", "c", "d"].map((id, index) => [
               id, { id, name: ["Atlas", "云端", "North", "本地模型"][index], sortIndex: index,
@@ -112,7 +116,24 @@ try {
     try {
     await page.goto("http://127.0.0.1:4173");
     if (view === "providers") {
-      await page.getByText("日常", { exact: true }).first().click();
+      const bar = page.getByRole("group", { name: "供应商分组" });
+      const daily = bar.getByText("日常", { exact: true });
+      const spare = bar.getByText("备用", { exact: true });
+      await daily.click();
+      await page.getByRole("heading", { name: "Atlas" }).waitFor();
+      await page.getByRole("heading", { name: "North" }).waitFor({ state: "hidden" });
+      const target = await daily.boundingBox();
+      await spare.hover();
+      await page.mouse.down();
+      await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
+      await page.mouse.up();
+      const firstGroup = bar.locator("button[aria-pressed]").nth(1);
+      await firstGroup.getByText("备用", { exact: true }).waitFor();
+      await bar.getByRole("button", { name: /^日常/, pressed: true }).waitFor();
+      await page.screenshot({ path: "ui-preview/group-sort.png", animations: "disabled" });
+      await page.reload();
+      await firstGroup.getByText("备用", { exact: true }).waitFor();
+      await daily.click();
       await page.getByRole("heading", { name: "Atlas" }).waitFor();
       await page.getByRole("heading", { name: "North" }).waitFor({ state: "hidden" });
       await page.getByRole("button", { name: "编辑分组" }).click();

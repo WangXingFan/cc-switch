@@ -1,10 +1,19 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import {
+  closestCenter,
+  DndContext,
+  type DndContextProps,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { arrayMove, SortableContext, useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Check,
   Folder,
   FolderInput,
   FolderPlus,
+  GripVertical,
   Pencil,
   Trash2,
 } from "lucide-react";
@@ -37,8 +46,61 @@ import { cn } from "@/lib/utils";
 import type { Provider } from "@/types";
 import { extractErrorMessage } from "@/utils/errorUtils";
 
+function SortableGroup({
+  name,
+  className,
+  disabled,
+  children,
+}: {
+  name: string;
+  className: string;
+  disabled: boolean;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: name, disabled });
+
+  return (
+    <div
+      ref={setNodeRef}
+      onPointerDown={listeners?.onPointerDown}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn(
+        className,
+        "touch-none select-none",
+        isDragging && "relative z-10 bg-background shadow-md ring-1 ring-ring/30",
+      )}
+    >
+      <button
+        ref={setActivatorNodeRef}
+        type="button"
+        {...attributes}
+        onKeyDown={listeners?.onKeyDown}
+        aria-label={`${t("provider.dragHandle")} ${name}`}
+        title={t("provider.dragToReorder")}
+        className="flex h-full cursor-grab items-center rounded pl-1.5 pr-1 opacity-50 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+      >
+        <GripVertical className="size-3.5" />
+      </button>
+      {children}
+    </div>
+  );
+}
+
 // null shows everything, an empty name selects providers without a group.
-export function useProviderGroups(app: AppId, providers: Provider[]) {
+export function useProviderGroups(
+  app: AppId,
+  providers: Provider[],
+  sensors: DndContextProps["sensors"],
+) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const queryKey = ["providerGroups", app];
@@ -168,6 +230,55 @@ export function useProviderGroups(app: AppId, providers: Provider[]) {
       </DropdownMenu>
     );
   };
+  const reorder = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id || save.isPending) return;
+    const from = groups.findIndex((group) => group.name === active.id);
+    const to = groups.findIndex((group) => group.name === over.id);
+    if (from < 0 || to < 0) return;
+    save.mutate(arrayMove(groups, from, to));
+  };
+  const filter = (id: string | null) => {
+    const sortable = !!id && groups.length > 1;
+    const className = cn(
+      "flex h-8 min-w-0 items-center rounded-lg text-sm transition-colors",
+      active === id
+        ? "bg-emerald-500/10 font-medium text-emerald-700 dark:text-emerald-300"
+        : "text-muted-foreground hover:bg-muted hover:text-foreground",
+    );
+    const button = (
+      <button
+        key={id}
+        type="button"
+        aria-pressed={active === id}
+        onClick={() => select(id)}
+        className={cn(
+          "flex h-full min-w-0 items-center gap-1.5 rounded-lg pr-3 focus-visible:ring-2 focus-visible:ring-ring",
+          sortable ? "cursor-grab active:cursor-grabbing" : [className, "pl-3"],
+        )}
+      >
+        <span className="max-w-44 truncate" title={id || undefined}>
+          {id === null ? all : id || ungrouped}
+        </span>
+        <span className="text-xs tabular-nums opacity-75">
+          {id === null
+            ? providers.length
+            : providers.filter((p) => groupOf(p.id) === id).length}
+        </span>
+      </button>
+    );
+    return sortable ? (
+      <SortableGroup
+        key={id}
+        name={id}
+        className={className}
+        disabled={save.isPending}
+      >
+        {button}
+      </SortableGroup>
+    ) : (
+      button
+    );
+  };
   const toolbar = (
     <div className="flex items-start justify-between gap-2">
       <div
@@ -175,33 +286,17 @@ export function useProviderGroups(app: AppId, providers: Provider[]) {
         aria-label={t("provider.groups.title")}
         className="flex min-w-0 flex-wrap gap-1"
       >
-        {[
-          null,
-          ...groups.map((g) => g.name),
-          ...(groups.length ? [""] : []),
-        ].map((id) => (
-          <button
-            key={id === null ? "all" : "group-" + id}
-            type="button"
-            aria-pressed={active === id}
-            onClick={() => select(id)}
-            className={cn(
-              "flex h-8 min-w-0 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors",
-              active === id
-                ? "bg-emerald-500/10 font-medium text-emerald-700 dark:text-emerald-300"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
-          >
-            <span className="max-w-44 truncate" title={id || undefined}>
-              {id === null ? all : id || ungrouped}
-            </span>
-            <span className="text-xs tabular-nums opacity-75">
-              {id === null
-                ? providers.length
-                : providers.filter((p) => groupOf(p.id) === id).length}
-            </span>
-          </button>
-        ))}
+        {filter(null)}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={reorder}
+        >
+          <SortableContext items={groups.map((group) => group.name)}>
+            {groups.map((group) => filter(group.name))}
+          </SortableContext>
+        </DndContext>
+        {groups.length > 0 && filter("")}
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {current && (

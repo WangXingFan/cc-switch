@@ -104,6 +104,7 @@ export function ProviderList({
   const { visible, toolbar, menuFor } = useProviderGroups(
     appId,
     sortedProviders,
+    sensors,
   );
 
   const { data: nativeLiveIds } = useQuery({
