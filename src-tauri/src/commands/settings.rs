@@ -69,11 +69,26 @@ pub async fn save_settings(
     let unify_codex_changed =
         merged.unify_codex_session_history != existing.unify_codex_session_history;
     let unify_codex_enabled = merged.unify_codex_session_history;
-    let workbuddy_changed = merged.workbuddy_edition != existing.workbuddy_edition
+    let workbuddy_changed = crate::workbuddy_config::edition_for(&merged)
+        != crate::workbuddy_config::edition_for(&existing)
         || merged.workbuddy_config_dir != existing.workbuddy_config_dir
         || merged.workbuddy_ai_config_dir != existing.workbuddy_ai_config_dir;
     let dsh_changed = merged.dsh_config_dir != existing.dsh_config_dir;
+    // Restore the old directory before changing where native configuration is written.
+    let mut reroute = Vec::new();
+    for (app, changed) in [
+        (crate::app_config::AppType::WorkBuddy, workbuddy_changed),
+        (crate::app_config::AppType::Dsh, dsh_changed),
+    ] {
+        if changed && crate::mode::current::is_proxy(&app) {
+            crate::mode::controller::exit(state.inner(), &app).await?;
+            reroute.push(app);
+        }
+    }
     crate::settings::update_settings_from_frontend(merged).map_err(|e| e.to_string())?;
+    for app in reroute {
+        crate::mode::controller::enter(state.inner(), &app).await?;
+    }
 
     if workbuddy_changed || dsh_changed {
         let app = if workbuddy_changed {

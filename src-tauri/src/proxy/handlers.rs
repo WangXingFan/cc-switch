@@ -808,6 +808,77 @@ fn decode_codex_request_body(
 // Codex API 处理器
 // ============================================================================
 
+pub async fn handle_native_provider(
+    State(state): State<ProxyState>,
+    axum::extract::Path((app, encoded_id, path)): axum::extract::Path<(String, String, String)>,
+    request: axum::extract::Request,
+) -> Result<axum::response::Response, ProxyError> {
+    use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+
+    let (app, tag, name) = match app.as_str() {
+        "dsh" => (AppType::Dsh, "DSH", "dsh"),
+        "workbuddy" => (AppType::WorkBuddy, "WorkBuddy", "workbuddy"),
+        _ => return Err(ProxyError::NoAvailableProvider),
+    };
+    let mode = crate::mode::current::mode_state(&app);
+    if !mode.is_proxy() || !mode.attached {
+        return Err(ProxyError::NoAvailableProvider);
+    }
+    let id = URL_SAFE_NO_PAD
+        .decode(encoded_id)
+        .ok()
+        .and_then(|id| String::from_utf8(id).ok())
+        .ok_or_else(|| ProxyError::InvalidRequest("Invalid provider ID".into()))?;
+    let mut provider = state
+        .db
+        .get_provider_by_id(&id, name)
+        .map_err(|e| ProxyError::DatabaseError(e.to_string()))?
+        .filter(|p| p.meta.as_ref().and_then(|m| m.live_config_managed) == Some(true))
+        .ok_or(ProxyError::NoAvailableProvider)?;
+    let (mut parts, body) = request.into_parts();
+    let bytes = body
+        .collect()
+        .await
+        .map_err(|e| ProxyError::InvalidRequest(e.to_string()))?
+        .to_bytes();
+    let bytes = decode_codex_request_body(&mut parts.headers, bytes)?;
+    let body: Value = serde_json::from_slice(&bytes)
+        .map_err(|e| ProxyError::InvalidRequest(e.to_string()))?;
+    let model = body["model"].as_str().unwrap_or_default();
+    let endpoint = super::providers::native::prepare(&app, &mut provider, model)?;
+    let path = path.trim_start_matches('/');
+    if path.strip_prefix("v1/").unwrap_or(path) != endpoint.trim_start_matches('/').trim_start_matches("v1/") {
+        return Err(ProxyError::InvalidRequest("Unexpected native API endpoint".into()));
+    }
+    let parser = match endpoint {
+        "/v1/messages" => &CLAUDE_PARSER_CONFIG,
+        "/responses" => &CODEX_PARSER_CONFIG,
+        _ => &OPENAI_PARSER_CONFIG,
+    };
+    let mut ctx = RequestContext::with_provider(
+        &state, &body, &parts.headers, app.clone(), tag, name, Some(provider),
+    )
+    .await?;
+    let is_stream = body["stream"].as_bool().unwrap_or(false);
+    let result = ctx.create_forwarder(&state)
+        .forward_with_retry(
+            &app,
+            parts.method,
+            &endpoint_with_query(&parts.uri, endpoint),
+            body,
+            parts.headers,
+            parts.extensions,
+            ctx.get_providers(),
+        )
+        .await
+        .map_err(|err| {
+            log_forward_error(&state, &ctx, is_stream, &err.error);
+            err.error
+        })?;
+    ctx.outbound_model = result.outbound_model;
+    process_response(result.response, &ctx, &state, parser, result.connection_guard).await
+}
+
 /// 处理 /v1/chat/completions 请求（OpenAI Chat Completions API - Codex CLI）
 pub async fn handle_chat_completions(
     State(state): State<ProxyState>,

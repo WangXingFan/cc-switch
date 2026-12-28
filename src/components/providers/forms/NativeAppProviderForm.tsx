@@ -7,6 +7,8 @@ import { Label } from "@/components/ui/label";
 import JsonEditor from "@/components/JsonEditor";
 import { piProviderPresets } from "@/config/piProviderPresets";
 import { nativeAppPreset } from "@/config/nativeAppPresets";
+import { normalizeMultiKeyConfigForSave } from "@/utils/providerConfigUtils";
+import { ApiKeySection } from "./shared/ApiKeySection";
 import type { ProviderFormProps } from "./ProviderForm";
 
 type Model = {
@@ -37,6 +39,9 @@ export function NativeAppProviderForm(props: ProviderFormProps) {
     dsh
       ? (options.apiKey ?? "")
       : String(initial.apiKey ?? wbModels[0]?.apiKey ?? ""),
+  );
+  const [multiKeyConfig, setMultiKeyConfig] = useState(
+    props.initialData?.meta?.multiKeyConfig,
   );
   const [api, setApi] = useState(String(initial.api ?? "openai-completions"));
   const [models, setModels] = useState<Model[]>(() => {
@@ -135,7 +140,10 @@ export function NativeAppProviderForm(props: ProviderFormProps) {
         presetCategory: "custom",
         notes: props.initialData?.notes,
         websiteUrl: props.initialData?.websiteUrl,
-        meta: props.initialData?.meta,
+        meta: {
+          ...props.initialData?.meta,
+          multiKeyConfig: normalizeMultiKeyConfigForSave(multiKeyConfig),
+        },
         icon: dsh ? "deepseek" : "workbuddy",
       });
     } catch (error) {
@@ -178,6 +186,7 @@ export function NativeAppProviderForm(props: ProviderFormProps) {
               );
               setApi(config.api);
               setApiKey(config.apiKey ?? "");
+              setMultiKeyConfig(undefined);
               setModels(
                 config.models.map((m) => ({
                   id: m.id,
@@ -265,16 +274,17 @@ export function NativeAppProviderForm(props: ProviderFormProps) {
               required
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="native-api-key">API Key</Label>
-            <Input
-              id="native-api-key"
-              type="password"
-              autoComplete="off"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-            />
-          </div>
+          <ApiKeySection
+            appId={props.appId}
+            providerId={props.providerId}
+            value={apiKey}
+            onChange={setApiKey}
+            shouldShowLink={false}
+            websiteUrl={props.initialData?.websiteUrl ?? ""}
+            enableMultiKey
+            multiKeyConfig={multiKeyConfig}
+            onMultiKeyConfigChange={setMultiKeyConfig}
+          />
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label>{t("nativeApps.models", "模型")}</Label>

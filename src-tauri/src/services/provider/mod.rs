@@ -15,7 +15,7 @@ mod gemini_editor;
 pub(crate) mod grok_direct;
 mod grok_editor;
 mod live;
-mod native_apps;
+pub(crate) mod native_apps;
 mod pi;
 mod usage;
 

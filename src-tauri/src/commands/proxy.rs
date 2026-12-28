@@ -33,6 +33,8 @@ pub async fn stop_proxy_server(state: tauri::State<'_, AppState>) -> Result<(), 
         || takeover.codex
         || takeover.gemini
         || takeover.grokbuild
+        || takeover.dsh
+        || takeover.workbuddy
         || takeover.opencode
         || takeover.openclaw
     {
@@ -66,6 +68,9 @@ pub async fn set_proxy_takeover_for_app(
     enabled: bool,
 ) -> Result<(), String> {
     let app = require_proxy_app(&app_type)?;
+    if enabled && app == crate::app_config::AppType::GrokBuild {
+        return Err("Grok Build 仅使用直连".into());
+    }
     if enabled {
         crate::mode::controller::enter(state.inner(), &app).await
     } else {

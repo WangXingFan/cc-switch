@@ -252,8 +252,10 @@ impl Database {
         match result {
             Ok(config) => Ok(config),
             Err(rusqlite::Error::QueryReturnedNoRows) => {
-                // 如果不存在，创建默认配置
-                self.init_proxy_config_rows().await?;
+                // Native clients always pin a provider. They don't have a failover row.
+                if !matches!(app_type, "dsh" | "workbuddy") {
+                    self.init_proxy_config_rows().await?;
+                }
                 Ok(AppProxyConfig {
                     app_type: app_type_owned,
                     enabled: false,

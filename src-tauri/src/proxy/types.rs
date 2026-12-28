@@ -114,6 +114,8 @@ pub struct ProxyTakeoverStatus {
     pub codex: bool,
     pub gemini: bool,
     pub grokbuild: bool,
+    pub dsh: bool,
+    pub workbuddy: bool,
     pub opencode: bool,
     pub openclaw: bool,
 }

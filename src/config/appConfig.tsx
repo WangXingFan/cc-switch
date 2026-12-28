@@ -57,18 +57,19 @@ export const SKILLS_APP_IDS: AppId[] = [
   "workbuddy",
 ];
 
-export type ProxyAppId = Extract<
-  AppId,
-  "claude" | "codex" | "gemini" | "grokbuild"
->;
+export const FAILOVER_APP_IDS = ["claude", "codex", "gemini"] as const;
+export type ProxyAppId = (typeof FAILOVER_APP_IDS)[number] | "dsh" | "workbuddy";
 
-/** Apps with a complete local gateway + failover data plane. */
+/** Native clients choose a provider per request and only rotate its keys. */
 export const PROXY_APP_IDS: ProxyAppId[] = [
-  "claude",
-  "codex",
-  "gemini",
-  "grokbuild",
+  ...FAILOVER_APP_IDS,
+  "dsh",
+  "workbuddy",
 ];
+
+export function supportsFailover(appId: string): boolean {
+  return FAILOVER_APP_IDS.some((id) => id === appId);
+}
 
 export function isProxyAppId(appId: string): appId is ProxyAppId {
   return (PROXY_APP_IDS as string[]).includes(appId);

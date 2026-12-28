@@ -31,6 +31,7 @@ use crate::live::project::gemini::GeminiProjection;
 use crate::live::project::grok::GrokProjection;
 use crate::provider::Provider;
 use crate::services::provider::codex_direct::{self, Owner};
+use crate::services::provider::native_apps;
 use crate::services::provider::{claude_direct, gemini_direct, grok_direct};
 use crate::store::AppState;
 
@@ -40,11 +41,13 @@ use super::operation;
 use super::state::{op, Contract, Mode, ModeState, PendingTarget};
 
 /// 支持代理模式的应用。
-pub const PROXY_APPS: [AppType; 4] = [
+pub const PROXY_APPS: [AppType; 6] = [
     AppType::Claude,
     AppType::Codex,
     AppType::Gemini,
     AppType::GrokBuild,
+    AppType::Dsh,
+    AppType::WorkBuddy,
 ];
 
 fn err(error: impl std::fmt::Display) -> String {
@@ -457,6 +460,10 @@ async fn enter_locked(state: &AppState, app: &AppType, op_name: &str) -> Result<
     if !state.proxy_service.is_running().await {
         state.proxy_service.start().await?;
     }
+    if app.is_additive_mode() {
+        let (origin, _) = state.proxy_service.build_proxy_urls().await?;
+        return project_native(state, app, Some(origin), Mode::Proxy);
+    }
     let mode = current::mode_state(app);
     let route = match route_provider(state, app, &mode)? {
         Some(route) => route,
@@ -486,6 +493,29 @@ async fn enter_locked(state: &AppState, app: &AppType, op_name: &str) -> Result<
     state.proxy_service.set_active_target(app, &route).await;
     warn_if_official_route(state, app, &route).await;
     Ok(())
+}
+
+// 共存式应用按客户端选中的供应商转发，没有全局的当前供应商。
+fn project_native(
+    state: &AppState,
+    app: &AppType,
+    origin: Option<String>,
+    mode: Mode,
+) -> Result<(), String> {
+    let target = PendingTarget::mode(ModeState {
+        mode: Some(mode),
+        attached: origin.is_some(),
+        proxy_route: None,
+        contract: origin.as_ref().map(|url| Contract {
+            version: 1,
+            key: url.clone(),
+            exclusive: Default::default(),
+        }),
+    });
+    native_apps::apply_routing(state, app, origin.as_deref(), || {
+        operation::commit_target(&state.db, &DeviceStore::for_device(), app.as_str(), &target)
+    })
+    .map_err(err)
 }
 
 async fn warn_if_official_route(state: &AppState, app: &AppType, route: &Provider) {
@@ -533,6 +563,10 @@ fn exit_locked(state: &AppState, app: &AppType, keep_mode: bool) -> Result<(), S
     }
     if !keep_mode && !mode.is_proxy() && !mode.attached {
         return Ok(());
+    }
+    if app.is_additive_mode() {
+        let next = if keep_mode { Mode::Proxy } else { Mode::Direct };
+        return project_native(state, app, None, next);
     }
     let live_now = LiveNow::of(state, app, &mode)?;
     write_direct(
@@ -677,6 +711,9 @@ pub async fn resync_route_locked(state: &AppState, app: &AppType) -> Result<(), 
     if !mode.is_proxy() || !mode.attached {
         return Ok(());
     }
+    if app.is_additive_mode() {
+        return enter_locked(state, app, op::ATTACH).await;
+    }
     let Some(route) = route_provider(state, app, &mode)? else {
         return Ok(());
     };
@@ -773,6 +810,15 @@ pub async fn startup(state: &AppState) {
 }
 
 async fn startup_app(state: &AppState, app: &AppType) -> Result<(), String> {
+    if app.is_additive_mode() {
+        if current::is_proxy(app) {
+            if let Err(error) = enter_locked(state, app, op::ATTACH).await {
+                exit_locked(state, app, false)?;
+                return Err(error);
+            }
+        }
+        return Ok(());
+    }
     let had_backup = drain_legacy_backup(state, app).await;
     let mut mode = current::mode_state(app);
     // 新版自己接上时写的占位符不算遗留物（比如重启更新时没来得及分离）。
@@ -790,7 +836,8 @@ async fn startup_app(state: &AppState, app: &AppType) -> Result<(), String> {
         mode.attached = true;
     }
 
-    if want_proxy {
+    // Grok Build 不再显示路由入口，升级后把旧的接管配置退回直连。
+    if want_proxy && *app != AppType::GrokBuild {
         let mode = ModeState {
             mode: Some(Mode::Proxy),
             ..mode
@@ -4012,6 +4059,79 @@ base_url = "http://localhost:11434/v1"
         .await
         .expect("ephemeral port");
         AppState::new(db)
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn native_routes_rotate_per_app_and_restore_direct_config() {
+        use crate::provider::{MultiKeyConfig, ProviderMeta};
+        use axum::{http::HeaderMap, routing::post, Json, Router};
+
+        let _home = Home::new();
+        let state = state_without_providers().await;
+        let mock = Router::new().route(
+            "/custom/chat/completions",
+            post(|headers: HeaderMap| async move {
+                Json(json!({"key": headers["authorization"].to_str().unwrap()}))
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let base = format!("http://{}/custom", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, mock).await.unwrap() });
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        for app in [AppType::Dsh, AppType::WorkBuddy] {
+            let config = if app == AppType::Dsh {
+                json!({
+                    "name":"Shared", "api":"openai-completions",
+                    "options":{"baseURL":base,"apiKey":"key-a"},
+                    "models":{"sample":{"name":"Sample","limit":{"context":128000,"output":8192}}}
+                })
+            } else {
+                json!({
+                    "url":format!("{base}/chat/completions"), "apiKey":"key-a",
+                    "models":[{"id":"sample"},{"id":"other","apiKey":"separate"}]
+                })
+            };
+            let mut row = Provider::with_id("shared".into(), "Shared".into(), config, None);
+            row.meta = Some(ProviderMeta {
+                multi_key_config: Some(MultiKeyConfig {
+                    keys: vec!["key-a".into(), "key-b".into()],
+                    ..Default::default()
+                }),
+                ..Default::default()
+            });
+            ProviderService::add(&state, app.clone(), row, true).unwrap();
+            enter(&state, &app).await.unwrap();
+            let live = native_apps::read(&app).unwrap();
+            let url = if app == AppType::Dsh {
+                format!("{}/chat/completions", live["shared"]["options"]["baseURL"].as_str().unwrap())
+            } else {
+                live["shared"]["url"].as_str().unwrap().to_string()
+            };
+            assert!(url.contains("/cc-switch/"));
+            let saved = ProviderService::list(&state, app.clone()).unwrap();
+            assert!(!saved["shared"].settings_config.to_string().contains("PROXY_MANAGED"));
+            for (model, key) in [("sample", "key-a"), ("sample", "key-b"), ("other", "separate")] {
+                if app == AppType::Dsh && model == "other" {
+                    continue;
+                }
+                let response = client.post(&url)
+                    .bearer_auth(PROXY_TOKEN_PLACEHOLDER)
+                    .json(&json!({"model":model,"messages":[]}))
+                    .send().await.unwrap().error_for_status().unwrap();
+                assert_eq!(response.json::<Value>().await.unwrap()["key"], format!("Bearer {key}"));
+            }
+            exit(&state, &app).await.unwrap();
+            let direct = native_apps::read(&app).unwrap();
+            if app == AppType::Dsh {
+                assert_eq!(direct["shared"]["options"]["baseURL"], base);
+                assert_eq!(direct["shared"]["options"]["apiKey"], "key-a");
+            } else {
+                assert_eq!(direct["shared"]["url"], format!("{base}/chat/completions"));
+                assert_eq!(direct["shared"]["models"][1]["apiKey"], "separate");
+            }
+        }
+        server.abort();
     }
 
     fn add_from_editor(

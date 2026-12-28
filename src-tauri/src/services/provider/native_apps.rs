@@ -1,9 +1,106 @@
 use super::SwitchResult;
+use crate::live::project::claude::PROXY_TOKEN_PLACEHOLDER;
 use crate::{app_config::AppType, error::AppError, provider::Provider, store::AppState};
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use indexmap::IndexMap;
-use serde_json::Value;
+use serde_json::{json, Value};
 
-pub(super) fn read(app: &AppType) -> Result<IndexMap<String, Value>, AppError> {
+fn is_routed(app: &AppType, config: &Value) -> bool {
+    let (url, key) = if *app == AppType::Dsh {
+        (&config["options"]["baseURL"], &config["options"]["apiKey"])
+    } else {
+        (&config["url"], &config["apiKey"])
+    };
+    key == PROXY_TOKEN_PLACEHOLDER && url.as_str().is_some_and(|s| s.contains("/cc-switch/"))
+}
+
+// Only the native client sees the loopback URL. The DB keeps the original endpoint,
+// model overrides and key so that listing, editing and detaching are reversible.
+fn project(app: &AppType, row: &Provider, origin: &str) -> Value {
+    let mut config = row.settings_config.clone();
+    let id = URL_SAFE_NO_PAD.encode(&row.id);
+    let url = format!("{origin}/cc-switch/{}/{id}", app.as_str());
+    if *app == AppType::Dsh {
+        config["options"]["baseURL"] = json!(url);
+        config["options"]["apiKey"] = json!(PROXY_TOKEN_PLACEHOLDER);
+    } else {
+        config["url"] = json!(format!("{url}/chat/completions"));
+        config["apiKey"] = json!(PROXY_TOKEN_PLACEHOLDER);
+        if let Some(models) = config["models"].as_array_mut() {
+            for model in models.iter_mut().filter_map(Value::as_object_mut) {
+                model.remove("url");
+                model.remove("apiKey");
+            }
+        }
+    }
+    config
+}
+
+fn live_config(app: &AppType, row: &Provider) -> Value {
+    let mode = crate::mode::current::mode_state(app);
+    match mode.contract {
+        Some(contract) if mode.attached => project(app, row, &contract.key),
+        _ => row.settings_config.clone(),
+    }
+}
+
+/// Caller holds the app switch lock. Change only installed providers, and roll back
+/// earlier writes if a later provider or the device mode cannot be saved.
+pub(crate) fn apply_routing(
+    state: &AppState,
+    app: &AppType,
+    origin: Option<&str>,
+    commit: impl FnOnce() -> Result<(), AppError>,
+) -> Result<(), AppError> {
+    let native = read(app)?;
+    let mut changed = Vec::new();
+    let result = (|| {
+        for (id, config) in &native {
+            let routed = is_routed(app, config);
+            if origin.is_none() && !routed {
+                continue;
+            }
+            let Some(mut row) = state.db.get_provider_by_id(id, app.as_str())? else {
+                if routed {
+                    return Err(AppError::Config(format!("缺少 {id} 的直连配置")));
+                }
+                continue;
+            };
+            if !routed {
+                // Unmanaged DSH profiles can contain native-only credential references.
+                if *app == AppType::Dsh
+                    && row.meta.as_ref().and_then(|m| m.live_config_managed) != Some(true)
+                {
+                    continue;
+                }
+                if row.settings_config != *config
+                    || row.meta.as_ref().and_then(|m| m.live_config_managed) != Some(true)
+                {
+                    row.settings_config = config.clone();
+                    row.meta.get_or_insert_with(Default::default).live_config_managed = Some(true);
+                    state.db.save_provider(app.as_str(), &row)?;
+                }
+            }
+            let next = match origin {
+                Some(url) => project(app, &row, url),
+                None => row.settings_config,
+            };
+            mutate(app, id, Some(next), false, || Ok(()))?;
+            changed.push((id, config));
+        }
+        commit()
+    })();
+    if result.is_err() {
+        for (id, previous) in changed.into_iter().rev() {
+            if let Err(error) = mutate(app, id, Some(previous.clone()), false, || Ok(())) {
+                log::error!("Failed to restore {} provider {id}: {error}", app.as_str());
+            }
+        }
+    }
+    result
+}
+
+pub(crate) fn read(app: &AppType) -> Result<IndexMap<String, Value>, AppError> {
     match app {
         AppType::Dsh => crate::dsh_config::get_providers(),
         AppType::WorkBuddy => crate::workbuddy_config::get_providers(),
@@ -23,6 +120,9 @@ pub(super) fn list(
     match read(app) {
         Ok(native) => {
             for (id, config) in native {
+                if is_routed(app, &config) {
+                    continue;
+                }
                 let mut provider = saved.get(&id).cloned().unwrap_or_else(|| {
                     let name = config
                         .get("name")
@@ -147,7 +247,7 @@ pub(super) fn save(
         mutate(
             app,
             &provider.id,
-            Some(provider.settings_config.clone()),
+            Some(live_config(app, &provider)),
             !update,
             commit,
         )
@@ -158,12 +258,15 @@ pub(super) fn save(
 
 pub(super) fn enable(state: &AppState, app: &AppType, id: &str) -> Result<SwitchResult, AppError> {
     let _guard = futures::executor::block_on(state.proxy_service.lock_switch_for_app(app.as_str()));
-    let row = state
+    let mut row = state
         .db
         .get_provider_by_id(id, app.as_str())?
         .ok_or_else(|| AppError::InvalidInput("Provider not found".into()))?;
     if !read(app)?.contains_key(id) {
-        mutate(app, id, Some(row.settings_config), true, || Ok(()))?;
+        row.meta.get_or_insert_with(Default::default).live_config_managed = Some(true);
+        mutate(app, id, Some(live_config(app, &row)), true, || {
+            state.db.save_provider(app.as_str(), &row)
+        })?;
     }
     Ok(SwitchResult::default())
 }
@@ -175,7 +278,7 @@ pub(super) fn remove(state: &AppState, app: &AppType, id: &str) -> Result<(), Ap
         .db
         .get_provider_by_id(id, app.as_str())?
         .ok_or_else(|| AppError::InvalidInput("Provider not found".into()))?;
-    if let Some(config) = native.get(id) {
+    if let Some(config) = native.get(id).filter(|config| !is_routed(app, config)) {
         provider.settings_config = config.clone();
     }
     provider
@@ -201,7 +304,6 @@ pub(super) fn delete(state: &AppState, app: &AppType, id: &str) -> Result<(), Ap
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
     use std::sync::Arc;
 
     #[test]

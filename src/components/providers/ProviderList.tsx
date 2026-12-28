@@ -48,7 +48,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { isTextEditableTarget } from "@/utils/domUtils";
 import { usePiCurrentState } from "@/lib/query/pi";
-import { isProxyAppId } from "@/config/appConfig";
+import { supportsFailover as appSupportsFailover } from "@/config/appConfig";
 
 interface ProviderListProps {
   providers: Record<string, Provider>;
@@ -157,7 +157,7 @@ export function ProviderList({
 
   // Only apps with an explicit local-routing capability participate in
   // failover. Additive apps such as Pi never query or render this state.
-  const supportsFailover = isProxyAppId(appId);
+  const supportsFailover = appSupportsFailover(appId);
   const { data: isAutoFailoverEnabled } = useAutoFailoverEnabled(
     appId,
     supportsFailover,

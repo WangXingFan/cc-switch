@@ -29,6 +29,13 @@ describe("NativeAppProviderForm", () => {
         onCancel={() => {}}
         initialData={{
           name: "Gateway",
+          meta: {
+            multiKeyConfig: {
+              keys: ["another-key", "test-key"],
+              strategy: "fixed",
+              fixedIndex: 1,
+            },
+          },
           settingsConfig: {
             api: "anthropic-messages",
             options: {
@@ -53,6 +60,11 @@ describe("NativeAppProviderForm", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     const values = onSubmit.mock.calls[0][0];
     expect(values.providerKey).toBe("gateway");
+    expect(values.meta.multiKeyConfig).toMatchObject({
+      keys: ["another-key", "test-key"],
+      strategy: "fixed",
+      fixedIndex: 1,
+    });
     expect(JSON.parse(values.settingsConfig)).toMatchObject({
       api: "anthropic-messages",
       options: {

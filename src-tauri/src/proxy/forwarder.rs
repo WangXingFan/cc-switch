@@ -1245,7 +1245,8 @@ impl RequestForwarder {
 
         match multi_key_config {
             Some(config) => {
-                let key_order = self.key_rotator.select_key_order(&provider.id, &config);
+                let rotation_id = format!("{}:{}", app_type.as_str(), provider.id);
+                let key_order = self.key_rotator.select_key_order(&rotation_id, &config);
                 let total_keys = key_order.len();
                 let mut last_error = None;
 

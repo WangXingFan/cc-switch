@@ -116,6 +116,7 @@ import {
   APP_IDS,
   DEFAULT_VISIBLE_APPS,
   isProxyAppId,
+  supportsFailover,
 } from "@/config/appConfig";
 
 import { PluginsPage } from "@/components/plugins/PluginsPage";
@@ -296,7 +297,7 @@ function App() {
     ? takeoverStatus?.[proxyAppId] || false
     : false;
   const activeProviderId = useMemo(() => {
-    if (!proxyAppId) return undefined;
+    if (!proxyAppId || !supportsFailover(proxyAppId)) return undefined;
     const target = proxyStatus?.active_targets?.find(
       (t) => t.app_type === proxyAppId,
     );
@@ -1411,7 +1412,7 @@ function App() {
                       {settingsData?.enableLocalProxy && (
                         <ProxyToggle activeApp={proxyAppId} />
                       )}
-                      {settingsData?.enableFailoverToggle && (
+                      {settingsData?.enableFailoverToggle && supportsFailover(proxyAppId) && (
                         <FailoverToggle activeApp={proxyAppId} />
                       )}
                     </>

@@ -98,6 +98,18 @@ impl RequestContext {
         tag: &'static str,
         app_type_str: &'static str,
     ) -> Result<Self, ProxyError> {
+        Self::with_provider(state, body, headers, app_type, tag, app_type_str, None).await
+    }
+
+    pub(super) async fn with_provider(
+        state: &ProxyState,
+        body: &serde_json::Value,
+        headers: &HeaderMap,
+        app_type: AppType,
+        tag: &'static str,
+        app_type_str: &'static str,
+        pinned: Option<Provider>,
+    ) -> Result<Self, ProxyError> {
         let start_time = Instant::now();
         let route_revision = state.db.route_revision(&app_type);
 
@@ -113,13 +125,16 @@ impl RequestContext {
         let optimizer_config = state.db.get_optimizer_config().unwrap_or_default();
         let copilot_optimizer_config = state.db.get_copilot_optimizer_config().unwrap_or_default();
 
-        let current_provider_id = crate::mode::current::provider_for(
-            &state.db,
-            &app_type,
-            crate::mode::current::Purpose::InUse,
-        )
-        .map_err(|e| ProxyError::DatabaseError(e.to_string()))?
-        .unwrap_or_default();
+        let current_provider_id = match &pinned {
+            Some(provider) => provider.id.clone(),
+            None => crate::mode::current::provider_for(
+                &state.db,
+                &app_type,
+                crate::mode::current::Purpose::InUse,
+            )
+            .map_err(|e| ProxyError::DatabaseError(e.to_string()))?
+            .unwrap_or_default(),
+        };
 
         // 从请求体提取模型名称
         let request_model = body
@@ -142,17 +157,20 @@ impl RequestContext {
 
         // 使用共享的 ProviderRouter 选择 Provider（熔断器状态跨请求保持）
         // 注意：只在这里调用一次，结果传递给 forwarder，避免重复消耗 HalfOpen 名额
-        let providers = state
-            .provider_router
-            .select_providers(app_type_str)
-            .await
-            .map_err(|e| match e {
-                crate::error::AppError::AllProvidersCircuitOpen => {
-                    ProxyError::AllProvidersCircuitOpen
-                }
-                crate::error::AppError::NoProvidersConfigured => ProxyError::NoProvidersConfigured,
-                _ => ProxyError::DatabaseError(e.to_string()),
-            })?;
+        let providers = match pinned {
+            Some(provider) => vec![provider],
+            None => state
+                .provider_router
+                .select_providers(app_type_str)
+                .await
+                .map_err(|e| match e {
+                    crate::error::AppError::AllProvidersCircuitOpen => {
+                        ProxyError::AllProvidersCircuitOpen
+                    }
+                    crate::error::AppError::NoProvidersConfigured => ProxyError::NoProvidersConfigured,
+                    _ => ProxyError::DatabaseError(e.to_string()),
+                })?,
+        };
 
         let provider = providers
             .first()
